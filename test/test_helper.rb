@@ -1,15 +1,33 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+require_relative "test_helpers/session_test_helper"
 
 module ActiveSupport
   class TestCase
-    # Run tests in parallel with specified workers
     parallelize(workers: :number_of_processors)
-
-    # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    # Add more helper methods to be used by all tests here...
+    # Monta um projeto com pessoas de cada tipo de cadastro.
+    def build_project(roles = { admin: users(:one) })
+      project = Project.create_from_template!(name: "Teste", template: "Empresa", admin: roles.delete(:admin) || users(:one))
+      roles.each { |role, user| project.memberships.create!(user:, role: role.to_s) }
+      project
+    end
+
+    def as(user)
+      Current.session = user.sessions.create!
+    end
+
+    # Card pronto para sair do Planejamento.
+    def planned_card(project, owner: users(:one))
+      area = project.areas.first
+      card = project.cards.create!(title: "Pedidos se perdem", impact: "Nenhum perdido", area:)
+      sol = card.solutions.create!(title: "Canal único", impact: 9, confidence: 8, ease: 7)
+      card.move_to!(1)
+      sol.update!(in_use: true, assignee_ids: [ owner.id ], due_on: Date.current + 5)
+      card.update!(owner:, exec_area: area, kpi: "Pedidos perdidos", goal: "2 ou menos", measure_start: Date.current + 6, measure_end: Date.current + 30)
+      card.reload
+    end
   end
 end
