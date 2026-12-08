@@ -9,6 +9,10 @@ Capybara.enable_aria_role = true
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :cuprite, screen_size: [ 1400, 900 ], options: { headless: %w[0 false].exclude?(ENV["HEADLESS"]), process_timeout: 20, timeout: 10, browser_options: { "no-sandbox" => nil } }
 
+  # O idioma sem login vem do navegador. Fixa pt-BR para o teste não depender
+  # do Chrome da máquina (na CI ele vem em inglês).
+  setup { page.driver.current_page.headers.add("Accept-Language" => "pt-BR") }
+
   def sign_in(user, password: "password")
     visit new_session_path
     fill_in "email_address", with: user.email_address
