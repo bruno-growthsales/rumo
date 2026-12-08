@@ -49,6 +49,7 @@
 # Notas e configurações locais do Claude Code
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/worktrees/
 
 # Cobertura de testes
 /coverage

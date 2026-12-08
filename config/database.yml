@@ -11,6 +11,11 @@ default: &default
   username: <%= ENV["DB_USER"] %>
   password: <%= ENV["DB_PASSWORD"] %>
 
+# Num git worktree (outra sessão trabalhando em paralelo), desenvolvimento e
+# testes usam bancos próprios, com o nome da pasta como sufixo. Assim duas
+# pastas não rodam migrações nem testes no mesmo banco.
+<% worktree = File.file?(Rails.root.join(".git")) ? "_#{File.basename(Rails.root).gsub(/\W/, "_")}" : "" %>
+
 # Valores padrão do Postgres local (docker compose). Nunca usados em produção.
 local: &local
   <<: *default
@@ -19,11 +24,11 @@ local: &local
 
 development:
   <<: *local
-  database: rumo_development
+  database: rumo_development<%= worktree %>
 
 test:
   <<: *local
-  database: rumo_test
+  database: rumo_test<%= worktree %>
 
 production:
   primary: &primary_production

@@ -1,5 +1,16 @@
 #!/usr/bin/env sh
 
+cd "$(dirname "$0")/.." || exit 1
+
+# Num git worktree, portas próprias (derivadas do nome da pasta) para rodar
+# ao lado da pasta principal. PORT e VITE_RUBY_PORT ainda podem ser fixadas.
+if [ -f .git ]; then
+  offset=$(( $(basename "$PWD" | cksum | cut -d' ' -f1) % 50 * 2 ))
+  export PORT="${PORT:-$((3100 + offset))}"
+  export VITE_RUBY_PORT="${VITE_RUBY_PORT:-$((3200 + offset))}"
+  echo "Worktree $(basename "$PWD"): http://localhost:$PORT (Vite em $VITE_RUBY_PORT)"
+fi
+
 export PORT="${PORT:-3000}"
 
 if command -v overmind 1> /dev/null 2>&1
