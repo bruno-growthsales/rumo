@@ -31,7 +31,7 @@ class Card < ApplicationRecord
 
   validates :title, presence: true
   validates :hit, inclusion: { in: HITS }, allow_blank: true
-  validate :areas_belong_to_project
+  validate :references_belong_to_project
 
   after_create :log_created
   after_update :log_field_changes
@@ -154,9 +154,12 @@ class Card < ApplicationRecord
       end
     end
 
-    def areas_belong_to_project
+    # Área, card de origem e responsável precisam ser do mesmo projeto.
+    def references_belong_to_project
       [ area, exec_area ].compact.each do |a|
         errors.add(:base, "Área de outro projeto") if a.project_id != project_id
       end
+      errors.add(:origin_card, "é de outro projeto") if origin_card && origin_card.project_id != project_id
+      errors.add(:owner, "não faz parte do projeto") if owner_id_changed? && owner_id && !project.memberships.exists?(user_id: owner_id)
     end
 end

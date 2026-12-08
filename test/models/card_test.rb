@@ -75,4 +75,15 @@ class CardTest < ActiveSupport::TestCase
     assert_equal other.name, log.to_value
     assert_equal "Ana Souza", log.actor_name
   end
+
+  test "não aceita responsável, área ou card de origem de fora do projeto" do
+    card = @project.cards.create!(title: "Atender 24h", area: @area)
+    stranger = User.create!(name: "Fora", email_address: "fora@example.com", password: "password123")
+    other = build_project(admin: users(:two))
+
+    assert_not card.update(owner: stranger)
+    assert_not card.reload.update(area: other.areas.first)
+    assert_not card.reload.update(origin_card: other.cards.create!(title: "Alheio", area: other.areas.first))
+    assert card.reload.update(owner: users(:one))
+  end
 end
