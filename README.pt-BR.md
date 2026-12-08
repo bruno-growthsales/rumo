@@ -1,50 +1,76 @@
-<p align="center"><img src="public/icon.svg" width="64" height="64" alt=""></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img src="docs/images/logo.svg" width="220" alt="Rumo">
+  </picture>
+</p>
 
-<h1 align="center">Rumo</h1>
+<p align="center"><b>Problemas, ideias e soluções em etapas, com o time inteiro olhando o mesmo quadro.</b></p>
 
-<p align="center">Problemas, ideias e soluções em etapas, com o time inteiro olhando para o mesmo quadro.</p>
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-Apache%202.0-3346C8" alt="Licença: Apache 2.0"></a>
+  <img src="https://img.shields.io/badge/Rails-8.1-CC0000?logo=rubyonrails&logoColor=white" alt="Rails 8.1">
+  <img src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white" alt="React 19">
+  <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 17">
+  <img src="https://img.shields.io/badge/i18n-PT--BR%20%C2%B7%20EN%20%C2%B7%20ES-555" alt="Português, inglês, espanhol">
+</p>
 
 <p align="center"><a href="README.md">English</a> · <b>Português</b> · <a href="README.es.md">Español</a></p>
 
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
+    <img src="docs/images/board.png" alt="Quadro do Rumo: problemas indo de Ideia a Finalizado">
+  </picture>
+</p>
 
-**Ideia → Planejamento → Executando → Em medição → Finalizado**
+## Por que o Rumo
 
-O Rumo ajuda o time a escolher os problemas certos, priorizar ideias com a nota ICE, executar as soluções escolhidas com responsável e prazo, e conferir se a meta foi atingida de verdade.
+Quase todo time tem uma lista de problemas e uma pilha de ideias, mas não sabe dizer o que foi escolhido, quem cuida e se deu certo. O Rumo transforma isso num fluxo:
+
+1. **Registre o problema**, não a solução.
+2. **Junte ideias** e dê nota ICE (Impacto, Confiança, Facilidade).
+3. **Decida** quais ideias executar, com responsável e prazo.
+4. **Meça** o resultado contra uma meta, num período definido.
+5. **Feche o ciclo**: atingiu ou não, fica registrado.
+
+```mermaid
+flowchart LR
+    A[Ideia] --> B[Planejamento] --> C[Executando] --> D[Em medição] --> E[Finalizado]
+    A -. "nota ICE" .-> B
+    B -. "KPI, meta, período" .-> C
+    D -. "atingiu / não atingiu" .-> E
+```
+
+Cada etapa tem uma trava: o card só avança quando tem o que a próxima etapa pede.
 
 ## Funcionalidades
 
-- **Quadro** em Kanban ou lista, com filtro por situação, decisão, etapa, área e pessoa. Ordem manual arrastando os cards.
-- **Decidir**: ideias ranqueadas pela nota ICE (Impacto, Confiança, Facilidade), em média (0 a 10) ou produto (0 a 1000).
-- **Fazer**: quem faz o quê e até quando, com passos, responsáveis e travas.
-- **Medir**: meta contra resultado, com período de medição.
-- **BI**: visão por área, etapa, pessoa, decisão e atrasos.
-- **Travas por etapa**: um card só avança quando tem o que a etapa pede (ex.: KPI, meta e período antes de executar).
-- **Histórico encadeado**: cada mudança vira um registro com o SHA-256 do anterior. Se alguém alterar o banco na mão, a sequência quebra e o Rumo avisa. Exporte a cadeia em JSON assinado e confira em qualquer lugar.
-- **Comentários e @menções**, com notificação.
-- **Tempo real**: quem está com o quadro aberto vê as mudanças dos outros na hora.
-- **Notificações** no app e por e-mail (prazos, novo responsável, mudança de etapa, trava, fim da medição, menções).
-- **Tipos de cadastro**: administrador, gestor, colaborador e leitor.
-- **Importação de planilha ICE** (CSV, cabeçalhos em português, inglês ou espanhol).
-- **Quadro configurável**: nomes e cores das etapas e colunas da lista por projeto.
-- **Três idiomas** (português, inglês e espanhol), **tema escuro** e instalável no celular (PWA).
-
-## Stack
-
-| Camada | Escolha |
+| | |
 |---|---|
-| Backend | Ruby on Rails 8.1 (Ruby 4.0) |
-| Frontend | React 19 + TypeScript via [Inertia.js](https://inertia-rails.dev) 3 |
-| UI | Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com) (Radix) |
-| Banco | PostgreSQL 17 (com `pg_trgm` para busca) |
-| Jobs, cache, WebSocket | Solid Queue, Solid Cache, Solid Cable (no mesmo Postgres) |
-| Tempo real | Live props do Inertia sobre Action Cable |
-| Testes | Minitest, Capybara + Cuprite |
-| Deploy | Docker / Kamal |
+| **Quadro** | Kanban ou lista, filtros por situação, decisão, etapa, área e pessoa. Ordem manual arrastando os cards. |
+| **Decidir** | Ideias ordenadas pela nota ICE, como média (0 a 10) ou produto (0 a 1000). |
+| **Fazer** | Quem faz o quê e até quando, com passos, responsáveis e bloqueios. |
+| **Medir** | Meta contra resultado, com período de medição. |
+| **BI** | Visão por área, etapa, pessoa, decisão e atrasos. |
+| **Histórico encadeado** | Cada mudança vira um registro com o SHA-256 do anterior. Mexer no banco na mão quebra a cadeia, e o Rumo avisa. Exporte em JSON assinado e confira em qualquer lugar. |
+| **Colaboração** | Comentários com @menções, atualização em tempo real, notificações no app e por e-mail. |
+| **Papéis** | Administrador, gestor, colaborador e leitor. |
+| **Importação** | Planilha ICE em CSV, com cabeçalhos em português, inglês ou espanhol. |
+| **Seu quadro** | Nomes e cores das etapas e colunas da lista, por projeto. |
+| **Em todo lugar** | Três idiomas, tema escuro, instalável no celular (PWA). |
 
-## Rodando localmente
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/decide.png" alt="Decidir: ideias ordenadas pela nota ICE"><p align="center"><sub>Decidir: ideias pela nota ICE</sub></p></td>
+    <td width="33%"><img src="docs/images/do.png" alt="Fazer: responsáveis, passos e prazos"><p align="center"><sub>Fazer: responsáveis, passos e prazos</sub></p></td>
+    <td width="33%"><img src="docs/images/bi.png" alt="BI: visão por área, etapa e pessoa"><p align="center"><sub>BI: onde o trabalho está</sub></p></td>
+  </tr>
+</table>
 
-Pré-requisitos: Ruby 4.0, Node 26, Docker.
+## Começando
+
+Requisitos: Ruby 4.0, Node 26, Docker.
 
 ```bash
 docker compose up -d db     # Postgres em localhost:5432
@@ -55,7 +81,7 @@ bin/dev                     # Rails + Vite em http://localhost:3000
 
 Login de exemplo: `ana@exemplo.com` / `senha-de-teste` (definido em `db/seeds.rb`, só para desenvolvimento).
 
-As configurações do banco podem ser trocadas com `DB_HOST`, `DB_PORT`, `DB_USER` e `DB_PASSWORD`; em produção, use `DATABASE_URL`.
+O banco pode ser ajustado com `DB_HOST`, `DB_PORT`, `DB_USER` e `DB_PASSWORD`; em produção, use `DATABASE_URL`.
 
 ### Testes e checagens
 
@@ -67,7 +93,7 @@ bin/rubocop              # estilo
 bin/brakeman             # segurança
 ```
 
-### Conferindo um histórico exportado
+### Conferir um histórico exportado
 
 ```bash
 bin/rails "rumo:verify[rumo-historico.json]"
@@ -75,16 +101,71 @@ bin/rails "rumo:verify[rumo-historico.json]"
 
 ## Configuração
 
-Tudo é configurado por variáveis de ambiente, sem segredos no repositório (`config/credentials.yml.enc` e `*.key` são ignorados). Veja o [`.env.example`](.env.example): em produção, o mínimo é `SECRET_KEY_BASE` (`bin/rails secret`) e `DATABASE_URL`; `APP_HOST` e `SMTP_*` ativam os e-mails.
+Tudo é configurado por variáveis de ambiente, sem segredos no repositório (`config/credentials.yml.enc` e `*.key` são ignorados). Veja o [`.env.example`](.env.example): em produção, o mínimo é `SECRET_KEY_BASE` (`bin/rails secret`) e `DATABASE_URL`; `APP_HOST` e `SMTP_*` ativam os e-mails. Deploy com Docker ou [Kamal](https://kamal-deploy.org) (`config/deploy.yml`).
+
+## Stack
+
+| Camada | Escolha |
+|---|---|
+| Backend | Ruby on Rails 8.1 (Ruby 4.0) |
+| Frontend | React 19 + TypeScript via [Inertia.js](https://inertia-rails.dev) |
+| UI | Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com) (Radix) |
+| Banco | PostgreSQL 17 (com `pg_trgm` para busca) |
+| Jobs, cache, WebSocket | Solid Queue, Solid Cache, Solid Cable (no mesmo Postgres) |
+| Tempo real | Live props do Inertia sobre Action Cable |
+| Testes | Minitest, Capybara + Cuprite |
+| Deploy | Docker / Kamal |
+
+## Mapa do código
+
+```
+app/models/
+  card.rb              etapas, travas (requisitos) e histórico de campos
+  solution.rb, step.rb ideias/soluções, passos e responsáveis
+  ice.rb               nota ICE e decisão
+  activity_log.rb      histórico encadeado (SHA-256), só acrescenta
+  activity_export.rb   exportação assinada e conferência
+  permission.rb        o que cada papel pode fazer
+  notifications.rb     avisos calculados do estado do card, histórico e comentários
+  project_snapshot.rb  dados do projeto no formato das telas
+config/locales/        traduções do servidor (pt-BR, en, es)
+app/frontend/
+  locales/             traduções da interface; pt-BR.ts é a referência, en.ts e es.ts são conferidos pelo TypeScript
+  pages/               páginas Inertia
+  components/rumo/     quadro, gaveta do card, editor de soluções, filtros, visões
+  components/ui/       componentes shadcn/ui
+  lib/rumo.ts          regras de domínio espelhadas no cliente
+```
 
 ## Traduções
 
 Todos os textos ficam em `app/frontend/locales/` e `config/locales/`. Para incluir um idioma, copie `en.ts` e `en.yml`, traduza e acrescente o código em `User::LOCALES`. O TypeScript aponta qualquer chave que faltar. O histórico guarda chaves e valores neutros, então cada pessoa lê o mesmo histórico no seu idioma.
 
+## Usando o Rumo: o que é permitido
+
+O Rumo é open source sob a [Apache License 2.0](LICENSE). Em palavras simples (vale o texto da licença):
+
+**Você pode**
+- Usar de graça, na sua empresa ou em projetos pessoais, sem limite de usuários.
+- Usar comercialmente: hospedar para clientes, oferecer como serviço pago, cobrar por implantação, suporte ou personalização.
+- Modificar, fazer fork e manter suas mudanças privadas ou publicá-las.
+- Redistribuir, original ou modificado, inclusive dentro de um produto comercial.
+
+**Você precisa**
+- Manter o [LICENSE](LICENSE) e o arquivo [NOTICE](NOTICE) em qualquer cópia que distribuir.
+- Marcar os arquivos que alterou, para que dê pra distinguir sua versão da original.
+- Manter os avisos de copyright e de autoria que já existem no código.
+
+**Você não pode**
+- Usar o **nome ou o logo do Rumo** para sugerir que seu produto, fork ou serviço é o Rumo oficial ou tem o aval do projeto. A licença não dá direito sobre a marca (seção 6). Dizer "baseado no Rumo" ou "compatível com o Rumo" pode; um fork distribuído deve ter nome e logo próprios.
+- Responsabilizar os autores: o software vem "no estado em que se encontra", sem garantia (seções 7 e 8).
+
+Na dúvida sobre o seu caso, abra uma issue e pergunte.
+
+## Contribuindo
+
+Contribuições são bem-vindas. Leia o [CONTRIBUTING.md](CONTRIBUTING.md) antes. Não há CLA: assine cada commit com o [DCO](https://developercertificate.org) (`git commit -s`).
+
 ## Licença
 
-O Rumo é open source sob a [Apache License 2.0](LICENSE): pode usar, modificar e distribuir, inclusive para fins comerciais, desde que mantenha o aviso de copyright e o arquivo [NOTICE](NOTICE).
-
-Copyright 2026 Bruno Santanna.
-
-Contribuições são bem-vindas: veja o [CONTRIBUTING.md](CONTRIBUTING.md).
+[Apache License 2.0](LICENSE). Copyright 2026 Bruno Santanna. O nome e o logo do Rumo pertencem a Bruno Santanna e não fazem parte da licença.

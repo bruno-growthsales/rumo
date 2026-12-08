@@ -1,48 +1,74 @@
-<p align="center"><img src="public/icon.svg" width="64" height="64" alt=""></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img src="docs/images/logo.svg" width="220" alt="Rumo">
+  </picture>
+</p>
 
-<h1 align="center">Rumo</h1>
+<p align="center"><b>Problemas, ideas y soluciones por etapas, con todo el equipo mirando el mismo tablero.</b></p>
 
-<p align="center">Problemas, ideas y soluciones por etapas, con todo el equipo mirando el mismo tablero.</p>
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-Apache%202.0-3346C8" alt="Licencia: Apache 2.0"></a>
+  <img src="https://img.shields.io/badge/Rails-8.1-CC0000?logo=rubyonrails&logoColor=white" alt="Rails 8.1">
+  <img src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white" alt="React 19">
+  <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 17">
+  <img src="https://img.shields.io/badge/i18n-ES%20%C2%B7%20PT--BR%20%C2%B7%20EN-555" alt="Español, portugués, inglés">
+</p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.pt-BR.md">Português</a> · <b>Español</b></p>
 
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
+    <img src="docs/images/board.png" alt="Tablero de Rumo: problemas que van de Idea a Finalizado">
+  </picture>
+</p>
 
-**Idea → Planificación → En ejecución → En medición → Finalizado**
+## Por qué Rumo
 
-Rumo ayuda al equipo a elegir los problemas correctos, priorizar ideas con el puntaje ICE, ejecutar las soluciones elegidas con responsable y plazo, y comprobar si la meta se cumplió de verdad.
+Casi todo equipo tiene una lista de problemas y un montón de ideas, pero no sabe decir qué se eligió, quién es responsable y si funcionó. Rumo lo convierte en un flujo:
+
+1. **Registra el problema**, no la solución.
+2. **Reúne ideas** y ponles puntaje ICE (Impacto, Confianza, Facilidad).
+3. **Decide** qué ideas ejecutar, con responsable y plazo.
+4. **Mide** el resultado contra una meta, en un período definido.
+5. **Cierra el ciclo**: se cumplió o no, queda registrado.
+
+```mermaid
+flowchart LR
+    A[Idea] --> B[Planificación] --> C[En ejecución] --> D[En medición] --> E[Finalizado]
+    A -. "puntaje ICE" .-> B
+    B -. "KPI, meta, período" .-> C
+    D -. "cumplida / no cumplida" .-> E
+```
+
+Cada etapa tiene un control: la tarjeta solo avanza cuando tiene lo que pide la etapa siguiente.
 
 ## Funcionalidades
 
-- **Tablero** en Kanban o lista, con filtros por situación, decisión, etapa, área y persona. Orden manual arrastrando las tarjetas.
-- **Decidir**: ideas ordenadas por puntaje ICE (Impacto, Confianza, Facilidad), como promedio (0 a 10) o producto (0 a 1000).
-- **Hacer**: quién hace qué y hasta cuándo, con pasos, responsables y bloqueos.
-- **Medir**: meta contra resultado, con período de medición.
-- **BI**: vista por área, etapa, persona, decisión y atrasos.
-- **Controles por etapa**: una tarjeta solo avanza cuando tiene lo que la etapa pide (ej.: KPI, meta y período antes de ejecutar).
-- **Historial encadenado**: cada cambio es un registro con el SHA-256 del anterior. Si alguien modifica la base de datos a mano, la cadena se rompe y Rumo lo avisa. Exporta la cadena como JSON firmado y verifícala en cualquier lugar.
-- **Comentarios y @menciones**, con notificaciones.
-- **Tiempo real**: quien tiene el tablero abierto ve los cambios de los demás al instante.
-- **Notificaciones** en la app y por correo (plazos, nuevo responsable, cambio de etapa, bloqueos, fin de la medición, menciones).
-- **Tipos de usuario**: administrador, gestor, colaborador y lector.
-- **Importación de planilla ICE** (CSV, encabezados en español, portugués o inglés).
-- **Tablero configurable**: nombres y colores de etapas y columnas de la lista por proyecto.
-- **Tres idiomas** (español, portugués e inglés), **tema oscuro** e instalable en el celular (PWA).
-
-## Stack
-
-| Capa | Elección |
+| | |
 |---|---|
-| Backend | Ruby on Rails 8.1 (Ruby 4.0) |
-| Frontend | React 19 + TypeScript vía [Inertia.js](https://inertia-rails.dev) 3 |
-| UI | Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com) (Radix) |
-| Base de datos | PostgreSQL 17 (con `pg_trgm` para búsqueda) |
-| Jobs, caché, WebSocket | Solid Queue, Solid Cache, Solid Cable (en el mismo Postgres) |
-| Tiempo real | Live props de Inertia sobre Action Cable |
-| Pruebas | Minitest, Capybara + Cuprite |
-| Deploy | Docker / Kamal |
+| **Tablero** | Kanban o lista, filtros por situación, decisión, etapa, área y persona. Orden manual arrastrando las tarjetas. |
+| **Decidir** | Ideas ordenadas por puntaje ICE, como promedio (0 a 10) o producto (0 a 1000). |
+| **Hacer** | Quién hace qué y hasta cuándo, con pasos, responsables y bloqueos. |
+| **Medir** | Meta contra resultado, con período de medición. |
+| **BI** | Vista por área, etapa, persona, decisión y atrasos. |
+| **Historial encadenado** | Cada cambio es un registro con el SHA-256 del anterior. Modificar la base a mano rompe la cadena, y Rumo lo avisa. Expórtala como JSON firmado y verifícala en cualquier lugar. |
+| **Colaboración** | Comentarios con @menciones, actualización en tiempo real, notificaciones en la app y por correo. |
+| **Roles** | Administrador, gestor, colaborador y lector. |
+| **Importación** | Planilla ICE en CSV, con encabezados en español, portugués o inglés. |
+| **Tu tablero** | Nombres y colores de etapas y columnas de la lista, por proyecto. |
+| **En todas partes** | Tres idiomas, tema oscuro, instalable en el celular (PWA). |
 
-## Ejecutar localmente
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/decide.png" alt="Decidir: ideas ordenadas por puntaje ICE"><p align="center"><sub>Decidir: ideas por puntaje ICE</sub></p></td>
+    <td width="33%"><img src="docs/images/do.png" alt="Hacer: responsables, pasos y plazos"><p align="center"><sub>Hacer: responsables, pasos y plazos</sub></p></td>
+    <td width="33%"><img src="docs/images/bi.png" alt="BI: vista por área, etapa y persona"><p align="center"><sub>BI: dónde está el trabajo</sub></p></td>
+  </tr>
+</table>
+
+## Primeros pasos
 
 Requisitos: Ruby 4.0, Node 26, Docker.
 
@@ -55,7 +81,7 @@ bin/dev                     # Rails + Vite en http://localhost:3000
 
 Usuario de ejemplo: `ana@exemplo.com` / `senha-de-teste` (definido en `db/seeds.rb`, solo para desarrollo).
 
-La configuración de la base se puede cambiar con `DB_HOST`, `DB_PORT`, `DB_USER` y `DB_PASSWORD`; en producción usa `DATABASE_URL`.
+La base se puede configurar con `DB_HOST`, `DB_PORT`, `DB_USER` y `DB_PASSWORD`; en producción usa `DATABASE_URL`.
 
 ### Pruebas y verificaciones
 
@@ -75,16 +101,71 @@ bin/rails "rumo:verify[rumo-historial.json]"
 
 ## Configuración
 
-Todo se configura con variables de entorno, sin secretos en el repositorio (`config/credentials.yml.enc` y `*.key` se ignoran). Consulta [`.env.example`](.env.example): en producción necesitas como mínimo `SECRET_KEY_BASE` (`bin/rails secret`) y `DATABASE_URL`; `APP_HOST` y `SMTP_*` activan los correos.
+Todo se configura con variables de entorno, sin secretos en el repositorio (`config/credentials.yml.enc` y `*.key` se ignoran). Consulta [`.env.example`](.env.example): en producción necesitas como mínimo `SECRET_KEY_BASE` (`bin/rails secret`) y `DATABASE_URL`; `APP_HOST` y `SMTP_*` activan los correos. Deploy con Docker o [Kamal](https://kamal-deploy.org) (`config/deploy.yml`).
+
+## Stack
+
+| Capa | Elección |
+|---|---|
+| Backend | Ruby on Rails 8.1 (Ruby 4.0) |
+| Frontend | React 19 + TypeScript vía [Inertia.js](https://inertia-rails.dev) |
+| UI | Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com) (Radix) |
+| Base de datos | PostgreSQL 17 (con `pg_trgm` para búsqueda) |
+| Jobs, caché, WebSocket | Solid Queue, Solid Cache, Solid Cable (en el mismo Postgres) |
+| Tiempo real | Live props de Inertia sobre Action Cable |
+| Pruebas | Minitest, Capybara + Cuprite |
+| Deploy | Docker / Kamal |
+
+## Mapa del código
+
+```
+app/models/
+  card.rb              etapas, controles (requisitos) e historial de campos
+  solution.rb, step.rb ideas/soluciones, pasos y responsables
+  ice.rb               puntaje ICE y decisión
+  activity_log.rb      historial encadenado (SHA-256), solo agrega
+  activity_export.rb   exportación firmada y verificación
+  permission.rb        qué puede hacer cada rol
+  notifications.rb     avisos calculados del estado de la tarjeta, historial y comentarios
+  project_snapshot.rb  datos del proyecto con la forma de las pantallas
+config/locales/        traducciones del servidor (pt-BR, en, es)
+app/frontend/
+  locales/             traducciones de la interfaz; pt-BR.ts es la referencia, en.ts y es.ts los revisa TypeScript
+  pages/               páginas Inertia
+  components/rumo/     tablero, panel de la tarjeta, editor de soluciones, filtros, vistas
+  components/ui/       componentes shadcn/ui
+  lib/rumo.ts          reglas de dominio replicadas en el cliente
+```
 
 ## Traducciones
 
 Todos los textos están en `app/frontend/locales/` y `config/locales/`. Para agregar un idioma, copia `en.ts` y `en.yml`, tradúcelos y agrega el código en `User::LOCALES`. TypeScript señala cualquier clave que falte. El historial guarda claves y valores neutros, así que cada persona lee el mismo historial en su idioma.
 
+## Usar Rumo: qué está permitido
+
+Rumo es open source bajo la [Apache License 2.0](LICENSE). En palabras simples (lo que vale es el texto de la licencia):
+
+**Puedes**
+- Usarlo gratis, en tu empresa o en proyectos personales, sin límite de usuarios.
+- Usarlo comercialmente: alojarlo para clientes, ofrecerlo como servicio pago, cobrar por implementación, soporte o personalización.
+- Modificarlo, hacer un fork y mantener tus cambios privados o publicarlos.
+- Redistribuirlo, original o modificado, incluso dentro de un producto comercial.
+
+**Debes**
+- Mantener el [LICENSE](LICENSE) y el archivo [NOTICE](NOTICE) en toda copia que distribuyas.
+- Marcar los archivos que cambiaste, para que se distinga tu versión de la original.
+- Mantener los avisos de copyright y de autoría que ya existen en el código.
+
+**No puedes**
+- Usar el **nombre o el logo de Rumo** para sugerir que tu producto, fork o servicio es el Rumo oficial o que cuenta con el aval del proyecto. La licencia no otorga derechos de marca (sección 6). Decir "basado en Rumo" o "compatible con Rumo" está bien; un fork distribuido debe tener nombre y logo propios.
+- Responsabilizar a los autores: el software se entrega "tal cual", sin garantía (secciones 7 y 8).
+
+Si tienes dudas sobre tu caso, abre un issue y pregunta.
+
+## Contribuir
+
+Las contribuciones son bienvenidas. Lee [CONTRIBUTING.md](CONTRIBUTING.md) antes. No hay CLA: firma cada commit con el [DCO](https://developercertificate.org) (`git commit -s`).
+
 ## Licencia
 
-Rumo es open source bajo la [Apache License 2.0](LICENSE): puedes usarlo, modificarlo y distribuirlo, incluso con fines comerciales, siempre que mantengas el aviso de copyright y el archivo [NOTICE](NOTICE).
-
-Copyright 2026 Bruno Santanna.
-
-Las contribuciones son bienvenidas: consulta [CONTRIBUTING.md](CONTRIBUTING.md).
+[Apache License 2.0](LICENSE). Copyright 2026 Bruno Santanna. El nombre y el logo de Rumo pertenecen a Bruno Santanna y no forman parte de la licencia.
