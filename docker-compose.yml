@@ -22,7 +22,9 @@ services:
       db:
         condition: service_healthy
     environment:
-      RAILS_MASTER_KEY: ${RAILS_MASTER_KEY}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?defina SECRET_KEY_BASE (bin/rails secret)}
+      APP_HOST: ${APP_HOST:-localhost}
+      APP_PROTOCOL: http
       DB_HOST: db
       DB_USER: rumo
       DB_PASSWORD: rumo

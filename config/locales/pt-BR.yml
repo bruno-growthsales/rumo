@@ -1,0 +1,123 @@
+pt-BR:
+  pwa:
+    description: "Problemas, ideias e soluções em etapas"
+  stages:
+    idea: Ideia
+    planning: Planejamento
+    executing: Executando
+    measuring: Em medição
+    finished: Finalizado
+    canceled: Cancelado
+  fmt:
+    since: "desde %{date}"
+    range: "%{from} a %{to}"
+  req:
+    problem: problema
+    impact: impacto desejado
+    area: área
+    idea_scored: uma ideia com nota ICE
+    choose_solution: escolher a solução que vai usar
+    solutions_owner_due: responsável e prazo em cada solução em uso
+    owner: responsável pelo card
+    exec_area: área que executa
+    kpi: KPI
+    goal: meta
+    measure_start: início da medição
+    measure_end: fim da medição
+    finish_solutions: concluir as soluções em uso
+    delivery: registrar a entrega
+    measure_over: "chegar ao fim da medição, em %{date}"
+    result: resultado real
+    hit: atingimento
+  templates:
+    company:
+      areas: [Comercial, Marketing, Financeiro, Operações, Atendimento, RH, Administrativo]
+    digital_product:
+      areas: [Produto, Design, Desenvolvimento, Marketing, Vendas, Suporte]
+    event:
+      areas: [Programação, Produção, Comunicação, Comercial, Atendimento]
+    campaign:
+      areas: [Estratégia, Criação, Mídia, Comercial]
+    blank:
+      areas: [Geral]
+  import:
+    headers:
+      problem: problema
+      area: área
+      desired: impacto desejado
+      idea: ideia
+      impact: impacto
+      confidence: confiança
+      ease: facilidade
+      evidence: evidência
+  notices:
+    due_today: Vence hoje
+    overdue:
+      one: Atrasado há 1 dia
+      other: "Atrasado há %{count} dias"
+    due_in:
+      one: Vence em 1 dia
+      other: "Vence em %{count} dias"
+  flash:
+    denied: Seu tipo de cadastro não permite essa mudança
+    saved: Salvo
+    project_created: Projeto criado
+    project_removed: Projeto removido
+    card_created: Problema criado
+    card_canceled: Card cancelado
+    card_reopened: Card reaberto como Ideia
+    missing: "Falta: %{list}"
+    stopped: "Parou em %{stage}. Falta: %{list}"
+    moved: "Movido pra %{stage}"
+    idea_removed: Ideia removida
+    solution_removed: Solução removida
+    profile_saved: Perfil salvo
+    invited: "Convite enviado para %{email}"
+    joined: "%{name} entrou no projeto"
+    last_admin: O projeto precisa de pelo menos um administrador
+    member_removed: Removido do projeto
+    area_in_use: "Área em uso: troque nos cards antes de remover"
+    rate_limited: Muitas tentativas. Tente de novo em alguns minutos.
+    bad_login: E-mail ou senha não conferem.
+    account_created: Conta criada. Agora crie seu primeiro projeto.
+    reset_sent: Se o e-mail estiver cadastrado, enviamos o link para criar uma nova senha.
+    password_changed: Senha alterada. Entre com a nova senha.
+    reset_invalid: O link expirou ou é inválido. Peça um novo.
+    imported: "Importado: %{cards} problemas e %{ideas} ideias"
+    import_invalid: Não consegui ler o arquivo. Envie um CSV com cabeçalho.
+    import_errors: "Nada foi importado. %{count} linhas sem problema ou ideia (linhas %{lines})."
+  errors:
+    project_name: Dê um nome ao projeto
+  activerecord:
+    errors:
+      models:
+        card:
+          attributes:
+            base:
+              area_from_other_project: Área de outro projeto
+            origin_card:
+              other_project: é de outro projeto
+            owner:
+              not_member: não faz parte do projeto
+        membership:
+          attributes:
+            role:
+              last_admin: precisa de pelo menos um administrador
+  mailer:
+    hello: "Olá, %{name}."
+    open: Abrir o Rumo
+    reset:
+      subject: "Rumo: criar uma nova senha"
+      body: "Para criar uma nova senha no Rumo, abra:"
+      link: este link
+      expires: "O link vale por %{time}. Se não foi você que pediu, ignore este e-mail."
+    invite:
+      subject: "Você foi convidado para %{project} no Rumo"
+      body: "Você foi convidado para o projeto %{project} no Rumo."
+      body_html: "Você foi convidado para o projeto <strong>%{project}</strong> no Rumo."
+      link: Criar minha senha
+    deadlines:
+      subject:
+        one: "Rumo: 1 prazo pede atenção"
+        other: "Rumo: %{count} prazos pedem atenção"
+      intro: Estes prazos vencem em breve ou já passaram.

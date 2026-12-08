@@ -18,10 +18,10 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
 
   test "move registra a etapa e o lugar da mudança" do
     sign_in_as users(:one)
-    post move_card_path(@card), params: { stage: 2 }, headers: { "X-Rumo-Via" => "Quadro" }
+    post move_card_path(@card), params: { stage: 2 }, headers: { "X-Rumo-Via" => "board" }
     assert @card.reload.executing?
     log = @card.activity_logs.order(:seq).last
-    assert_equal [ "Etapa", "Planejamento", "Executando", "Quadro" ], [ log.what, log.from_value, log.to_value, log.via ]
+    assert_equal [ "stage", "1", "2", "board" ], [ log.what, log.from_value, log.to_value, log.via ]
   end
 
   test "colaborador não muda de etapa" do
@@ -44,7 +44,7 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
     step = sol.steps.create!(title: "Único passo")
     post toggle_step_solution_path(sol), params: { step_id: step.id }
     assert sol.reload.done
-    assert_equal "Solução concluída", @card.activity_logs.order(:seq).last.what
+    assert_equal "solution.done.on", @card.activity_logs.order(:seq).last.what
   end
 
   test "página do projeto renderiza com Inertia" do
@@ -52,5 +52,18 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
     get project_path(@project)
     assert_response :success
     assert_includes response.body, "projects/show"
+  end
+
+  test "gestor reordena cards da coluna" do
+    sign_in_as users(:one)
+    other = @project.cards.create!(title: "Outro", area: @project.areas.first, stage: :planning)
+    post reorder_project_cards_path(@project), params: { ids: [ other.id, @card.id ] }
+    assert_equal [ 0, 1 ], [ other.reload.position, @card.reload.position ]
+  end
+
+  test "colaborador não reordena" do
+    sign_in_as users(:two)
+    post reorder_project_cards_path(@project), params: { ids: [ @card.id ] }
+    assert_redirected_to root_path
   end
 end

@@ -10,7 +10,7 @@ module ActiveSupport
 
     # Monta um projeto com pessoas de cada tipo de cadastro.
     def build_project(roles = { admin: users(:one) })
-      project = Project.create_from_template!(name: "Teste", template: "Empresa", admin: roles.delete(:admin) || users(:one))
+      project = Project.create_from_template!(name: "Teste", template: "company", admin: roles.delete(:admin) || users(:one))
       roles.each { |role, user| project.memberships.create!(user:, role: role.to_s) }
       project
     end

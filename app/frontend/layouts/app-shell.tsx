@@ -1,24 +1,30 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, router, usePage } from '@inertiajs/react'
 import { toast } from 'sonner'
-import { LogOut, Plus, Settings, UserRound } from 'lucide-react'
+import { Check, Globe, LogOut, Monitor, Moon, Plus, Settings, Sun, UserRound } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { NotificationsBell } from '@/components/rumo/notifications'
+import { Logo } from '@/components/rumo/logo'
+import { send } from '@/lib/actions'
 import { COLORS } from '@/lib/rumo'
+import { useI18n, type Key } from '@/lib/i18n'
+import { getTheme, setTheme, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
 export const TABS = [
-  { value: 'quadro', label: 'Quadro' },
-  { value: 'decidir', label: 'Decidir' },
-  { value: 'fazer', label: 'Fazer' },
-  { value: 'medir', label: 'Medir' },
-  { value: 'bi', label: 'BI' },
-  { value: 'ajustes', label: 'Configurações' },
-] as const
+  { value: 'quadro', label: 'nav.board' },
+  { value: 'decidir', label: 'nav.decide' },
+  { value: 'fazer', label: 'nav.do' },
+  { value: 'medir', label: 'nav.measure' },
+  { value: 'bi', label: 'nav.bi' },
+  { value: 'ajustes', label: 'nav.settings' },
+] as const satisfies readonly { value: string; label: Key }[]
 export type Tab = (typeof TABS)[number]['value']
 
 type Props = { projectId: number; tab: Tab; onNewProblem?: () => void; children: ReactNode }
@@ -32,25 +38,68 @@ export function useFlashToasts() {
   }, [flash])
 }
 
+// Tema e idioma: usados no menu da conta e nas páginas de login.
+export function PreferenceItems() {
+  const { t, locale } = useI18n()
+  const { auth, locales } = usePage().props
+  const [theme, setThemeState] = useState<Theme>(getTheme())
+  const pick = (v: Theme) => {
+    setTheme(v)
+    setThemeState(v)
+  }
+  const themes: [Theme, Key, typeof Sun][] = [['light', 'nav.light', Sun], ['dark', 'nav.dark', Moon], ['system', 'nav.system', Monitor]]
+  return (
+    <>
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger>
+          <Moon /> {t('nav.theme')}
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent>
+          {themes.map(([v, label, Icon]) => (
+            <DropdownMenuItem key={v} onSelect={() => pick(v)}>
+              <Icon /> {t(label)} {theme === v && <Check className="ml-auto" />}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+      {auth && (
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <Globe /> {t('nav.language')}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            {locales.map((l) => (
+              <DropdownMenuItem key={l} onSelect={() => send('patch', '/profile', { locale: l })}>
+                {t(`locales.${l}` as Key)} {locale === l && <Check className="ml-auto" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      )}
+    </>
+  )
+}
+
 export function AppShell({ projectId, tab, onNewProblem, children }: Props) {
+  const { t } = useI18n()
   const { auth, projects = [] } = usePage().props
   useFlashToasts()
   const user = auth?.user
-  const href = (t: Tab) => (t === 'ajustes' ? `/projects/${projectId}/configuracoes` : t === 'quadro' ? `/projects/${projectId}` : `/projects/${projectId}/${t}`)
+  const href = (v: Tab) => (v === 'ajustes' ? `/projects/${projectId}/configuracoes` : v === 'quadro' ? `/projects/${projectId}` : `/projects/${projectId}/${v}`)
 
   return (
     <TooltipProvider delayDuration={300}>
       <div className="min-h-screen bg-paper text-ink">
-        <header className="sticky top-0 z-30 border-b border-line bg-[rgba(245,243,239,.86)] backdrop-blur-md">
+        <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-ink focus:px-3 focus:py-2 focus:text-paper">
+          {t('nav.board')}
+        </a>
+        <header className="sticky top-0 z-30 border-b border-line bg-chrome backdrop-blur-md">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 md:px-6">
-            <Link href="/" className="mr-1 text-[15px] font-bold tracking-tight" aria-label="Rumo, início">
-              Rumo<span className="text-terra">.</span>
+            <Link href="/" aria-label={t('nav.home')}>
+              <Logo />
             </Link>
-            <Select
-              value={String(projectId)}
-              onValueChange={(v) => (v === 'novo' ? router.visit('/projects/new') : router.visit(`/projects/${v}`))}
-            >
-              <SelectTrigger className="h-9 w-[200px] bg-paper-3" aria-label="Projeto">
+            <Select value={String(projectId)} onValueChange={(v) => router.visit(v === 'novo' ? '/projects/new' : `/projects/${v}`)}>
+              <SelectTrigger className="h-9 w-[180px] bg-paper-3 sm:w-[200px]" aria-label={t('nav.project')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -60,22 +109,22 @@ export function AppShell({ projectId, tab, onNewProblem, children }: Props) {
                   </SelectItem>
                 ))}
                 <SelectSeparator />
-                <SelectItem value="novo">Novo projeto…</SelectItem>
+                <SelectItem value="novo">{t('nav.newProject')}</SelectItem>
               </SelectContent>
             </Select>
-            <nav aria-label="Telas" className="order-last -mx-1 flex w-full gap-1 overflow-x-auto md:order-none md:w-auto">
-              {TABS.map((t) => (
+            <nav aria-label={t('nav.screens')} className="order-last -mx-1 flex w-full gap-1 overflow-x-auto md:order-none md:w-auto">
+              {TABS.map((x) => (
                 <Link
-                  key={t.value}
-                  href={href(t.value)}
+                  key={x.value}
+                  href={href(x.value)}
                   preserveScroll
-                  aria-current={tab === t.value ? 'page' : undefined}
+                  aria-current={tab === x.value ? 'page' : undefined}
                   className={cn(
                     'inline-flex h-9 items-center rounded-md px-3 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-paper-2 hover:text-ink',
-                    tab === t.value && 'bg-ink text-paper hover:bg-ink hover:text-paper',
+                    tab === x.value && 'bg-ink text-paper hover:bg-ink hover:text-paper',
                   )}
                 >
-                  {t.label}
+                  {t(x.label)}
                 </Link>
               ))}
             </nav>
@@ -84,41 +133,43 @@ export function AppShell({ projectId, tab, onNewProblem, children }: Props) {
               {user && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button type="button" className="inline-flex size-10 items-center justify-center rounded-full" aria-label={`Conta de ${user.name}`}>
+                    <button type="button" className="inline-flex size-10 items-center justify-center rounded-full" aria-label={t('nav.account', { name: user.name })}>
                       <span className="inline-flex size-8 items-center justify-center rounded-full text-xs font-semibold" style={{ background: COLORS[user.color].bg, color: COLORS[user.color].fg }}>
                         {user.initials}
                       </span>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuContent align="end" className="w-60">
                     <DropdownMenuLabel className="font-normal">
                       <span className="block text-sm font-medium">{user.name}</span>
                       <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={() => router.visit(`/projects/${projectId}/configuracoes/perfil`)}>
-                      <UserRound /> Perfil
+                      <UserRound /> {t('nav.profile')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => router.visit(`/projects/${projectId}/configuracoes/avisos`)}>
-                      <Settings /> Notificações
+                      <Settings /> {t('nav.notifications')}
                     </DropdownMenuItem>
+                    <PreferenceItems />
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={() => router.delete('/session')}>
-                      <LogOut /> Sair
+                      <LogOut /> {t('nav.signOut')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
               {onNewProblem && (
-                <Button onClick={onNewProblem} className="ml-1 h-9">
-                  <Plus aria-hidden="true" /> <span className="hidden sm:inline">Novo problema</span>
-                  <span className="sr-only sm:hidden">Novo problema</span>
+                <Button onClick={onNewProblem} className="ml-1 h-9" aria-label={t('nav.newProblem')}>
+                  <Plus aria-hidden="true" /> <span className="hidden sm:inline">{t('nav.newProblem')}</span>
                 </Button>
               )}
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-[1600px] px-4 py-6 md:px-6">{children}</main>
+        <main id="conteudo" className="mx-auto max-w-[1600px] px-4 py-6 md:px-6">
+          {children}
+        </main>
         <Toaster position="bottom-center" />
       </div>
     </TooltipProvider>
@@ -129,7 +180,7 @@ export function PageHeading({ question, answer, children }: { question: string; 
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-[28px] leading-tight font-bold tracking-[-0.03em] md:text-[34px]">{question}</h1>
+        <h1 className="text-[26px] leading-tight font-bold tracking-[-0.03em] md:text-[34px]">{question}</h1>
         <p className="mt-1 text-[15px] text-ink-3">{answer}</p>
       </div>
       {children}

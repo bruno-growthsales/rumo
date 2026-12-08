@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_194300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "pg_trgm"
 
   create_table "activity_logs", force: :cascade do |t|
     t.bigint "project_id", null: false
@@ -89,6 +90,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_194300) do
     t.index ["owner_id"], name: "index_cards_on_owner_id"
     t.index ["project_id", "stage", "position"], name: "index_cards_on_project_id_and_stage_and_position"
     t.index ["project_id"], name: "index_cards_on_project_id"
+    t.index ["title"], name: "index_cards_on_title_trgm", opclass: :gin_trgm_ops, using: :gin
+  end
+
+  create_table "comments", force: :cascade do |t|
+    t.bigint "card_id", null: false
+    t.bigint "user_id", null: false
+    t.text "body", null: false
+    t.bigint "mentioned_user_ids", default: [], null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["body"], name: "index_comments_on_body_trgm", opclass: :gin_trgm_ops, using: :gin
+    t.index ["card_id"], name: "index_comments_on_card_id"
+    t.index ["mentioned_user_ids"], name: "index_comments_on_mentioned_user_ids", using: :gin
+    t.index ["user_id"], name: "index_comments_on_user_id"
   end
 
   create_table "memberships", force: :cascade do |t|
@@ -128,6 +143,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_194300) do
     t.string "ice_mode", default: "media", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "board", default: {}, null: false
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -157,6 +173,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_194300) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["card_id"], name: "index_solutions_on_card_id"
+    t.index ["title"], name: "index_solutions_on_title_trgm", opclass: :gin_trgm_ops, using: :gin
   end
 
   create_table "steps", force: :cascade do |t|
@@ -179,6 +196,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_194300) do
     t.string "color", default: "cinza", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "locale"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
@@ -194,6 +212,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_194300) do
   add_foreign_key "cards", "projects"
   add_foreign_key "cards", "users", column: "creator_id"
   add_foreign_key "cards", "users", column: "owner_id"
+  add_foreign_key "comments", "cards"
+  add_foreign_key "comments", "users"
   add_foreign_key "memberships", "areas"
   add_foreign_key "memberships", "projects"
   add_foreign_key "memberships", "users"

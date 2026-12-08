@@ -8,15 +8,21 @@ default: &default
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   host: <%= ENV.fetch("DB_HOST", "localhost") %>
   port: <%= ENV.fetch("DB_PORT", 5432) %>
+  username: <%= ENV["DB_USER"] %>
+  password: <%= ENV["DB_PASSWORD"] %>
+
+# Valores padrão do Postgres local (docker compose). Nunca usados em produção.
+local: &local
+  <<: *default
   username: <%= ENV.fetch("DB_USER", "rumo") %>
   password: <%= ENV.fetch("DB_PASSWORD", "rumo") %>
 
 development:
-  <<: *default
+  <<: *local
   database: rumo_development
 
 test:
-  <<: *default
+  <<: *local
   database: rumo_test
 
 production:

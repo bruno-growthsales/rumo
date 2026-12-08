@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Plus, Trash2, X } from 'lucide-react'
 import type { Card, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { iceScore, nota, priority } from '@/lib/rumo'
+import { decision, iceScore, nota } from '@/lib/rumo'
+import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -48,6 +49,7 @@ type Props = { card: Card | null; solution: Solution | null; open: boolean; onCl
 // Criar e editar ideias (etapa Ideia) e soluções (Planejamento em diante).
 export function SolutionEditor({ card, solution, open, onClose }: Props) {
   const ctx = useProject()
+  const { t, locale, list } = ctx.i18n
   const [d, setD] = useState<Draft>(fromSolution(solution))
   const [more, setMore] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -63,9 +65,8 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
   const planned = card.stage > 0 || d.in_use
   const editable = card.canEdit && card.stage < 3
   const score = iceScore(d.ice, mode)
-  const noun = isIdea ? 'ideia' : 'solução'
   const need = card.stage === 2 && d.in_use
-  const lacks = [!d.title.trim() && 'nome', need && !d.assignee_ids.length && 'responsável', need && !d.due_on && !d.steps.some((s) => s.due_on) && 'prazo'].filter(Boolean) as string[]
+  const lacks = [!d.title.trim() && t('sol.missingName'), need && !d.assignee_ids.length && t('sol.missingOwner'), need && !d.due_on && !d.steps.some((s) => s.due_on) && t('sol.missingDue')].filter(Boolean) as string[]
   const set = (patch: Partial<Draft>) => setD({ ...d, ...patch })
   const setStep = (i: number, patch: Partial<StepDraft>) => set({ steps: d.steps.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
 
@@ -92,29 +93,31 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto bg-paper-3 sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>{solution ? (editable ? `Editar ${noun}` : noun[0].toUpperCase() + noun.slice(1)) : `Nova ${noun}`}</DialogTitle>
+          <DialogTitle>{solution ? (editable ? t(isIdea ? 'sol.editIdea' : 'sol.editSolution') : t(isIdea ? 'sol.idea' : 'sol.solution')) : t(isIdea ? 'sol.newIdea' : 'sol.newSolution')}</DialogTitle>
           <DialogDescription className="truncate">{card.title}</DialogDescription>
         </DialogHeader>
 
         <fieldset disabled={!editable} className="grid gap-5">
           <div className="grid gap-1.5">
-            <Label htmlFor="sol-title">{isIdea ? 'Ideia' : 'Solução'}</Label>
-            <Input id="sol-title" autoFocus placeholder="Comece com um verbo" value={d.title} onChange={(e) => set({ title: e.target.value })} />
+            <Label htmlFor="sol-title">{t(isIdea ? 'sol.idea' : 'sol.solution')}</Label>
+            <Input id="sol-title" autoFocus placeholder={t('sol.titlePlaceholder')} value={d.title} onChange={(e) => set({ title: e.target.value })} />
           </div>
 
           <div className="grid gap-3">
             <div className="flex items-baseline justify-between">
-              <span className="text-sm font-medium">Nota ICE</span>
+              <span className="text-sm font-medium">{t('sol.iceScore')}</span>
               <span className="text-sm">
-                <span className="font-semibold tabular-nums">{nota(score, mode)}</span>
-                <span className="ml-2 text-muted-foreground">{priority(score, mode)}</span>
+                <span className="font-semibold tabular-nums">{nota(score, mode, locale)}</span>
+                <span className="ml-2 text-muted-foreground">{t(`decisions.${decision(score, mode)}`)}</span>
               </span>
             </div>
-            {ctx.criteria.map(([name, meanings], i) => (
+            {(['impact', 'confidence', 'ease'] as const).map((key, i) => {
+              const [name, ...meanings] = list(`criteria.${key}` as Key)
+              return (
               <div key={name} className="grid gap-1.5" role="radiogroup" aria-label={name}>
                 <div className="flex items-baseline justify-between gap-2 text-xs">
                   <span className="font-medium text-ink-3">{name}</span>
-                  <span className="truncate text-muted-foreground">{d.ice[i] ? meanings[meaningIdx(d.ice[i])] : 'Sem nota'}</span>
+                  <span className="truncate text-muted-foreground">{d.ice[i] ? meanings[meaningIdx(d.ice[i])] : t('sol.noScore')}</span>
                 </div>
                 <div className="grid grid-cols-10 gap-1">
                   {Array.from({ length: 10 }, (_, k) => k + 1).map((v) => (
@@ -136,34 +139,35 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
                   ))}
                 </div>
               </div>
-            ))}
+              )
+            })}
           </div>
 
           {card.stage < 3 && (
             <div className="flex items-center gap-2">
               <Checkbox id="sol-use" checked={d.in_use} onCheckedChange={(v) => set({ in_use: v === true })} />
-              <Label htmlFor="sol-use">Usar esta {noun}</Label>
+              <Label htmlFor="sol-use">{t(isIdea ? 'sol.useThis' : 'sol.useThisSolution')}</Label>
             </div>
           )}
 
           {planned && (
             <div className="grid gap-3 rounded-lg border border-line bg-paper p-3">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm font-medium">Responsáveis</span>
+                <span className="text-sm font-medium">{t('sol.owners')}</span>
                 <PeoplePicker members={ctx.project.members} value={d.assignee_ids} onChange={(ids) => set({ assignee_ids: ids })} need={need} disabled={!editable} />
                 <span className="ml-auto" />
                 <DateRange start={d.starts_on} end={d.due_on} need={need && !d.steps.some((s) => s.due_on)} onChange={editable ? (a, b) => set({ starts_on: a, due_on: b }) : undefined} />
               </div>
               <div className="grid gap-2">
-                <span className="text-xs text-muted-foreground">Passos {d.steps.length ? '' : '(opcional: sem data própria, a solução usa o período dos passos)'}</span>
+                <span className="text-xs text-muted-foreground">{t('sol.steps')} {d.steps.length ? '' : t('sol.stepsHint')}</span>
                 {d.steps.map((st, i) =>
                   st._destroy ? null : (
                     <div key={st.id ?? `n${i}`} className="flex flex-wrap items-center gap-2">
-                      <Checkbox checked={st.done} onCheckedChange={(v) => setStep(i, { done: v === true })} aria-label={`Concluir ${st.title || 'passo'}`} />
-                      <Input className="h-9 min-w-[160px] flex-1" placeholder="Passo" value={st.title} onChange={(e) => setStep(i, { title: e.target.value })} aria-label={`Passo ${i + 1}`} />
+                      <Checkbox checked={st.done} onCheckedChange={(v) => setStep(i, { done: v === true })} aria-label={t('sol.completeStep', { title: st.title || t('sol.step') })} />
+                      <Input className="h-9 min-w-[160px] flex-1" placeholder={t('sol.step')} value={st.title} onChange={(e) => setStep(i, { title: e.target.value })} aria-label={t('sol.stepN', { n: i + 1 })} />
                       <PeoplePicker members={ctx.project.members} value={st.assignee_ids} onChange={(ids) => setStep(i, { assignee_ids: ids })} disabled={!editable} />
                       <DateRange start={st.starts_on} end={st.due_on} onChange={editable ? (a, b) => setStep(i, { starts_on: a, due_on: b }) : undefined} />
-                      <Button type="button" variant="ghost" size="icon-sm" aria-label="Remover passo" onClick={() => (st.id ? setStep(i, { _destroy: true }) : set({ steps: d.steps.filter((_, j) => j !== i) }))}>
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label={t('sol.removeStep')} onClick={() => (st.id ? setStep(i, { _destroy: true }) : set({ steps: d.steps.filter((_, j) => j !== i) }))}>
                         <X />
                       </Button>
                     </div>
@@ -171,7 +175,7 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
                 )}
                 <div>
                   <Button type="button" variant="ghost" size="sm" onClick={() => set({ steps: [...d.steps, { title: '', done: false, starts_on: null, due_on: null, assignee_ids: [] }] })}>
-                    <Plus /> Adicionar passo
+                    <Plus /> {t('sol.addStep')}
                   </Button>
                 </div>
               </div>
@@ -179,23 +183,23 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
           )}
 
           <button type="button" className="justify-self-start text-sm text-muted-foreground underline-offset-2 hover:underline" onClick={() => setMore(!more)}>
-            {more ? 'Menos detalhes' : 'Evidência, pronto quando e plano B'}
+            {more ? t('sol.less') : t('sol.more')}
           </button>
           {more && (
             <div className="grid gap-3">
               <div className="grid gap-1.5">
-                <Label htmlFor="sol-ev">Evidência</Label>
-                <Input id="sol-ev" placeholder="Em uma frase" value={d.evidence} onChange={(e) => set({ evidence: e.target.value })} />
+                <Label htmlFor="sol-ev">{t('sol.evidence')}</Label>
+                <Input id="sol-ev" placeholder={t('sol.evidenceHint')} value={d.evidence} onChange={(e) => set({ evidence: e.target.value })} />
               </div>
               {planned && (
                 <>
                   <div className="grid gap-1.5">
-                    <Label htmlFor="sol-ready">Pronto quando</Label>
+                    <Label htmlFor="sol-ready">{t('sol.ready')}</Label>
                     <Input id="sol-ready" value={d.ready_criteria} onChange={(e) => set({ ready_criteria: e.target.value })} />
                   </div>
                   <div className="grid gap-1.5">
-                    <Label htmlFor="sol-plan">Se travar</Label>
-                    <Input id="sol-plan" placeholder="Plano B" value={d.fallback_plan} onChange={(e) => set({ fallback_plan: e.target.value })} />
+                    <Label htmlFor="sol-plan">{t('sol.fallback')}</Label>
+                    <Input id="sol-plan" placeholder={t('sol.fallbackHint')} value={d.fallback_plan} onChange={(e) => set({ fallback_plan: e.target.value })} />
                   </div>
                 </>
               )}
@@ -208,25 +212,25 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
             {solution ? (
               <Button
                 variant={confirming ? 'destructive' : 'ghost'}
-                className={confirming ? '' : 'text-terra-2'}
+                className={confirming ? '' : 'text-danger-2'}
                 onClick={() => {
                   if (!confirming) return setConfirming(true)
                   api.removeSolution(solution.id, ctx.via)
                   onClose()
                 }}
               >
-                <Trash2 /> {confirming ? 'Confirmar remoção' : 'Remover'}
+                <Trash2 /> {confirming ? t('common.confirmRemove') : t('common.remove')}
               </Button>
             ) : (
               <span />
             )}
             <div className="flex items-center gap-2">
-              {lacks.length > 0 && <span role="status" className="text-xs text-terra-2">Falta: {lacks.join(', ')}</span>}
+              {lacks.length > 0 && <span role="status" className="text-xs text-danger-2">{t('sol.missing', { list: lacks.join(', ') })}</span>}
               <Button variant="ghost" onClick={onClose}>
-                Cancelar
+                {t('common.cancel')}
               </Button>
               <Button onClick={save} disabled={!d.title.trim()}>
-                Salvar
+                {t('common.save')}
               </Button>
             </div>
           </DialogFooter>

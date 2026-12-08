@@ -1,0 +1,72 @@
+require "application_system_test_case"
+
+class BoardTest < ApplicationSystemTestCase
+  setup do
+    @project = build_project(admin: users(:one), colaborador: users(:two))
+    Current.session = users(:one).sessions.create!
+    @card = planned_card(@project)
+    Current.reset
+  end
+
+  test "entra, vê o quadro e abre a gaveta do card" do
+    sign_in users(:one)
+    assert_text "Qual problema estamos resolvendo?"
+    within("section[aria-label='Planejamento']") { click_on "Pedidos se perdem" }
+    assert_text "Pronto para Executando."
+    click_on "Mover para Executando"
+    assert_text "Movido pra Executando"
+    assert @card.reload.executing?
+  end
+
+  test "cria um problema com a primeira ideia" do
+    sign_in users(:one)
+    click_on "Novo problema"
+    fill_in "Qual é o problema?", with: "Boletos vencem sem aviso"
+    fill_in "Primeira ideia (opcional)", with: "Avisar por mensagem"
+    click_on "Criar problema"
+    assert_text "Problema criado"
+    assert_equal 1, @project.cards.find_by(title: "Boletos vencem sem aviso").solutions.count
+  end
+
+  test "edita a nota ICE de uma ideia" do
+    idea = @project.cards.create!(title: "Orçamentos demoram", area: @project.areas.first)
+    idea.solutions.create!(title: "Modelo pronto", impact: 5, confidence: 5, ease: 5)
+    sign_in users(:one)
+    click_on "Modelo pronto"
+    find("[role=radio][aria-label='Impacto 9']").click
+    click_on "Salvar"
+    assert_no_selector "[role=dialog]"
+    assert_equal 9, idea.solutions.first.reload.impact
+  end
+
+  test "filtra por texto" do
+    @project.cards.create!(title: "Outro assunto", area: @project.areas.first)
+    sign_in users(:one)
+    fill_in "Filtrar", with: "pedidos"
+    assert_text "Pedidos se perdem"
+    assert_no_text "Outro assunto"
+  end
+
+  test "comenta e menciona alguém" do
+    sign_in users(:one)
+    click_on "Pedidos se perdem"
+    fill_in "Comentários", with: "@Caio Lima pode revisar?"
+    click_on "Comentar"
+    assert_selector "span", text: "@Caio Lima"
+    assert_equal [ users(:two).id ], @card.comments.last.mentioned_user_ids
+  end
+
+  test "interface em inglês" do
+    users(:one).update!(locale: "en")
+    sign_in users(:one)
+    assert_text "What problem are we solving?"
+    click_on "Settings"
+    assert_text "Interface language"
+  end
+
+  test "link direto abre o card" do
+    sign_in users(:one)
+    visit "/projects/#{@project.id}?card=#{@card.id}"
+    assert_selector "[role=dialog]", text: "Pedidos se perdem"
+  end
+end

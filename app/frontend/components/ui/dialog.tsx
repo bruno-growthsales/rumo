@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/lib/i18n"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
@@ -76,7 +77,7 @@ function DialogContent({
             >
               <XIcon
               />
-              <span className="sr-only">Close</span>
+              <CloseLabel />
             </Button>
           </DialogPrimitive.Close>
         )}
@@ -165,4 +166,9 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
+}
+
+// Rótulo traduzido do botão de fechar.
+function CloseLabel() {
+  return <span className="sr-only">{useI18n().t("common.close")}</span>
 }

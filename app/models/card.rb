@@ -1,17 +1,18 @@
 class Card < ApplicationRecord
-  STAGE_NAMES = [ "Ideia", "Planejamento", "Executando", "Em medição", "Finalizado", "Cancelado" ].freeze
+  STAGE_KEYS = %w[idea planning executing measuring finished canceled].freeze
   STAGE_COLORS = %w[cinza azul dourado preto verde cinza].freeze
-  HITS = [ "Atingiu", "Não atingiu" ].freeze
+  HITS = %w[hit missed].freeze
 
-  # Campos que entram no histórico: rótulo e tipo do registro.
+  # Campos que entram no histórico, com o tipo do registro.
+  # O rótulo vem das traduções (log.field.<campo>).
   TRACKED = {
-    "title" => [ "Problema", "campo" ], "impact" => [ "Impacto desejado", "campo" ], "area_id" => [ "Área", "campo" ],
-    "owner_id" => [ "Responsável pelo card", "pessoa" ], "exec_area_id" => [ "Área que executa", "pessoa" ],
-    "measure_start" => [ "Início da medição", "prazo" ], "measure_end" => [ "Fim da medição", "prazo" ],
-    "kpi" => [ "KPI", "meta" ], "goal" => [ "Meta", "meta" ], "pivot" => [ "Se não bater a meta", "meta" ],
-    "result_real" => [ "Resultado real", "meta" ], "hit" => [ "Atingimento", "meta" ],
-    "impediments" => [ "Impedimentos", "acao" ], "delivery" => [ "Entrega realizada", "acao" ],
-    "evidence_data" => [ "Evidências", "meta" ], "learned" => [ "Aprendizado", "meta" ]
+    "title" => "campo", "impact" => "campo", "area_id" => "campo",
+    "owner_id" => "pessoa", "exec_area_id" => "pessoa",
+    "measure_start" => "prazo", "measure_end" => "prazo",
+    "kpi" => "meta", "goal" => "meta", "pivot" => "meta",
+    "result_real" => "meta", "hit" => "meta",
+    "impediments" => "acao", "delivery" => "acao",
+    "evidence_data" => "meta", "learned" => "meta", "cancel_reason" => "acao"
   }.freeze
 
   enum :stage, { idea: 0, planning: 1, executing: 2, measuring: 3, finished: 4, canceled: 5 }, validate: true
@@ -23,6 +24,7 @@ class Card < ApplicationRecord
   belongs_to :exec_area, class_name: "Area", optional: true
   belongs_to :origin_card, class_name: "Card", optional: true
   has_many :solutions, -> { order(:position, :id) }, dependent: :destroy
+  has_many :comments, -> { order(:created_at) }, dependent: :destroy
   has_many :activity_logs, dependent: :nullify
 
   inertia_broadcasts_to :project
@@ -39,7 +41,7 @@ class Card < ApplicationRecord
   scope :open, -> { where.not(stage: %i[finished canceled]) }
 
   def stage_number = self.class.stages.fetch(stage)
-  def stage_name = STAGE_NAMES[stage_number]
+  def stage_name = project.stage_name(stage_number)
   def ice_mode = project.ice_mode
 
   def used_solutions = solutions.select(&:in_use)
@@ -58,34 +60,40 @@ class Card < ApplicationRecord
     [ parts.count(&:done), parts.size ]
   end
 
-  # O que falta para avançar de etapa: [rótulo, cumprido?, campo].
+  # O que falta para avançar de etapa. Cada item: { key:, ok:, field:, params: }.
+  # O texto vem das traduções (req.<key>), no servidor e no cliente.
   def requirements(today = Date.current)
-    idea = [ [ "problema", title.present?, "title" ], [ "impacto desejado", impact.present?, "impact" ], [ "área", area_id.present?, "area_id" ] ]
+    req = ->(key, ok, field = nil, params = {}) { { key:, ok: !!ok, field:, params: } }
+    idea = [ req.("problem", title.present?, "title"), req.("impact", impact.present?, "impact"), req.("area", area_id.present?, "area_id") ]
     used = used_solutions
     case stage
     when "idea"
-      idea + [ [ "uma ideia com nota ICE", score.positive?, nil ] ]
+      idea + [ req.("idea_scored", score.positive?) ]
     when "planning"
       [
-        [ "escolher a solução que vai usar", used.any?, nil ],
-        [ "responsável e prazo em cada solução em uso", used.any? && used.all? { |s| s.assignees.any? && s.effective_due }, nil ],
-        [ "responsável pelo card", owner_id.present?, "owner_id" ],
-        [ "área que executa", exec_area_id.present?, "exec_area_id" ],
-        [ "KPI", kpi.present?, "kpi" ],
-        [ "meta", goal.present?, "goal" ],
-        [ "início da medição", measure_start.present?, "measure_start" ],
-        [ "fim da medição", measure_end.present? && (measure_start.blank? || measure_end >= measure_start), "measure_end" ]
+        req.("choose_solution", used.any?),
+        req.("solutions_owner_due", used.any? && used.all? { |s| s.assignees.any? && s.effective_due }),
+        req.("owner", owner_id.present?, "owner_id"),
+        req.("exec_area", exec_area_id.present?, "exec_area_id"),
+        req.("kpi", kpi.present?, "kpi"),
+        req.("goal", goal.present?, "goal"),
+        req.("measure_start", measure_start.present?, "measure_start"),
+        req.("measure_end", measure_end.present? && (measure_start.blank? || measure_end >= measure_start), "measure_end")
       ]
     when "executing"
-      [ [ "concluir as soluções em uso", used.any? && used.none? { |s| !s.done }, nil ], [ "registrar a entrega", delivery.present?, "delivery" ], [ "fim da medição", measure_end.present?, "measure_end" ] ]
+      [ req.("finish_solutions", used.any? && used.all?(&:done)), req.("delivery", delivery.present?, "delivery"), req.("measure_end", measure_end.present?, "measure_end") ]
     when "measuring"
-      [ [ "chegar ao fim da medição, em #{Fmt.date(measure_end)}", measure_end.present? && today >= measure_end, nil ], [ "resultado real", result_real.present?, "result_real" ], [ "atingimento", hit.present?, "hit" ] ]
+      [ req.("measure_over", measure_end.present? && today >= measure_end, nil, { date: measure_end&.iso8601 }), req.("result", result_real.present?, "result_real"), req.("hit", hit.present?, "hit") ]
     else
       []
     end
   end
 
-  def missing(today = Date.current) = requirements(today).reject { |r| r[1] }.map(&:first)
+  def missing(today = Date.current) = requirements(today).reject { |r| r[:ok] }
+
+  def missing_text(today = Date.current)
+    missing(today).map { |r| I18n.t("req.#{r[:key]}", date: Fmt.date(r[:params][:date])) }.to_sentence
+  end
 
   # Avança uma etapa por vez enquanto as travas permitirem; volta direto.
   # Retorna a etapa em que o card parou.
@@ -105,8 +113,8 @@ class Card < ApplicationRecord
 
   def cancel!(reason)
     transaction do
-      update!(cancel_reason: reason.to_s.strip.presence || "Sem motivo")
-      change_stage!(5, note: cancel_reason)
+      update!(cancel_reason: reason.to_s.strip.presence || "—")
+      change_stage!(5)
     end
   end
 
@@ -124,32 +132,31 @@ class Card < ApplicationRecord
   end
 
   private
-    def change_stage!(target, note: nil)
-      from = stage_name
+    def change_stage!(target)
+      from = stage_number
       update_columns(stage: target, updated_at: Time.current)
-      to = STAGE_NAMES[target]
-      log!(kind: "etapa", what: "Etapa", from:, to: note ? "#{to} (#{note})" : to, stage: target)
+      log!(kind: "etapa", what: "stage", from: from, to: target, stage: target)
       project.touch
     end
 
     def log_created
-      log!(kind: "etapa", what: "Criado em", to: stage_name, stage: stage_number)
+      log!(kind: "etapa", what: "created", to: stage_number, stage: stage_number)
     end
 
     def log_field_changes
       (saved_changes.keys & TRACKED.keys).each do |field|
-        label, kind = TRACKED[field]
-        before, after = saved_changes[field].map { |v| display(field, v) }
+        before, after = saved_changes[field].map { |v| raw(field, v) }
         next if before == after
-        log!(kind:, what: label, from: before, to: after.presence || "vazio")
+        log!(kind: TRACKED[field], what: "field.#{field}", from: before, to: after)
       end
     end
 
-    def display(field, value)
+    # Valores neutros: nomes de pessoas e áreas, datas ISO, textos como digitados.
+    def raw(field, value)
       case field
       when "area_id", "exec_area_id" then Area.find_by(id: value)&.name.to_s
       when "owner_id" then User.find_by(id: value)&.name.to_s
-      when "measure_start", "measure_end" then Fmt.date(value)
+      when "measure_start", "measure_end" then value&.to_date&.iso8601.to_s
       else value.to_s
       end
     end
@@ -157,9 +164,9 @@ class Card < ApplicationRecord
     # Área, card de origem e responsável precisam ser do mesmo projeto.
     def references_belong_to_project
       [ area, exec_area ].compact.each do |a|
-        errors.add(:base, "Área de outro projeto") if a.project_id != project_id
+        errors.add(:base, :area_from_other_project) if a.project_id != project_id
       end
-      errors.add(:origin_card, "é de outro projeto") if origin_card && origin_card.project_id != project_id
-      errors.add(:owner, "não faz parte do projeto") if owner_id_changed? && owner_id && !project.memberships.exists?(user_id: owner_id)
+      errors.add(:origin_card, :other_project) if origin_card && origin_card.project_id != project_id
+      errors.add(:owner, :not_member) if owner_id_changed? && owner_id && !project.memberships.exists?(user_id: owner_id)
     end
 end

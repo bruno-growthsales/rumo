@@ -1,22 +1,22 @@
 class CardsController < ApplicationController
   FIELDS = %i[title impact area_id exec_area_id owner_id kpi goal pivot measure_start measure_end impediments delivery evidence_data result_real hit learned].freeze
 
-  before_action :set_card, except: :create
+  before_action :set_card, except: %i[create reorder]
 
   def create
     project = Current.user.projects.find(params[:project_id])
     return deny! unless Permission.new(Current.user, project).can_create?
 
-    card = project.cards.new(params.permit(:title, :impact, :area_id, :origin_card_id).merge(creator: Current.user, stage: :idea))
+    card = project.cards.new(params.permit(:title, :impact, :area_id, :origin_card_id).merge(creator: Current.user, stage: :idea, position: project.cards.idea.count))
     Card.transaction do
       card.save!
       idea = params[:idea]
       if idea.present? && idea[:title].present?
         sol = card.solutions.create!(idea.permit(:title, :impact, :confidence, :ease, :evidence))
-        card.log!(kind: "acao", what: "Ideia criada", to: [ sol.title, Ice.text(sol.ice, project.ice_mode) ].compact_blank.join(", "), solution: sol)
+        card.log!(kind: "acao", what: "idea.created", to: sol.title, solution: sol)
       end
     end
-    redirect_to project_path(project, card: card.id), notice: "Problema criado"
+    redirect_to project_path(project, card: card.id), notice: t("flash.card_created")
   rescue ActiveRecord::RecordInvalid
     back_with_errors(card)
   end
@@ -33,24 +33,37 @@ class CardsController < ApplicationController
     reached = @card.move_to!(target)
     flash.inertia[:moved] = { cardId: @card.id, from: before, to: reached } if reached != before
     if reached == before
-      redirect_back_or_to project_path(@card.project), alert: "Falta: #{@card.missing.join(', ')}"
+      redirect_back_or_to project_path(@card.project), alert: t("flash.missing", list: @card.missing_text)
     elsif reached < target
-      redirect_back_or_to project_path(@card.project), alert: "Parou em #{@card.stage_name}. Falta: #{@card.missing.join(', ')}"
+      redirect_back_or_to project_path(@card.project), alert: t("flash.stopped", stage: @card.stage_name, list: @card.missing_text)
     else
-      redirect_back_or_to project_path(@card.project), notice: "Movido pra #{@card.stage_name}"
+      redirect_back_or_to project_path(@card.project), notice: t("flash.moved", stage: @card.stage_name)
     end
   end
 
   def cancel
     return deny! unless permission.can_move?(@card)
     @card.cancel!(params[:reason])
-    redirect_back_or_to project_path(@card.project), notice: "Card cancelado"
+    redirect_back_or_to project_path(@card.project), notice: t("flash.card_canceled")
   end
 
   def reopen
     return deny! unless permission.can_move?(@card)
     @card.reopen!
-    redirect_back_or_to project_path(@card.project), notice: "Card reaberto como Ideia"
+    redirect_back_or_to project_path(@card.project), notice: t("flash.card_reopened")
+  end
+
+  # Ordem manual dentro de uma coluna: recebe os ids na nova ordem.
+  def reorder
+    project = Current.user.projects.find(params[:project_id])
+    return deny! unless Permission.new(Current.user, project).manager?
+    ids = Array(params[:ids]).map(&:to_i)
+    Card.transaction do
+      project.cards.where(id: ids).find_each { |c| c.update_columns(position: ids.index(c.id), updated_at: Time.current) }
+    end
+    project.touch
+    InertiaRails::LiveBroadcast.broadcast_later(project)
+    redirect_back_or_to project_path(project)
   end
 
   private

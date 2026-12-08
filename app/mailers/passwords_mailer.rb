@@ -1,12 +1,16 @@
 class PasswordsMailer < ApplicationMailer
   def reset(user)
     @user = user
-    mail subject: "Rumo: criar uma nova senha", to: user.email_address
+    I18n.with_locale(user.locale.presence || I18n.default_locale) do
+      mail subject: t("mailer.reset.subject"), to: user.email_address
+    end
   end
 
   def invite(user, project)
     @user = user
     @project = project
-    mail subject: "Você foi convidado para #{project.name} no Rumo", to: user.email_address
+    I18n.with_locale(user.locale.presence || I18n.default_locale) do
+      mail subject: t("mailer.invite.subject", project: project.name), to: user.email_address
+    end
   end
 end

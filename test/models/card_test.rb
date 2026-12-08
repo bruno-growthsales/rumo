@@ -9,7 +9,7 @@ class CardTest < ActiveSupport::TestCase
 
   test "ideia só avança com uma ideia com nota" do
     card = @project.cards.create!(title: "Boletos vencem", impact: "Receber em dia", area: @area)
-    assert_includes card.missing, "uma ideia com nota ICE"
+    assert_includes card.missing.map { _1[:key] }, "idea_scored"
     assert_equal 0, card.move_to!(1)
 
     card.solutions.create!(title: "Avisar por mensagem", impact: 8, confidence: 8, ease: 8)
@@ -21,7 +21,7 @@ class CardTest < ActiveSupport::TestCase
     assert_empty card.missing
 
     card.solutions.first.update!(assignee_ids: [])
-    assert_includes card.reload.missing, "responsável e prazo em cada solução em uso"
+    assert_includes card.reload.missing.map { _1[:key] }, "solutions_owner_due"
   end
 
   test "o prazo da solução pode vir dos passos" do
@@ -36,7 +36,7 @@ class CardTest < ActiveSupport::TestCase
   test "avança uma etapa por vez e para na trava" do
     card = planned_card(@project)
     assert_equal 2, card.move_to!(4), "para em Executando: falta concluir e registrar a entrega"
-    assert_includes card.missing, "registrar a entrega"
+    assert_includes card.missing.map { _1[:key] }, "delivery"
   end
 
   test "voltar de etapa não tem trava" do
@@ -51,8 +51,8 @@ class CardTest < ActiveSupport::TestCase
     card.solutions.first.update!(done: true)
     card.update!(delivery: "Formulário no ar")
     assert_equal 3, card.reload.move_to!(3)
-    card.update!(result_real: "1", hit: "Atingiu")
-    assert_includes card.missing, "chegar ao fim da medição, em #{Fmt.date(card.measure_end)}"
+    card.update!(result_real: "1", hit: "hit")
+    assert_equal [ "measure_over" ], card.missing.map { _1[:key] }
     assert_empty card.missing(card.measure_end)
   end
 
@@ -65,12 +65,12 @@ class CardTest < ActiveSupport::TestCase
     assert card.reload.idea?
   end
 
-  test "mudanças de campo vão para o histórico com rótulo e valores legíveis" do
+  test "mudanças de campo vão para o histórico com chave e valores neutros" do
     card = @project.cards.create!(title: "Atender 24h", area: @area)
     other = @project.areas.second
     card.update!(area: other)
     log = card.activity_logs.order(:seq).last
-    assert_equal "Área", log.what
+    assert_equal "field.area_id", log.what
     assert_equal @area.name, log.from_value
     assert_equal other.name, log.to_value
     assert_equal "Ana Souza", log.actor_name
@@ -85,5 +85,18 @@ class CardTest < ActiveSupport::TestCase
     assert_not card.reload.update(area: other.areas.first)
     assert_not card.reload.update(origin_card: other.cards.create!(title: "Alheio", area: other.areas.first))
     assert card.reload.update(owner: users(:one))
+  end
+
+  test "etapa e datas vão para o histórico em formato neutro" do
+    card = planned_card(@project)
+    log = card.activity_logs.where(what: "stage").order(:seq).last
+    assert_equal [ "0", "1" ], [ log.from_value, log.to_value ]
+    assert_equal (Date.current + 30).iso8601, card.activity_logs.where(what: "field.measure_end").last.to_value
+  end
+
+  test "texto do que falta sai no idioma atual" do
+    card = @project.cards.create!(title: "X")
+    I18n.with_locale(:en) { assert_includes card.missing_text, "desired impact" }
+    I18n.with_locale(:es) { assert_includes card.missing_text, "impacto deseado" }
   end
 end

@@ -1,11 +1,7 @@
 # Priorização ICE: Impacto, Confiança e Facilidade, de 1 a 10 cada.
+# Decisões são chaves (start, wait, skip, none); o texto vem das traduções.
 module Ice
-  CRITERIA = [
-    [ "Impacto", [ "Melhora pouco ou só um detalhe", "Melhora de forma perceptível", "Muda o resultado da área ou do projeto" ] ],
-    [ "Confiança", [ "Palpite, sem dados", "Algum indício: feedback ou exemplo de mercado", "Dados próprios ou teste anterior comprovam" ] ],
-    [ "Facilidade", [ "Exige muito tempo, custo ou várias áreas", "Esforço moderado", "Rápido, barato e o time faz sozinho" ] ]
-  ].freeze
-  DECISIONS = [ "Iniciar", "Aguardar", "Não fazer", "Sem nota" ].freeze
+  DECISIONS = %w[start wait skip none].freeze
 
   module_function
 
@@ -17,22 +13,14 @@ module Ice
     mode == "produto" ? product : (values.sum / 3.0).round(2)
   end
 
-  def priority(score, mode = "media")
-    return "Sem nota" if score.to_f.zero?
+  def decision(score, mode = "media")
+    return "none" if score.to_f.zero?
     start, wait = mode == "produto" ? [ 500, 250 ] : [ 7, 5 ]
-    return "Iniciar" if score >= start
-    return "Aguardar" if score >= wait
-    "Não fazer"
+    return "start" if score >= start
+    return "wait" if score >= wait
+    "skip"
   end
 
-  def format(score, mode = "media")
-    return "–" if score.to_f.zero?
-    mode == "produto" ? score.to_i.to_s : Kernel.format("%.1f", score).tr(".", ",")
-  end
-
-  def text(values, mode = "media")
-    s = score(values, mode)
-    return "" if s.zero?
-    "#{values.join(mode == 'produto' ? ' × ' : ' · ')} = #{format(s, mode)}"
-  end
+  # Valor neutro para o histórico: "8·8·8". Vazio sem as três notas.
+  def raw(values) = score(values).zero? ? "" : Array(values).join("·")
 end

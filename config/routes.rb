@@ -1,7 +1,7 @@
 Rails.application.routes.draw do
   # Redireciona 127.0.0.1 para localhost, para usar o mesmo host do servidor do Vite
   constraints(host: "127.0.0.1") do
-    get "(*path)", to: redirect { |params, req| "#{req.protocol}localhost:#{req.port}/#{params[:path]}" }
+    get "(*path)", to: redirect { |_params, req| "#{req.protocol}localhost:#{req.port}#{req.fullpath}" }
   end
 
   resource :session, only: %i[new create destroy]
@@ -11,11 +11,18 @@ Rails.application.routes.draw do
   resource :profile, only: :update
   resource :notification_preferences, only: :update
   resources :notification_reads, only: :create
+  resource :search, only: :show
 
   resources :projects, only: %i[new create] do
-    resources :cards, only: :create
+    resources :cards, only: :create do
+      post :reorder, on: :collection
+    end
     resources :memberships, only: %i[create update destroy]
     resources :areas, only: %i[create update destroy]
+    resource :import, only: :create do
+      get :template
+    end
+    resource :activity_export, only: :show, path: "historico.json"
   end
   patch "projects/:id", to: "projects#update"
   delete "projects/:id", to: "projects#destroy"
@@ -28,14 +35,22 @@ Rails.application.routes.draw do
       post :cancel
       post :reopen
     end
-    resources :solutions, only: :create
+    resources :solutions, only: :create do
+      post :reorder, on: :collection
+    end
+    resources :comments, only: :create
   end
+  resources :comments, only: :destroy
   resources :solutions, only: %i[update destroy] do
     member do
       post :toggle
       post :toggle_step
     end
   end
+
+  # PWA: instalar no celular
+  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
+  get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   get "up" => "rails/health#show", as: :rails_health_check
   root "home#show"

@@ -1,23 +1,58 @@
-# Project Instructions for AI Agents
+# Rumo
 
-This file provides instructions and context for AI coding agents working on this project.
+Gestão de problemas, ideias e soluções em etapas (Ideia → Planejamento → Executando → Em medição → Finalizado). Open source sob Apache 2.0 (uso comercial permitido; manter `NOTICE`). Contribuições por DCO (`git commit -s`), sem CLA.
 
+## Stack
 
+- Rails 8.1 em Ruby 4.0, PostgreSQL 17 (Solid Cache, Queue e Cable no mesmo Postgres; `pg_trgm` para busca), deploy com Kamal.
+- Banco local: container `rumo-db-1` (`docker compose up -d db`, porta 5432, usuário/senha `rumo`). Dev, testes e testes de navegador usam esse servidor; não crie outro.
+- Frontend: Inertia + React 19 + TypeScript, com Vite (`app/frontend`), Tailwind 4 e shadcn/ui (`app/frontend/components/ui`, alias `@/`).
+- Autenticação gerada pelo Rails (`Authentication` concern, `Current.user`), sem Devise.
 
-## Build & Test
+## Comandos
 
-_Add your build and test commands here_
+- `bin/dev`: Rails e Vite juntos (`Procfile.dev`). Acesse por `localhost`, porque `127.0.0.1` redireciona pra ele.
+- `bin/rails test` e `bin/rails test:system`: testes (Minitest, fixtures, execução em paralelo; testes de navegador com Capybara + Cuprite).
+- `bin/rubocop`, `bin/brakeman`, `bin/bundler-audit`: os mesmos passos da CI.
+- `npm run check`: checagem de tipos do TypeScript.
 
-```bash
-# Example:
-# npm install
-# npm test
-```
+Antes de dar uma tarefa como concluída, rode testes (incluindo `test:system`), rubocop e `npm run check`.
 
-## Architecture Overview
+## Idioma
 
-_Add a brief overview of your project architecture_
+- A interface existe em **pt-BR, en e es**. Nenhum texto visível fica fixo no código.
+  - Frontend: `app/frontend/locales/pt-BR.ts` é a referência; `en.ts` e `es.ts` são conferidos pelo TypeScript (chave faltando = erro). Use `useI18n()` (`t`, `fmt`, `range`, `dates`).
+  - Backend: `config/locales/{pt-BR,en,es}.yml` para flash, e-mails, erros e nomes de áreas dos modelos de projeto.
+  - Idioma por pessoa (`users.locale`), senão o do navegador, senão pt-BR (`ApplicationController#chosen_locale`).
+- Rotas visíveis continuam em português (`cadastro`, `configuracoes`), fuso Brasília.
+- Código, classes, colunas e enums ficam em inglês (`Card#stage`: `idea`, `planning`...). Valores de domínio são chaves (`hit`/`missed`, decisões `start`/`wait`/`skip`/`none`); o rótulo vem da tradução.
+- Comentários em português, curtos, explicando o porquê.
 
-## Conventions & Patterns
+## Domínio
 
-_Add your project-specific conventions here_
+- `Project` tem `Area`s, `Membership`s (papéis `admin`, `gestor`, `colaborador`, `leitor`) e `Card`s.
+- `Card` é um problema que passa pelas etapas. Ele tem várias `Solution`s, e cada solução pode ter `Step`s. Soluções e passos usam `Assignable` pra ter responsáveis.
+- Priorização ICE em `Ice`. O projeto escolhe o modo `media` ou `produto`, e a nota do card é a da melhor solução.
+- Datas curtas ("8 dez", "8 Dec", "8 dic") vêm de `fmt`/`range` no cliente e de `Fmt` no servidor (e-mails).
+- `Project#board`: nomes/cores das etapas e colunas da lista por projeto. Nome vazio = tradução padrão.
+- `Comment` com menções `@Nome` (notificação `mencao`). `IceImport` lê CSV; `ActivityExport` exporta e confere a cadeia (`bin/rails rumo:verify[arquivo]`).
+
+## Regras que não podem quebrar
+
+- **`ActivityLog` só acrescenta.** Cada registro leva o hash do anterior (`Project#activity_intact?` confere a cadeia). Nunca edite nem apague registros, nem crie log fora de `ActivityLog.record!`. Mudanças em campos do card entram no histórico via `Card::TRACKED`; campo novo que precisa de histórico vai pra lá. O histórico guarda **chaves e valores neutros** (`what: "field.kpi"`, datas ISO, etapa como número), nunca texto traduzido; o cliente traduz (`components/rumo/log-text.ts`).
+- **Permissões passam por `Permission`.** Nos controllers, use `permission` e `deny!`; não confira papel direto na membership. O front recebe `Permission#to_h`.
+- **Escopo por usuário:** busque projetos com `current_project` (que parte de `Current.user.projects`), nunca com `Project.find`.
+- A origem de cada ação vem do header `X-Rumo-Via` (chaves em `ApplicationController::VIAS`: `board`, `card`, `do`...) e vai pro histórico como `Current.via`. Toda ação da interface deve mandar esse header; sem ele, o histórico fica sem origem.
+- Atualização em tempo real via `inertia_broadcasts_to :project`. Modelo novo que aparece no quadro precisa dele.
+
+## Segredos
+
+- Nada de segredo no repositório: configuração só por variáveis de ambiente (`.env.example`). `config/credentials.yml.enc`, `*.key`, `.env*` são ignorados; não use `Rails.application.credentials`.
+- O CI roda gitleaks; exceção conferida vai para `.gitleaks.toml`.
+
+## Convenções
+
+- Controllers respondem com Inertia. Erro de validação volta com `back_with_errors(record)`, e os dados globais (usuário, projetos, notificações) vêm de `inertia_share` no `ApplicationController`.
+- Estilo Rails omakase: métodos curtos de uma linha (`def x = ...`), `normalizes`, `enum ... validate: true`, constantes congeladas.
+- Prefira lógica no modelo a lógica em controller ou componente.
+- Visual: tokens em `app/frontend/entrypoints/application.css` (papel/tinta, acento `--brand` anil, `--danger` só para atraso e erro) com variante `.dark`. Use as classes `bg-paper*`, `text-ink*`, `brand`, `danger`, nunca cores soltas.

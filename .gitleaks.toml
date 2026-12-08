@@ -1,0 +1,9 @@
+# Configuração do gitleaks (CI e local). Usa as regras padrão e libera
+# apenas as senhas fictícias dos testes e dos dados de exemplo.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Senhas fictícias de testes e seeds"
+regexes = ['''(nova|outra)-senha-123''', '''senha-de-teste''', '''password123''']
+paths = ['''^test/''']

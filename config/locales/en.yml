@@ -1,31 +1,123 @@
-# Files in the config/locales directory are used for internationalization and
-# are automatically loaded by Rails. If you want to use locales other than
-# English, add the necessary files in this directory.
-#
-# To use the locales, use `I18n.t`:
-#
-#     I18n.t "hello"
-#
-# In views, this is aliased to just `t`:
-#
-#     <%= t("hello") %>
-#
-# To use a different locale, set it with `I18n.locale`:
-#
-#     I18n.locale = :es
-#
-# This would use the information in config/locales/es.yml.
-#
-# To learn more about the API, please read the Rails Internationalization guide
-# at https://guides.rubyonrails.org/i18n.html.
-#
-# Be aware that YAML interprets the following case-insensitive strings as
-# booleans: `true`, `false`, `on`, `off`, `yes`, `no`. Therefore, these strings
-# must be quoted to be interpreted as strings. For example:
-#
-#     en:
-#       "yes": yup
-#       enabled: "ON"
-
 en:
-  hello: "Hello world"
+  pwa:
+    description: "Problems, ideas and solutions, in stages"
+  stages:
+    idea: Idea
+    planning: Planning
+    executing: In progress
+    measuring: Measuring
+    finished: Done
+    canceled: Canceled
+  fmt:
+    since: "since %{date}"
+    range: "%{from} to %{to}"
+  req:
+    problem: problem
+    impact: desired impact
+    area: area
+    idea_scored: an idea with an ICE score
+    choose_solution: choose the solution to use
+    solutions_owner_due: an owner and a due date for each solution in use
+    owner: card owner
+    exec_area: executing area
+    kpi: KPI
+    goal: goal
+    measure_start: measurement start
+    measure_end: measurement end
+    finish_solutions: finish the solutions in use
+    delivery: record the delivery
+    measure_over: "reach the end of measurement, on %{date}"
+    result: actual result
+    hit: whether the goal was hit
+  templates:
+    company:
+      areas: [Sales, Marketing, Finance, Operations, Customer service, People, Administration]
+    digital_product:
+      areas: [Product, Design, Engineering, Marketing, Sales, Support]
+    event:
+      areas: [Program, Production, Communication, Sales, Attendee services]
+    campaign:
+      areas: [Strategy, Creative, Media, Sales]
+    blank:
+      areas: [General]
+  import:
+    headers:
+      problem: problem
+      area: area
+      desired: desired impact
+      idea: idea
+      impact: impact
+      confidence: confidence
+      ease: ease
+      evidence: evidence
+  notices:
+    due_today: Due today
+    overdue:
+      one: 1 day overdue
+      other: "%{count} days overdue"
+    due_in:
+      one: Due in 1 day
+      other: "Due in %{count} days"
+  flash:
+    denied: Your role doesn't allow this change
+    saved: Saved
+    project_created: Project created
+    project_removed: Project removed
+    card_created: Problem created
+    card_canceled: Card canceled
+    card_reopened: Card reopened as an Idea
+    missing: "Missing: %{list}"
+    stopped: "Stopped at %{stage}. Missing: %{list}"
+    moved: "Moved to %{stage}"
+    idea_removed: Idea removed
+    solution_removed: Solution removed
+    profile_saved: Profile saved
+    invited: "Invitation sent to %{email}"
+    joined: "%{name} joined the project"
+    last_admin: The project needs at least one admin
+    member_removed: Removed from the project
+    area_in_use: "Area in use: change it on the cards before removing"
+    rate_limited: Too many attempts. Try again in a few minutes.
+    bad_login: Email or password don't match.
+    account_created: Account created. Now create your first project.
+    reset_sent: If the email is registered, we sent a link to create a new password.
+    password_changed: Password changed. Sign in with the new password.
+    reset_invalid: The link expired or is invalid. Request a new one.
+    imported: "Imported: %{cards} problems and %{ideas} ideas"
+    import_invalid: Couldn't read the file. Upload a CSV with a header row.
+    import_errors: "Nothing was imported. %{count} rows without a problem or idea (rows %{lines})."
+  errors:
+    project_name: Give the project a name
+  activerecord:
+    errors:
+      models:
+        card:
+          attributes:
+            base:
+              area_from_other_project: Area from another project
+            origin_card:
+              other_project: belongs to another project
+            owner:
+              not_member: isn't part of the project
+        membership:
+          attributes:
+            role:
+              last_admin: needs at least one admin
+  mailer:
+    hello: "Hi, %{name}."
+    open: Open Rumo
+    reset:
+      subject: "Rumo: create a new password"
+      body: "To create a new password on Rumo, open"
+      link: this link
+      expires: "The link is valid for %{time}. If you didn't ask for it, ignore this email."
+    invite:
+      subject: "You were invited to %{project} on Rumo"
+      body: "You were invited to the project %{project} on Rumo."
+      body_html: "You were invited to the project <strong>%{project}</strong> on Rumo."
+      link: Create my password
+    deadlines:
+      subject:
+        one: "Rumo: 1 deadline needs attention"
+        other: "Rumo: %{count} deadlines need attention"
+      intro: These deadlines are coming up or already passed.

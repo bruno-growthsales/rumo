@@ -4,60 +4,48 @@ export type FlashData = {
   moved?: { cardId: number; from: number; to: number }
 }
 
-export type AuthUser = { id: number; name: string; email: string; initials: string; color: Color; job: string | null }
+export type Color = 'cinza' | 'azul' | 'dourado' | 'verde' | 'terracota' | 'preto'
+export type IceMode = 'media' | 'produto'
+export type Role = 'admin' | 'gestor' | 'colaborador' | 'leitor'
+export type Decision = 'start' | 'wait' | 'skip' | 'none'
+export type NoticeKind = 'prazo' | 'falta' | 'resp' | 'etapa' | 'trava' | 'medicao' | 'mencao'
+
+export type AuthUser = { id: number; name: string; email: string; initials: string; color: Color; job: string | null; locale: string | null }
 
 export type Notice = {
-  kind: 'prazo' | 'falta' | 'resp' | 'etapa' | 'trava' | 'medicao'
+  kind: NoticeKind
   key: string
   project_id: number
   card_id: number
   title: string
-  text: string
   sub: string
+  params: { days?: number; count?: number; from?: number; to?: number }
   at: string | null
+  actor: string | null
   hot: boolean
   rank: number
   seen: boolean
 }
 
 export type SharedProps = {
+  locale: 'pt-BR' | 'en' | 'es'
+  locales: string[]
   auth?: { user: AuthUser }
   projects?: { id: number; name: string }[]
   notifications?: Notice[]
 }
 
-export type Color = 'cinza' | 'azul' | 'dourado' | 'verde' | 'terracota' | 'preto'
-export type IceMode = 'media' | 'produto'
-export type Role = 'admin' | 'gestor' | 'colaborador' | 'leitor'
-
-export type Member = {
-  id: number
-  name: string
-  initials: string
-  color: Color
-  job: string | null
-  email: string
-  role: Role
-  areaId: number | null
-  membershipId: number
-}
-
+export type Member = { id: number; name: string; initials: string; color: Color; job: string | null; email: string; role: Role; areaId: number | null; membershipId: number }
 export type Area = { id: number; name: string }
 
-export type Step = {
-  id: number
-  title: string
-  done: boolean
-  startsOn: string | null
-  dueOn: string | null
-  assigneeIds: number[]
-}
+export type Step = { id: number; title: string; done: boolean; startsOn: string | null; dueOn: string | null; assigneeIds: number[] }
 
 export type Solution = {
   id: number
   title: string
   ice: [number, number, number]
   evidence: string | null
+  position: number
   inUse: boolean
   done: boolean
   blocked: boolean
@@ -71,11 +59,15 @@ export type Solution = {
   steps: Step[]
 }
 
-export type Requirement = { label: string; ok: boolean; field: string | null }
+export type ReqKey =
+  | 'problem' | 'impact' | 'area' | 'idea_scored' | 'choose_solution' | 'solutions_owner_due' | 'owner' | 'exec_area' | 'kpi' | 'goal'
+  | 'measure_start' | 'measure_end' | 'finish_solutions' | 'delivery' | 'measure_over' | 'result' | 'hit'
+export type Requirement = { key: ReqKey; ok: boolean; field: string | null; params: { date?: string | null } }
 
 export type Card = {
   id: number
   stage: number
+  position: number
   title: string
   impact: string | null
   areaId: number | null
@@ -91,24 +83,20 @@ export type Card = {
   delivery: string | null
   evidenceData: string | null
   resultReal: string | null
-  hit: string | null
+  hit: 'hit' | 'missed' | null
   learned: string | null
   cancelReason: string | null
   createdAt: string
   updatedAt: string
   requirements: Requirement[]
+  commentCount: number
   canEdit: boolean
   solutions: Solution[]
 }
 
-export type Project = {
-  id: number
-  name: string
-  iceMode: IceMode
-  areas: Area[]
-  members: Member[]
-  cards: Card[]
-}
+export type Board = { stages: { name: string | null; color: Color }[]; listColumns: string[] }
+
+export type Project = { id: number; name: string; iceMode: IceMode; board: Board; areas: Area[]; members: Member[]; cards: Card[] }
 
 export type Permission = { role: Role | null; admin: boolean; manager: boolean; canCreate: boolean; canMove: boolean }
 
@@ -123,8 +111,12 @@ export type LogEntry = {
   via: string | null
   solutionId: number | null
   stage: number | null
+  cardId: number | null
+  cardTitle: string | null
+  digest: string
 }
 
-export type Criteria = [string, [string, string, string]][]
+export type CommentEntry = { id: number; body: string; at: string; userId: number; userName: string; mine: boolean }
+export type CardHistory = { logs: LogEntry[]; comments: CommentEntry[] }
 
 export type View = 'quadro' | 'decidir' | 'fazer' | 'medir' | 'bi'

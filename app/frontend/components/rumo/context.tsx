@@ -1,5 +1,7 @@
 import { createContext, useContext } from 'react'
-import type { Area, Card, Criteria, Member, Permission, Project, Solution } from '@/types'
+import type { Area, Card, Member, Permission, Project, Solution } from '@/types'
+import type { I18n } from '@/lib/i18n'
+import { stageName } from '@/lib/rumo'
 
 export type Ctx = {
   project: Project
@@ -8,9 +10,9 @@ export type Ctx = {
   meId: number
   members: Map<number, Member>
   areas: Map<number, Area>
-  criteria: Criteria
-  stageNames: string[]
   via: string
+  i18n: I18n
+  stage: (n: number) => string
   openCard: (id: number) => void
   editSolution: (card: Card, solution?: Solution | null) => void
 }
@@ -23,5 +25,6 @@ export function useProject() {
   return ctx
 }
 
+export const makeStage = (i18n: I18n, project: Project) => (n: number) => stageName(i18n, project, n)
 export const areaName = (ctx: Ctx, id: number | null) => (id ? ctx.areas.get(id)?.name ?? '' : '')
 export const peopleOf = (ctx: Ctx, ids: number[]) => ids.map((id) => ctx.members.get(id)).filter((m): m is Member => !!m)
