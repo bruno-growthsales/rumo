@@ -73,6 +73,7 @@ export const en: Messages = {
     kanban: 'Kanban', list: 'List', order: 'Order', byScore: 'By score', manual: 'Manual', canceled: 'Canceled · {count}', hideCanceled: 'Hide canceled',
     noSolution: 'No solution in use', measureUntil: 'Measuring until {date}', defineMeasure: 'Set measurement', noResult: 'No result',
     newIdeaIn: 'New idea in {title}', newSolutionIn: 'New solution in {title}', dragHint: 'Drag to reorder',
+    layout: 'View', move: 'Move {title}', up: 'Move up in column', down: 'Move down in column', movedTo: '{title} is in {stage}',
   },
   list: {
     columns: { problem: 'Problem, ideas and solutions', etapa: 'Stage', ice: 'ICE', decisao: 'Decision', who: 'Owner', due: 'Due', progresso: 'Progress', area: 'Area', goal: 'Goal' },

@@ -18,6 +18,28 @@ class BoardTest < ApplicationSystemTestCase
     assert @card.reload.executing?
   end
 
+  test "move o card de etapa pelo teclado, sem arrastar" do
+    sign_in users(:one)
+    button = find_button("Mover Pedidos se perdem", visible: :all)
+    button.send_keys(:enter)
+    find("[role=menuitem]", text: "Mover para Executando").send_keys(:enter)
+    assert_selector "[role=status]", text: "Pedidos se perdem está em Executando", visible: :all
+    assert @card.reload.executing?
+    assert_equal "Mover Pedidos se perdem", page.evaluate_script("document.activeElement.getAttribute('aria-label')")
+  end
+
+  test "reordena a coluna pelo teclado na ordem manual" do
+    other = @project.cards.create!(title: "Notas atrasam", area: @project.areas.first)
+    other.update_columns(stage: Card.stages[:planning], position: 0)
+    @card.update_column(:position, 1)
+    sign_in users(:one)
+    find("[role=radio]", text: "Manual").click
+    find_button("Mover Notas atrasam", visible: :all).send_keys(:enter)
+    find("[role=menuitem]", text: "Descer na coluna").send_keys(:enter)
+    assert_selector "[role=status]", text: "Notas atrasam está em Planejamento", visible: :all
+    assert_operator other.reload.position, :>, @card.reload.position
+  end
+
   test "cria um problema com a primeira ideia" do
     sign_in users(:one)
     click_on "Novo problema"

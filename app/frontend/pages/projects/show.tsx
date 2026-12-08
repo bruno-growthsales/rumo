@@ -15,7 +15,7 @@ import { Decide } from '@/components/rumo/views/decide'
 import { Execute } from '@/components/rumo/views/execute'
 import { Measure } from '@/components/rumo/views/measure'
 import { Bi } from '@/components/rumo/views/bi'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Segmented } from '@/components/rumo/segmented'
 import { api } from '@/lib/actions'
 import { passCard } from '@/lib/filtering'
 import { useI18n } from '@/lib/i18n'
@@ -112,19 +112,9 @@ export default function ProjectShow({ view, permission, project, openCardId, his
           {view === 'quadro' && (
             <div className="flex flex-wrap items-center gap-2">
               {layout === 'kanban' && (
-                <Tabs value={order} onValueChange={(v) => { setOrder(v as Order); localStorage.setItem('rumo:order', v) }}>
-                  <TabsList aria-label={t('board.order')}>
-                    <TabsTrigger value="score">{t('board.byScore')}</TabsTrigger>
-                    <TabsTrigger value="manual">{t('board.manual')}</TabsTrigger>
-                  </TabsList>
-                </Tabs>
+                <Segmented<Order> value={order} label={t('board.order')} options={[['score', t('board.byScore')], ['manual', t('board.manual')]]} onChange={(v) => { setOrder(v); localStorage.setItem('rumo:order', v) }} />
               )}
-              <Tabs value={layout} onValueChange={(v) => { setLayout(v as 'kanban' | 'lista'); localStorage.setItem('rumo:layout', v) }}>
-                <TabsList>
-                  <TabsTrigger value="kanban">{t('board.kanban')}</TabsTrigger>
-                  <TabsTrigger value="lista">{t('board.list')}</TabsTrigger>
-                </TabsList>
-              </Tabs>
+              <Segmented value={layout} label={t('board.layout')} options={[['kanban', t('board.kanban')], ['lista', t('board.list')]]} onChange={(v) => { setLayout(v); localStorage.setItem('rumo:layout', v) }} />
             </div>
           )}
         </PageHeading>
