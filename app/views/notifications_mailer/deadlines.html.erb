@@ -1,0 +1,7 @@
+<p>Olá, <%= @user.name %>. Estes prazos vencem em breve ou já passaram:</p>
+<ul>
+<% @items.each do |n| %>
+  <li><strong><%= n.title %></strong> (<%= n.sub %>): <%= n.text %></li>
+<% end %>
+</ul>
+<p><%= link_to "Abrir o Rumo", root_url %></p>

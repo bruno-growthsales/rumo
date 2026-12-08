@@ -1,0 +1,7 @@
+Olá, <%= @user.name %>. Estes prazos vencem em breve ou já passaram:
+
+<% @items.each do |n| %>
+- <%= n.title %> (<%= n.sub %>): <%= n.text %>
+<% end %>
+
+Abra o Rumo para atualizar: <%= root_url %>

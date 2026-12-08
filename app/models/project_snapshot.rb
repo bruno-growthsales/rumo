@@ -1,0 +1,59 @@
+# Tudo o que as telas do projeto precisam, num formato pronto para o React.
+class ProjectSnapshot
+  def initialize(project, user, today: Date.current)
+    @project = project
+    @user = user
+    @today = today
+    @permission = Permission.new(user, project)
+  end
+
+  def to_h
+    {
+      id: @project.id,
+      name: @project.name,
+      iceMode: @project.ice_mode,
+      areas: @project.areas.map { |a| { id: a.id, name: a.name } },
+      members: members,
+      cards: cards.map { |c| card(c) }
+    }
+  end
+
+  def members
+    @project.memberships.includes(:user).map do |m|
+      u = m.user
+      { id: u.id, name: u.name, initials: u.initials, color: u.color, job: u.job, email: u.email_address, role: m.role, areaId: m.area_id, membershipId: m.id }
+    end.sort_by { |m| m[:name].downcase }
+  end
+
+  private
+    def cards
+      @project.cards.includes(:project, :owner, solutions: [ :assignees, { steps: :assignees } ]).order(:stage, :position, :id)
+    end
+
+    def card(c)
+      {
+        id: c.id, stage: c.stage_number, title: c.title, impact: c.impact,
+        areaId: c.area_id, execAreaId: c.exec_area_id, ownerId: c.owner_id, originCardId: c.origin_card_id,
+        kpi: c.kpi, goal: c.goal, pivot: c.pivot,
+        measureStart: c.measure_start&.iso8601, measureEnd: c.measure_end&.iso8601,
+        impediments: c.impediments, delivery: c.delivery, evidenceData: c.evidence_data,
+        resultReal: c.result_real, hit: c.hit, learned: c.learned, cancelReason: c.cancel_reason,
+        createdAt: c.created_at.iso8601, updatedAt: c.updated_at.iso8601,
+        requirements: c.requirements(@today).map { |label, ok, field| { label:, ok: !!ok, field: } },
+        canEdit: @permission.can_edit?(c),
+        solutions: c.solutions.map { |s| solution(s) }
+      }
+    end
+
+    def solution(s)
+      {
+        id: s.id, title: s.title, ice: s.ice, evidence: s.evidence,
+        inUse: s.in_use, done: s.done, blocked: s.blocked,
+        startsOn: s.starts_on&.iso8601, dueOn: s.due_on&.iso8601,
+        effectiveStart: s.effective_start&.iso8601, effectiveDue: s.effective_due&.iso8601,
+        readyCriteria: s.ready_criteria, fallbackPlan: s.fallback_plan,
+        assigneeIds: s.assignees.map(&:id),
+        steps: s.steps.map { |st| { id: st.id, title: st.title, done: st.done, startsOn: st.starts_on&.iso8601, dueOn: st.due_on&.iso8601, assigneeIds: st.assignees.map(&:id) } }
+      }
+    end
+end

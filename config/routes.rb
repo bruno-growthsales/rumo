@@ -1,19 +1,42 @@
 Rails.application.routes.draw do
-
-  # Redirect to localhost from 127.0.0.1 to use same IP address with Vite server
+  # Redireciona 127.0.0.1 para localhost, para usar o mesmo host do servidor do Vite
   constraints(host: "127.0.0.1") do
     get "(*path)", to: redirect { |params, req| "#{req.protocol}localhost:#{req.port}/#{params[:path]}" }
   end
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
-  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
-  # Can be used by load balancers and uptime monitors to verify that the app is live.
+  resource :session, only: %i[new create destroy]
+  resources :passwords, param: :token, only: %i[new create edit update]
+  resource :registration, only: %i[new create], path: "cadastro"
+
+  resource :profile, only: :update
+  resource :notification_preferences, only: :update
+  resources :notification_reads, only: :create
+
+  resources :projects, only: %i[new create] do
+    resources :cards, only: :create
+    resources :memberships, only: %i[create update destroy]
+    resources :areas, only: %i[create update destroy]
+  end
+  patch "projects/:id", to: "projects#update"
+  delete "projects/:id", to: "projects#destroy"
+  get "projects/:id(/:view)", to: "projects#show", as: :project, constraints: { view: /quadro|decidir|fazer|medir|bi/ }
+  get "projects/:project_id/configuracoes(/:tab)", to: "settings#show", as: :settings
+
+  resources :cards, only: :update do
+    member do
+      post :move
+      post :cancel
+      post :reopen
+    end
+    resources :solutions, only: :create
+  end
+  resources :solutions, only: %i[update destroy] do
+    member do
+      post :toggle
+      post :toggle_step
+    end
+  end
+
   get "up" => "rails/health#show", as: :rails_health_check
-
-  # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
-  # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
-  # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
-
-  # Defines the root path route ("/")
-  # root "posts#index"
+  root "home#show"
 end

@@ -1,0 +1,4 @@
+Olá, <%= @user.name %>.
+
+Você foi convidado para o projeto <%= @project.name %> no Rumo.
+Para entrar, crie sua senha: <%= edit_password_url(@user.password_reset_token) %>
