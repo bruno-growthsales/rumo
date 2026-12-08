@@ -117,6 +117,13 @@ jobs:
       - name: Install JS packages
         run: npm ci
 
+      # Compila uma vez antes: com testes em paralelo, cada processo tentaria
+      # compilar ao mesmo tempo e o Vite recusa builds simultâneos.
+      - name: Build frontend
+        env:
+          RAILS_ENV: test
+        run: bin/vite build --clear --mode=test
+
       - name: Run tests
         env:
           RAILS_ENV: test
