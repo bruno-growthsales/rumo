@@ -74,6 +74,7 @@ export const ptBR = {
     kanban: 'Kanban', list: 'Lista', order: 'Ordem', byScore: 'Por nota', manual: 'Manual', canceled: 'Cancelados · {count}', hideCanceled: 'Esconder cancelados',
     noSolution: 'Sem solução em uso', measureUntil: 'Medição até {date}', defineMeasure: 'Definir medição', noResult: 'Sem resultado',
     newIdeaIn: 'Nova ideia em {title}', newSolutionIn: 'Nova solução em {title}', dragHint: 'Arraste para reordenar',
+    layout: 'Visualização', move: 'Mover {title}', up: 'Subir na coluna', down: 'Descer na coluna', movedTo: '{title} está em {stage}',
   },
   list: {
     columns: { problem: 'Problema, ideias e soluções', etapa: 'Etapa', ice: 'ICE', decisao: 'Decisão', who: 'Responsável', due: 'Prazo', progresso: 'Andamento', area: 'Área', goal: 'Meta' },

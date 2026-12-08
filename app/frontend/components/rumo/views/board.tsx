@@ -1,10 +1,11 @@
-import { useState } from 'react'
-import { MessageSquare, Plus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDown, ArrowRight, ArrowUp, MessageSquare, MoveHorizontal, Plus } from 'lucide-react'
 import type { Card } from '@/types'
 import { api } from '@/lib/actions'
 import { COLORS, byRank, cardScore, dueOf, lateSol, nota, openSols, progress, solScore, used } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Bar } from '../bits'
 import { Faces } from '../person'
 import { peopleOf, useProject } from '../context'
@@ -13,13 +14,19 @@ const LIMIT = 8
 export type Order = 'score' | 'manual'
 
 // Kanban. Arrastar para outra coluna muda a etapa; na ordem manual,
-// arrastar dentro da coluna muda a posição (só gestores).
+// arrastar dentro da coluna muda a posição (só gestores). O menu "Mover"
+// de cada card faz o mesmo pelo teclado.
 export function Board({ cards, canceled, order }: { cards: Card[]; canceled: Card[]; order: Order }) {
   const ctx = useProject()
   const { t } = ctx.i18n
   const [over, setOver] = useState<{ col: number; before: number | null } | null>(null)
   const [expanded, setExpanded] = useState<Record<number, boolean>>({})
   const [showCanceled, setShowCanceled] = useState(false)
+  // Card movido pelo menu: quando os dados voltam, o foco volta para ele e o
+  // leitor de tela anuncia onde ficou. Se o servidor recusou, o aviso de erro
+  // já sai pelo toast.
+  const moving = useRef<{ id: number; stage: number } | null>(null)
+  const [said, setSaid] = useState('')
   const mode = ctx.project.iceMode
   const manual = order === 'manual'
 
@@ -34,11 +41,34 @@ export function Board({ cards, canceled, order }: { cards: Card[]; canceled: Car
     const ids = columnCards(col).map((c) => c.id).filter((x) => x !== id)
     const at = before === null ? ids.length : ids.indexOf(before)
     ids.splice(at < 0 ? ids.length : at, 0, id)
-    api.reorderCards(ctx.project.id, ids)
+    api.reorderCards(ctx.project.id, ids, 'board')
   }
+
+  const moveTo = (c: Card, col: number) => {
+    moving.current = { id: c.id, stage: col }
+    drop(col, null, c.id)
+  }
+  const shift = (c: Card, dir: -1 | 1) => {
+    const list = columnCards(c.stage)
+    const at = list.findIndex((x) => x.id === c.id)
+    const before = dir < 0 ? list[at - 1]?.id : (list[at + 2]?.id ?? null)
+    if (before === undefined) return
+    moving.current = { id: c.id, stage: c.stage }
+    drop(c.stage, before, c.id)
+  }
+
+  useEffect(() => {
+    const m = moving.current
+    const card = m && cards.find((c) => c.id === m.id)
+    if (!m || !card) return
+    moving.current = null
+    if (card.stage === m.stage) setSaid(t('board.movedTo', { title: card.title, stage: ctx.stage(card.stage) }))
+    document.querySelector<HTMLElement>(`[data-move="${card.id}"]`)?.focus()
+  }, [cards]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div>
+      <p role="status" className="sr-only">{said}</p>
       <div className="-mx-4 overflow-x-auto px-4 pb-4 md:-mx-6 md:px-6">
         <div className="grid min-w-[1100px] grid-cols-5 gap-3">
           {[0, 1, 2, 3, 4].map((i) => {
@@ -82,7 +112,7 @@ export function Board({ cards, canceled, order }: { cards: Card[]; canceled: Car
                     }}
                     className={cn(manual && over?.col === i && over.before === c.id && 'border-t-2 border-brand pt-1')}
                   >
-                    <BoardCard card={c} />
+                    <BoardCard card={c} onMove={(col) => moveTo(c, col)} onShift={manual && ctx.permission.manager ? (dir) => shift(c, dir) : undefined} first={c.id === list[0].id} last={c.id === list[list.length - 1].id} />
                   </div>
                 ))}
                 {list.length > LIMIT && (
@@ -117,7 +147,7 @@ export function Board({ cards, canceled, order }: { cards: Card[]; canceled: Car
   )
 }
 
-function BoardCard({ card: c }: { card: Card }) {
+function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMove: (col: number) => void; onShift?: (dir: -1 | 1) => void; first: boolean; last: boolean }) {
   const ctx = useProject()
   const { t, fmt, locale } = ctx.i18n
   const mode = ctx.project.iceMode
@@ -168,6 +198,41 @@ function BoardCard({ card: c }: { card: Card }) {
           <span className="truncate">{footer}</span>
         </span>
         {c.commentCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" aria-label={t('n.comments', { count: c.commentCount })}><MessageSquare className="size-3.5" aria-hidden="true" />{c.commentCount}</span>}
+        {ctx.permission.canMove && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                data-move={c.id}
+                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-paper-2 data-[state=open]:opacity-100"
+                aria-label={t('board.move', { title: c.title })}
+              >
+                <MoveHorizontal className="size-4" aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto whitespace-nowrap" onCloseAutoFocus={(e) => e.preventDefault()}>
+              {[0, 1, 2, 3, 4].filter((i) => i !== c.stage).map((i) => (
+                <DropdownMenuItem key={i} onSelect={() => onMove(i)}>
+                  <ArrowRight aria-hidden="true" />
+                  {t('card.moveTo', { stage: ctx.stage(i) })}
+                </DropdownMenuItem>
+              ))}
+              {onShift && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem disabled={first} onSelect={() => onShift(-1)}>
+                    <ArrowUp aria-hidden="true" />
+                    {t('board.up')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={last} onSelect={() => onShift(1)}>
+                    <ArrowDown aria-hidden="true" />
+                    {t('board.down')}
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         {c.canEdit && c.stage < 3 && (
           <button
             type="button"

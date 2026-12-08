@@ -35,7 +35,7 @@ export function Measure({ cards }: { cards: Card[] }) {
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
                 <span className="text-ink-3">{t('measure.goal', { value: c.goal || '–' })}</span>
-                <span className={cn('font-medium', fin && (c.hit === 'hit' ? 'text-ok' : 'text-danger-2'))}>{fin ? t('measure.real', { value: c.resultReal || '–' }) : t('measure.period', { value: range(c.measureStart, c.measureEnd) || t('measure.define') })}</span>
+                <span className={cn('font-medium', fin && (c.hit === 'hit' ? 'text-ok-fg' : 'text-danger-2'))}>{fin ? t('measure.real', { value: c.resultReal || '–' }) : t('measure.period', { value: range(c.measureStart, c.measureEnd) || t('measure.define') })}</span>
               </div>
               {fin && g !== null && r !== null ? (
                 <div className="relative h-2 rounded-full bg-paper-4" role="img" aria-label={`${t('measure.goal', { value: c.goal })}, ${t('measure.real', { value: c.resultReal })}`}>

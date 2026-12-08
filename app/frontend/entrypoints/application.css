@@ -97,7 +97,7 @@
     --line: #E1E1DA;
     --line-3: #D3D3CA;
     --muted-fg: #5C6168;
-    --muted-2: #9DA1A6;
+    --muted-2: #878C92;
     /* Marca */
     --brand: #3346C8;
     --brand-2: #2736A3;
@@ -117,7 +117,7 @@
     --ok-fg: #1F6346;
     --warn-50: #F5ECD6;
     --warn-fg: #7A5410;
-    --folder: #E2A63E;
+    --folder: #B07A1A;
     --info: #1E3A8A;
     --blue-bg: #E9F0FB;
     --chrome: rgba(244,244,241,.86);
@@ -138,7 +138,8 @@
     --accent-foreground: var(--ink);
     --destructive: var(--danger);
     --border: var(--line);
-    --input: var(--line-3);
+    /* Borda de campo com 3:1 sobre o papel (WCAG 1.4.11) */
+    --input: var(--muted-2);
     --ring: var(--brand);
     --chart-1: var(--brand);
     --chart-2: var(--ink);

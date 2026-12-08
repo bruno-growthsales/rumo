@@ -9,7 +9,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-10 text-ink">
       <Head title={title} />
-      <div className="w-full max-w-[400px]">
+      <main className="w-full max-w-[400px]">
         <p className="mb-8 flex justify-center">
           <Logo size="lg" />
         </p>
@@ -18,7 +18,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           {subtitle && <p className="mt-1 text-sm text-ink-3">{subtitle}</p>}
           <div className="mt-6">{children}</div>
         </div>
-      </div>
+      </main>
       <Toaster position="top-center" />
     </div>
   )

@@ -99,7 +99,7 @@ export function AppShell({ projectId, tab, onNewProblem, children }: Props) {
               <Logo />
             </Link>
             <Select value={String(projectId)} onValueChange={(v) => router.visit(v === 'novo' ? '/projects/new' : `/projects/${v}`)}>
-              <SelectTrigger className="h-9 w-[180px] bg-paper-3 sm:w-[200px]" aria-label={t('nav.project')}>
+              <SelectTrigger className="h-9 w-[180px] bg-paper-3 sm:w-[200px]" aria-label={`${t('nav.project')}: ${projects.find((p) => p.id === projectId)?.name ?? ''}`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -133,7 +133,8 @@ export function AppShell({ projectId, tab, onNewProblem, children }: Props) {
               {user && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button type="button" className="inline-flex size-10 items-center justify-center rounded-full" aria-label={t('nav.account', { name: user.name })}>
+                    {/* O nome começa pelas iniciais visíveis: quem usa controle por voz fala o que vê. */}
+                    <button type="button" className="inline-flex size-10 items-center justify-center rounded-full" aria-label={`${user.initials}, ${t('nav.account', { name: user.name })}`}>
                       <span className="inline-flex size-8 items-center justify-center rounded-full text-xs font-semibold" style={{ background: COLORS[user.color].bg, color: COLORS[user.color].fg }}>
                         {user.initials}
                       </span>

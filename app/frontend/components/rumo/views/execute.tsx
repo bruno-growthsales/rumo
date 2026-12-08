@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Segmented } from '../segmented'
 import { Bar, DateRange, Empty } from '../bits'
 import { Faces } from '../person'
 import { peopleOf, useProject } from '../context'
@@ -85,12 +85,7 @@ export function Execute({ cards }: { cards: Card[] }) {
   return (
     <div className="max-w-[1000px] space-y-4">
       <div className="flex flex-wrap items-center gap-4">
-        <Tabs value={order} onValueChange={(v) => setOrder(v as 'nota' | 'prazo')}>
-          <TabsList>
-            <TabsTrigger value="prazo">{t('execute.byDue')}</TabsTrigger>
-            <TabsTrigger value="nota">{t('execute.byScore')}</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <Segmented value={order} label={t('board.order')} options={[['prazo', t('execute.byDue')], ['nota', t('execute.byScore')]]} onChange={setOrder} />
         <div className="flex items-center gap-2">
           <Switch id="so-minhas" checked={mine} onCheckedChange={setMine} />
           <Label htmlFor="so-minhas">{t('execute.mine')}</Label>
