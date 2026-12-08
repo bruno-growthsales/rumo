@@ -1,15 +1,21 @@
 # Contribuindo com o Rumo
 
-Obrigado pelo interesse. Antes de abrir um pull request:
+Obrigado pelo interesse! O Rumo é open source sob a [Apache License 2.0](LICENSE).
 
-1. **Acordo de contribuição (CLA).** Toda contribuição precisa aceitar o [CLA](CLA.md). Basta incluir no PR a frase:
-   > Li e aceito o Acordo de Contribuição do Rumo (CLA.md).
-2. **Abra uma issue antes** de mudanças grandes, para combinarmos o caminho.
-3. **Rode as checagens**: `bin/rails test`, `npm run check`, `bin/rubocop`, `bin/brakeman`.
-4. **Textos da interface em português do Brasil**, frases curtas, sem jargão.
-5. **Regras de domínio** ficam nos models (`app/models`). Se mudar uma regra que também existe em `app/frontend/lib/rumo.ts`, mude nos dois lugares e cubra com teste.
-6. **Histórico é imutável.** Nunca escreva migrações ou código que alterem `activity_logs` existentes.
+## Antes do pull request
 
-## Por que um CLA?
+1. **Abra uma issue** para mudanças grandes, para combinarmos o caminho.
+2. **Rode as checagens**: `bin/rails test`, `bin/rails test:system`, `npm run check`, `bin/rubocop`, `bin/brakeman`.
+3. **Textos da interface** ficam nos arquivos de tradução (`config/locales` e `app/frontend/locales`), em português do Brasil primeiro, com frases curtas e sem jargão.
+4. **Regras de domínio** ficam nos models (`app/models`). Se mudar uma regra que também existe em `app/frontend/lib/rumo.ts`, mude nos dois lugares e cubra com teste.
+5. **O histórico é imutável.** Nunca escreva migrações ou código que alterem `activity_logs` existentes.
 
-A licença do Rumo proíbe uso comercial por terceiros. O CLA garante que o autor possa manter o projeto, mudar a licença no futuro (por exemplo, abrir mais) ou oferecer licenças comerciais, incluindo as contribuições recebidas. Você continua dono do que escreveu.
+## Certificado de Origem (DCO)
+
+Não pedimos CLA. Em vez disso, cada commit precisa de uma linha `Signed-off-by`, que declara que você tem o direito de enviar a contribuição sob a licença do projeto ([developercertificate.org](https://developercertificate.org)):
+
+```bash
+git commit -s -m "Sua mensagem"
+```
+
+Ao contribuir, você concorda que sua contribuição é licenciada sob a Apache License 2.0, como diz a seção 5 da licença.
