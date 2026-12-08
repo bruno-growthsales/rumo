@@ -1,0 +1,24 @@
+import type { ReactNode } from 'react'
+import { Head } from '@inertiajs/react'
+import { Toaster } from '@/components/ui/sonner'
+import { useFlashToasts } from './app-shell'
+
+export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+  useFlashToasts()
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
+      <Head title={title} />
+      <div className="w-full max-w-[400px]">
+        <p className="mb-8 text-center text-2xl font-bold tracking-tight">
+          Rumo<span className="text-terra">.</span>
+        </p>
+        <div className="rounded-2xl border bg-paper-3 p-6 shadow-card sm:p-8">
+          <h1 className="text-xl font-bold tracking-tight">{title}</h1>
+          {subtitle && <p className="mt-1 text-sm text-ink-3">{subtitle}</p>}
+          <div className="mt-6">{children}</div>
+        </div>
+      </div>
+      <Toaster position="top-center" />
+    </div>
+  )
+}
