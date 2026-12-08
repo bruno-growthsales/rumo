@@ -73,6 +73,10 @@ bin/brakeman             # security
 bin/rails "rumo:verify[rumo-history.json]"
 ```
 
+## Configuration
+
+Everything is configured through environment variables — no secrets live in the repository (`config/credentials.yml.enc` and `*.key` are ignored). See [`.env.example`](.env.example): in production you need at least `SECRET_KEY_BASE` (`bin/rails secret`) and `DATABASE_URL`; `APP_HOST` and `SMTP_*` enable email.
+
 ## Code map
 
 ```

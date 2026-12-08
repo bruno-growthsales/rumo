@@ -73,6 +73,10 @@ bin/brakeman             # seguridad
 bin/rails "rumo:verify[rumo-historial.json]"
 ```
 
+## Configuración
+
+Todo se configura con variables de entorno, sin secretos en el repositorio (`config/credentials.yml.enc` y `*.key` se ignoran). Consulta [`.env.example`](.env.example): en producción necesitas como mínimo `SECRET_KEY_BASE` (`bin/rails secret`) y `DATABASE_URL`; `APP_HOST` y `SMTP_*` activan los correos.
+
 ## Traducciones
 
 Todos los textos están en `app/frontend/locales/` y `config/locales/`. Para agregar un idioma, copia `en.ts` y `en.yml`, tradúcelos y agrega el código en `User::LOCALES`. TypeScript señala cualquier clave que falte. El historial guarda claves y valores neutros, así que cada persona lee el mismo historial en su idioma.

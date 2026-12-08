@@ -45,6 +45,11 @@ Antes de dar uma tarefa como concluída, rode testes (incluindo `test:system`), 
 - A origem de cada ação vem do header `X-Rumo-Via` (chaves em `ApplicationController::VIAS`: `board`, `card`, `do`...) e vai pro histórico como `Current.via`. Toda ação da interface deve mandar esse header; sem ele, o histórico fica sem origem.
 - Atualização em tempo real via `inertia_broadcasts_to :project`. Modelo novo que aparece no quadro precisa dele.
 
+## Segredos
+
+- Nada de segredo no repositório: configuração só por variáveis de ambiente (`.env.example`). `config/credentials.yml.enc`, `*.key`, `.env*` são ignorados; não use `Rails.application.credentials`.
+- O CI roda gitleaks; falso positivo conferido vai para `.gitleaksignore`.
+
 ## Convenções
 
 - Controllers respondem com Inertia. Erro de validação volta com `back_with_errors(record)`, e os dados globais (usuário, projetos, notificações) vêm de `inertia_share` no `ApplicationController`.

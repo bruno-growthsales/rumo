@@ -3,7 +3,7 @@
 
 # This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
 # docker build -t rumo .
-# docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name rumo rumo
+# docker run -d -p 80:80 -e SECRET_KEY_BASE=<bin/rails secret> -e DATABASE_URL=<postgres://...> --name rumo rumo
 
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 

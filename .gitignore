@@ -36,3 +36,19 @@
 # Vite
 /public/vite*
 /node_modules
+
+# Segredos: nada de credenciais ou chaves no repositório.
+# A configuração vem de variáveis de ambiente (ver .env.example).
+!/.env.example
+/config/credentials.yml.enc
+/config/credentials/
+*.pem
+*.p12
+*.key
+
+# Notas e configurações locais do Claude Code
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Cobertura de testes
+/coverage
