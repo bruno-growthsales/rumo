@@ -48,7 +48,7 @@ Antes de dar uma tarefa como concluída, rode testes (incluindo `test:system`), 
 ## Segredos
 
 - Nada de segredo no repositório: configuração só por variáveis de ambiente (`.env.example`). `config/credentials.yml.enc`, `*.key`, `.env*` são ignorados; não use `Rails.application.credentials`.
-- O CI roda gitleaks; falso positivo conferido vai para `.gitleaksignore`.
+- O CI roda gitleaks; exceção conferida vai para `.gitleaks.toml`.
 
 ## Convenções
 

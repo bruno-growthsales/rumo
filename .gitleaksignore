@@ -1,3 +1,0 @@
-# Falsos positivos conferidos: senhas fictícias usadas nos testes.
-269eb1a6972c411f236670ed11fe62c6eb641ab3:test/controllers/passwords_controller_test.rb:generic-api-key:38
-test/controllers/passwords_controller_test.rb:generic-api-key:38
