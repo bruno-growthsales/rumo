@@ -1,0 +1,89 @@
+require "test_helper"
+
+class CardTest < ActiveSupport::TestCase
+  setup do
+    as users(:one)
+    @project = build_project
+    @area = @project.areas.first
+  end
+
+  test "ideia só avança com uma ideia com nota" do
+    card = @project.cards.create!(title: "Boletos vencem", impact: "Receber em dia", area: @area)
+    assert_includes card.missing, "uma ideia com nota ICE"
+    assert_equal 0, card.move_to!(1)
+
+    card.solutions.create!(title: "Avisar por mensagem", impact: 8, confidence: 8, ease: 8)
+    assert_equal 1, card.reload.move_to!(1)
+  end
+
+  test "planejamento exige responsável e prazo em cada solução em uso" do
+    card = planned_card(@project)
+    assert_empty card.missing
+
+    card.solutions.first.update!(assignee_ids: [])
+    assert_includes card.reload.missing, "responsável e prazo em cada solução em uso"
+  end
+
+  test "o prazo da solução pode vir dos passos" do
+    card = planned_card(@project)
+    sol = card.solutions.first
+    sol.update!(due_on: nil)
+    sol.steps.create!(title: "Mapear canais", due_on: Date.current + 3)
+    assert_equal Date.current + 3, sol.reload.effective_due
+    assert_empty card.reload.missing
+  end
+
+  test "avança uma etapa por vez e para na trava" do
+    card = planned_card(@project)
+    assert_equal 2, card.move_to!(4), "para em Executando: falta concluir e registrar a entrega"
+    assert_includes card.missing, "registrar a entrega"
+  end
+
+  test "voltar de etapa não tem trava" do
+    card = planned_card(@project)
+    card.move_to!(2)
+    assert_equal 0, card.move_to!(0)
+  end
+
+  test "medição só fecha depois do fim do período" do
+    card = planned_card(@project)
+    card.move_to!(2)
+    card.solutions.first.update!(done: true)
+    card.update!(delivery: "Formulário no ar")
+    assert_equal 3, card.reload.move_to!(3)
+    card.update!(result_real: "1", hit: "Atingiu")
+    assert_includes card.missing, "chegar ao fim da medição, em #{Fmt.date(card.measure_end)}"
+    assert_empty card.missing(card.measure_end)
+  end
+
+  test "cancelar guarda o motivo e reabrir volta para Ideia" do
+    card = @project.cards.create!(title: "Atender 24h", area: @area)
+    card.cancel!("Sem equipe")
+    assert card.canceled?
+    assert_equal "Sem equipe", card.cancel_reason
+    card.reopen!
+    assert card.reload.idea?
+  end
+
+  test "mudanças de campo vão para o histórico com rótulo e valores legíveis" do
+    card = @project.cards.create!(title: "Atender 24h", area: @area)
+    other = @project.areas.second
+    card.update!(area: other)
+    log = card.activity_logs.order(:seq).last
+    assert_equal "Área", log.what
+    assert_equal @area.name, log.from_value
+    assert_equal other.name, log.to_value
+    assert_equal "Ana Souza", log.actor_name
+  end
+
+  test "não aceita responsável, área ou card de origem de fora do projeto" do
+    card = @project.cards.create!(title: "Atender 24h", area: @area)
+    stranger = User.create!(name: "Fora", email_address: "fora@example.com", password: "password123")
+    other = build_project(admin: users(:two))
+
+    assert_not card.update(owner: stranger)
+    assert_not card.reload.update(area: other.areas.first)
+    assert_not card.reload.update(origin_card: other.cards.create!(title: "Alheio", area: other.areas.first))
+    assert card.reload.update(owner: users(:one))
+  end
+end

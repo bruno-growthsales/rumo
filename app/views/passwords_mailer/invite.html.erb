@@ -1,0 +1,3 @@
+<p>Olá, <%= @user.name %>.</p>
+<p>Você foi convidado para o projeto <strong><%= @project.name %></strong> no Rumo.</p>
+<p>Para entrar, <%= link_to "crie sua senha aqui", edit_password_url(@user.password_reset_token) %>.</p>

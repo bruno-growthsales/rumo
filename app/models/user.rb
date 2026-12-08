@@ -1,0 +1,34 @@
+class User < ApplicationRecord
+  COLORS = %w[cinza azul dourado verde terracota preto].freeze
+
+  has_secure_password
+  has_many :sessions, dependent: :destroy
+  has_many :memberships, dependent: :destroy
+  has_many :projects, through: :memberships
+  has_many :assignments, dependent: :destroy
+  has_many :notification_preferences, dependent: :destroy
+  has_many :notification_reads, dependent: :delete_all
+
+  normalizes :email_address, with: ->(e) { e.strip.downcase }
+  normalizes :name, with: ->(n) { n.squish }
+
+  validates :name, presence: true
+  validates :email_address, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :color, inclusion: { in: COLORS }
+  validates :password, length: { minimum: 8 }, allow_nil: true
+
+  # "Ana Paula de Souza" -> "AP"; "Bruno" -> "BR"
+  def initials
+    words = name.to_s.split(/\s+/).reject { |w| w.match?(/\A(de|da|do|das|dos|e|·)\z/i) }
+    (words[1] ? words[0][0] + words[1][0] : words[0].to_s[0, 2]).upcase
+  end
+
+  def role_in(project)
+    memberships.find_by(project: project)&.role
+  end
+
+  def preference(kind)
+    pref = notification_preferences.find { |p| p.kind == kind.to_s }
+    pref || NotificationPreference.new(kind: kind, bell: true, mail: kind.to_s == "prazo")
+  end
+end

@@ -1,6 +1,130 @@
 export type FlashData = {
   notice?: string
   alert?: string
+  moved?: { cardId: number; from: number; to: number }
 }
 
-export type SharedProps = {}
+export type AuthUser = { id: number; name: string; email: string; initials: string; color: Color; job: string | null }
+
+export type Notice = {
+  kind: 'prazo' | 'falta' | 'resp' | 'etapa' | 'trava' | 'medicao'
+  key: string
+  project_id: number
+  card_id: number
+  title: string
+  text: string
+  sub: string
+  at: string | null
+  hot: boolean
+  rank: number
+  seen: boolean
+}
+
+export type SharedProps = {
+  auth?: { user: AuthUser }
+  projects?: { id: number; name: string }[]
+  notifications?: Notice[]
+}
+
+export type Color = 'cinza' | 'azul' | 'dourado' | 'verde' | 'terracota' | 'preto'
+export type IceMode = 'media' | 'produto'
+export type Role = 'admin' | 'gestor' | 'colaborador' | 'leitor'
+
+export type Member = {
+  id: number
+  name: string
+  initials: string
+  color: Color
+  job: string | null
+  email: string
+  role: Role
+  areaId: number | null
+  membershipId: number
+}
+
+export type Area = { id: number; name: string }
+
+export type Step = {
+  id: number
+  title: string
+  done: boolean
+  startsOn: string | null
+  dueOn: string | null
+  assigneeIds: number[]
+}
+
+export type Solution = {
+  id: number
+  title: string
+  ice: [number, number, number]
+  evidence: string | null
+  inUse: boolean
+  done: boolean
+  blocked: boolean
+  startsOn: string | null
+  dueOn: string | null
+  effectiveStart: string | null
+  effectiveDue: string | null
+  readyCriteria: string | null
+  fallbackPlan: string | null
+  assigneeIds: number[]
+  steps: Step[]
+}
+
+export type Requirement = { label: string; ok: boolean; field: string | null }
+
+export type Card = {
+  id: number
+  stage: number
+  title: string
+  impact: string | null
+  areaId: number | null
+  execAreaId: number | null
+  ownerId: number | null
+  originCardId: number | null
+  kpi: string | null
+  goal: string | null
+  pivot: string | null
+  measureStart: string | null
+  measureEnd: string | null
+  impediments: string | null
+  delivery: string | null
+  evidenceData: string | null
+  resultReal: string | null
+  hit: string | null
+  learned: string | null
+  cancelReason: string | null
+  createdAt: string
+  updatedAt: string
+  requirements: Requirement[]
+  canEdit: boolean
+  solutions: Solution[]
+}
+
+export type Project = {
+  id: number
+  name: string
+  iceMode: IceMode
+  areas: Area[]
+  members: Member[]
+  cards: Card[]
+}
+
+export type Permission = { role: Role | null; admin: boolean; manager: boolean; canCreate: boolean; canMove: boolean }
+
+export type LogEntry = {
+  seq: number
+  at: string
+  by: string
+  kind: string
+  what: string
+  from: string | null
+  to: string | null
+  via: string | null
+  solutionId: number | null
+  stage: number | null
+}
+
+export type Criteria = [string, [string, string, string]][]
+
+export type View = 'quadro' | 'decidir' | 'fazer' | 'medir' | 'bi'

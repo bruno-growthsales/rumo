@@ -1,0 +1,34 @@
+import { router } from '@inertiajs/react'
+
+type Method = 'post' | 'patch' | 'delete'
+type Opts = { via?: string; onSuccess?: () => void; onFinish?: () => void; only?: string[] }
+
+// Toda mudança volta para a mesma tela, sem perder rolagem e estado.
+// O cabeçalho X-Rumo-Via diz ao histórico onde a mudança aconteceu.
+export function send(method: Method, url: string, data: Record<string, unknown> = {}, opts: Opts = {}) {
+  router.visit(url, {
+    method,
+    data: data as never,
+    preserveScroll: true,
+    preserveState: true,
+    headers: opts.via ? { 'X-Rumo-Via': opts.via } : {},
+    onSuccess: () => opts.onSuccess?.(),
+    onFinish: () => opts.onFinish?.(),
+  })
+}
+
+export const api = {
+  createCard: (projectId: number, data: Record<string, unknown>, via = 'Novo problema') => send('post', `/projects/${projectId}/cards`, data, { via }),
+  updateCard: (id: number, data: Record<string, unknown>, via?: string) => send('patch', `/cards/${id}`, data, { via }),
+  move: (id: number, stage: number, via?: string) => send('post', `/cards/${id}/move`, { stage }, { via }),
+  cancel: (id: number, reason: string, via?: string) => send('post', `/cards/${id}/cancel`, { reason }, { via }),
+  reopen: (id: number, via?: string) => send('post', `/cards/${id}/reopen`, {}, { via }),
+  createSolution: (cardId: number, solution: Record<string, unknown>, via?: string, onSuccess?: () => void) =>
+    send('post', `/cards/${cardId}/solutions`, { solution }, { via, onSuccess }),
+  updateSolution: (id: number, solution: Record<string, unknown>, via?: string, onSuccess?: () => void) =>
+    send('patch', `/solutions/${id}`, { solution }, { via, onSuccess }),
+  toggle: (id: number, field: 'in_use' | 'done' | 'blocked', via?: string) => send('post', `/solutions/${id}/toggle`, { field }, { via }),
+  toggleStep: (id: number, stepId: number, via?: string) => send('post', `/solutions/${id}/toggle_step`, { step_id: stepId }, { via }),
+  removeSolution: (id: number, via?: string) => send('delete', `/solutions/${id}`, {}, { via }),
+  markRead: (keys: string[]) => send('post', '/notification_reads', { keys }),
+}
