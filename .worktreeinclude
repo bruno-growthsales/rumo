@@ -1,0 +1,5 @@
+# Arquivos fora do git que cada worktree do Claude Code (claude --worktree)
+# recebe da pasta principal: configuração local e segredos de desenvolvimento.
+.env
+CLAUDE.local.md
+.claude/settings.local.json

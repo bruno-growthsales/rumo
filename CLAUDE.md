@@ -18,6 +18,16 @@ Gestão de problemas, ideias e soluções em etapas (Ideia → Planejamento → 
 
 Antes de dar uma tarefa como concluída, rode testes (incluindo `test:system`), rubocop e `npm run check`.
 
+## Sessões em paralelo
+
+Duas sessões nunca editam a mesma pasta. A segunda trabalha num git worktree: `claude --worktree <nome>` cria `.claude/worktrees/<nome>` na branch `worktree-<nome>`.
+
+- O `.worktreeinclude` copia os arquivos locais fora do git (`.env`, `CLAUDE.local.md`, `.claude/settings.local.json`).
+- Ao abrir o worktree, rode `bin/setup --skip-server`: instala os pacotes JS e cria bancos próprios (`rumo_development_<nome>`, `rumo_test_<nome>`) no mesmo container `rumo-db-1`.
+- `bin/dev` no worktree escolhe portas próprias e mostra a URL.
+- Ao terminar, apague os bancos (`bin/rails db:drop`) antes de remover o worktree.
+- Nunca reescreva o histórico nem faça force-push com outra sessão ativa no repositório.
+
 ## Idioma
 
 - A interface existe em **pt-BR, en e es**. Nenhum texto visível fica fixo no código.
