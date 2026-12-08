@@ -18,7 +18,7 @@ export function send(method: Method, url: string, data: Record<string, unknown> 
 }
 
 export const api = {
-  createCard: (projectId: number, data: Record<string, unknown>, via = 'Novo problema') => send('post', `/projects/${projectId}/cards`, data, { via }),
+  createCard: (projectId: number, data: Record<string, unknown>, via = 'new_problem') => send('post', `/projects/${projectId}/cards`, data, { via }),
   updateCard: (id: number, data: Record<string, unknown>, via?: string) => send('patch', `/cards/${id}`, data, { via }),
   move: (id: number, stage: number, via?: string) => send('post', `/cards/${id}/move`, { stage }, { via }),
   cancel: (id: number, reason: string, via?: string) => send('post', `/cards/${id}/cancel`, { reason }, { via }),
@@ -31,4 +31,8 @@ export const api = {
   toggleStep: (id: number, stepId: number, via?: string) => send('post', `/solutions/${id}/toggle_step`, { step_id: stepId }, { via }),
   removeSolution: (id: number, via?: string) => send('delete', `/solutions/${id}`, {}, { via }),
   markRead: (keys: string[]) => send('post', '/notification_reads', { keys }),
+  reorderCards: (projectId: number, ids: number[]) => send('post', `/projects/${projectId}/cards/reorder`, { ids }),
+  reorderSolutions: (cardId: number, ids: number[], via?: string) => send('post', `/cards/${cardId}/solutions/reorder`, { ids }, { via }),
+  comment: (cardId: number, body: string, onSuccess?: () => void) => send('post', `/cards/${cardId}/comments`, { body }, { onSuccess }),
+  deleteComment: (id: number) => send('delete', `/comments/${id}`),
 }

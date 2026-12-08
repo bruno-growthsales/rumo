@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/lib/i18n"
 import { Dialog as SheetPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
@@ -75,7 +76,7 @@ function SheetContent({
             >
               <XIcon
               />
-              <span className="sr-only">Close</span>
+              <CloseLabel />
             </Button>
           </SheetPrimitive.Close>
         )}
@@ -142,4 +143,9 @@ export {
   SheetFooter,
   SheetTitle,
   SheetDescription,
+}
+
+// Rótulo traduzido do botão de fechar.
+function CloseLabel() {
+  return <span className="sr-only">{useI18n().t("common.close")}</span>
 }

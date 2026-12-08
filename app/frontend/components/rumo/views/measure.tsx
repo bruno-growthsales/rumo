@@ -1,5 +1,5 @@
 import type { Card } from '@/types'
-import { day, fmt, num, pc, range } from '@/lib/rumo'
+import { day, num, pc } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Empty, Pill } from '../bits'
@@ -8,8 +8,9 @@ import { useProject } from '../context'
 // Deu certo? Meta contra resultado de cada card medido.
 export function Measure({ cards }: { cards: Card[] }) {
   const ctx = useProject()
+  const { t, fmt, range } = ctx.i18n
   const list = cards.filter((c) => c.stage === 3 || c.stage === 4).sort((a, b) => a.stage - b.stage || (a.measureEnd || '').localeCompare(b.measureEnd || ''))
-  if (!list.length) return <Empty>Nenhum card em medição ou finalizado ainda.</Empty>
+  if (!list.length) return <Empty>{t('measure.empty')}</Empty>
   const now = day(ctx.today)
 
   return (
@@ -29,29 +30,29 @@ export function Measure({ cards }: { cards: Card[] }) {
               <button type="button" onClick={() => ctx.openCard(c.id)} className="text-left text-sm font-semibold hover:underline">
                 {c.title}
               </button>
-              <p className="mt-0.5 text-xs text-muted-foreground">{c.kpi || 'KPI não definido'}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{c.kpi || t('measure.noKpi')}</p>
             </div>
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="text-ink-3">Meta: {c.goal || '–'}</span>
-                <span className={cn('font-medium', fin && (c.hit === 'Atingiu' ? 'text-ok' : 'text-terra-2'))}>{fin ? `Real: ${c.resultReal || '–'}` : `Medição: ${range(c.measureStart, c.measureEnd) || 'definir'}`}</span>
+                <span className="text-ink-3">{t('measure.goal', { value: c.goal || '–' })}</span>
+                <span className={cn('font-medium', fin && (c.hit === 'hit' ? 'text-ok' : 'text-danger-2'))}>{fin ? t('measure.real', { value: c.resultReal || '–' }) : t('measure.period', { value: range(c.measureStart, c.measureEnd) || t('measure.define') })}</span>
               </div>
               {fin && g !== null && r !== null ? (
-                <div className="relative h-2 rounded-full bg-paper-4" role="img" aria-label={`Meta ${c.goal}, resultado ${c.resultReal}`}>
-                  <span className={cn('absolute inset-y-0 left-0 rounded-full', c.hit === 'Atingiu' ? 'bg-ok' : 'bg-terra')} style={{ width: pc((r / max) * 100) }} />
+                <div className="relative h-2 rounded-full bg-paper-4" role="img" aria-label={`${t('measure.goal', { value: c.goal })}, ${t('measure.real', { value: c.resultReal })}`}>
+                  <span className={cn('absolute inset-y-0 left-0 rounded-full', c.hit === 'hit' ? 'bg-ok' : 'bg-danger')} style={{ width: pc((r / max) * 100) }} />
                   <span className="absolute -top-1 h-4 w-0.5 bg-ink" style={{ left: pc((g / max) * 100) }} />
                 </div>
               ) : (
-                <div className="relative h-2 rounded-full bg-paper-4" role="img" aria-label={`Medição: ${left > 0 ? `faltam ${left} dias` : 'encerrada'}`}>
+                <div className="relative h-2 rounded-full bg-paper-4" role="img" aria-label={left > 0 ? t('measure.left', { days: t('n.days', { count: left }) }) : t('measure.ended', { date: fmt(c.measureEnd) })}>
                   <span className="absolute inset-y-0 left-0 rounded-full bg-ink" style={{ width: pc((elapsed / span) * 100) }} />
                 </div>
               )}
             </div>
             <div className="mt-auto flex flex-wrap items-center gap-2">
-              {fin ? <Pill color={c.hit === 'Atingiu' ? 'verde' : 'terracota'}>{c.hit || 'Sem atingimento'}</Pill> : <Pill color="cinza">{left > 0 ? `Faltam ${left} dias` : `Encerrada em ${fmt(c.measureEnd)}`}</Pill>}
+              {fin ? <Pill color={c.hit === 'hit' ? 'verde' : 'terracota'}>{c.hit ? t(`hits.${c.hit}`) : t('measure.noHit')}</Pill> : <Pill color="cinza">{left > 0 ? t('measure.left', { days: t('n.days', { count: left }) }) : t('measure.ended', { date: fmt(c.measureEnd) })}</Pill>}
               {ask && c.canEdit && (
                 <Button variant="outline" size="sm" onClick={() => ctx.openCard(c.id)}>
-                  Registrar resultado
+                  {t('measure.record')}
                 </Button>
               )}
             </div>

@@ -10,6 +10,7 @@ import { useProject } from './context'
 // Novo problema: o que incomoda, o impacto desejado, a área e (opcional) a primeira ideia.
 export function NewProblem({ open, initialTitle = '', onClose }: { open: boolean; initialTitle?: string; onClose: () => void }) {
   const ctx = useProject()
+  const { t } = ctx.i18n
   const [withIdea, setWithIdea] = useState(true)
   const form = useForm({ title: '', impact: '', area_id: '', idea: { title: '' } })
   useEffect(() => {
@@ -21,7 +22,7 @@ export function NewProblem({ open, initialTitle = '', onClose }: { open: boolean
     e.preventDefault()
     form.transform((d) => (withIdea && d.idea.title.trim() ? d : { ...d, idea: { title: '' } }))
     form.post(`/projects/${ctx.project.id}/cards`, {
-      headers: { 'X-Rumo-Via': 'Novo problema' },
+      headers: { 'X-Rumo-Via': 'new_problem' },
       preserveScroll: true,
       onSuccess: () => {
         form.reset()
@@ -35,23 +36,23 @@ export function NewProblem({ open, initialTitle = '', onClose }: { open: boolean
       <DialogContent className="bg-paper-3 sm:max-w-[560px]">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>Novo problema</DialogTitle>
-            <DialogDescription>Comece pelo que incomoda. As soluções vêm depois, como ideias com nota.</DialogDescription>
+            <DialogTitle>{t('newProblem.title')}</DialogTitle>
+            <DialogDescription>{t('newProblem.subtitle')}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">
-            <Label htmlFor="np-title">Qual é o problema?</Label>
-            <Input id="np-title" autoFocus value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} placeholder="Ex.: Boletos vencem sem nenhum aviso" aria-invalid={!!form.errors.title} />
-            {form.errors.title && <p className="text-xs text-terra-2">{form.errors.title}</p>}
+            <Label htmlFor="np-title">{t('newProblem.what')}</Label>
+            <Input id="np-title" autoFocus value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} placeholder={t('newProblem.whatHint')} aria-invalid={!!form.errors.title} />
+            {form.errors.title && <p className="text-xs text-danger-2">{form.errors.title}</p>}
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="np-impact">Impacto desejado</Label>
-            <Input id="np-impact" value={form.data.impact} onChange={(e) => form.setData('impact', e.target.value)} placeholder="Ex.: Receber mais pagamentos em dia" />
+            <Label htmlFor="np-impact">{t('newProblem.impact')}</Label>
+            <Input id="np-impact" value={form.data.impact} onChange={(e) => form.setData('impact', e.target.value)} placeholder={t('newProblem.impactHint')} />
           </div>
           <div className="grid gap-1.5">
-            <Label>Área</Label>
+            <Label>{t('newProblem.area')}</Label>
             <Select value={form.data.area_id} onValueChange={(v) => form.setData('area_id', v)}>
-              <SelectTrigger className="w-full bg-paper" aria-label="Área">
-                <SelectValue placeholder="Escolher área" />
+              <SelectTrigger className="w-full bg-paper" aria-label={t('newProblem.area')}>
+                <SelectValue placeholder={t('common.chooseArea')} />
               </SelectTrigger>
               <SelectContent>
                 {ctx.project.areas.map((a) => (
@@ -64,20 +65,20 @@ export function NewProblem({ open, initialTitle = '', onClose }: { open: boolean
           </div>
           {withIdea ? (
             <div className="grid gap-1.5">
-              <Label htmlFor="np-idea">Primeira ideia (opcional)</Label>
-              <Input id="np-idea" value={form.data.idea.title} onChange={(e) => form.setData('idea', { title: e.target.value })} placeholder="Comece com um verbo" />
+              <Label htmlFor="np-idea">{t('newProblem.firstIdea')}</Label>
+              <Input id="np-idea" value={form.data.idea.title} onChange={(e) => form.setData('idea', { title: e.target.value })} placeholder={t('sol.titlePlaceholder')} />
             </div>
           ) : (
             <button type="button" className="justify-self-start text-sm text-muted-foreground underline-offset-2 hover:underline" onClick={() => setWithIdea(true)}>
-              Já tenho uma ideia
+              {t('newProblem.haveIdea')}
             </button>
           )}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={form.processing || !form.data.title.trim()}>
-              Criar problema
+              {t('newProblem.create')}
             </Button>
           </DialogFooter>
         </form>

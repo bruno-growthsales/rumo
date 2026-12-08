@@ -1,62 +1,74 @@
 import { useState } from 'react'
 import { Deferred, Form, Head, Link, router, usePage } from '@inertiajs/react'
-import { ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
-import type { Color, IceMode, Member, Permission, Role } from '@/types'
+import { Download, ShieldAlert, ShieldCheck, Trash2, Upload } from 'lucide-react'
+import type { Board, Color, IceMode, LogEntry, Member, Permission, Role } from '@/types'
 import { AppShell, PageHeading } from '@/layouts/app-shell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Faces } from '@/components/rumo/person'
+import { logText, viaText } from '@/components/rumo/log-text'
 import { send } from '@/lib/actions'
-import { COLORS } from '@/lib/rumo'
+import { COLORS, stageName } from '@/lib/rumo'
+import { useI18n, type I18n, type Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
+type Tab = 'perfil' | 'avisos' | 'usuarios' | 'areas' | 'quadro' | 'projeto' | 'historico'
 type Props = {
-  tab: 'perfil' | 'avisos' | 'usuarios' | 'areas' | 'projeto'
+  tab: Tab
   permission: Permission
-  project: { id: number; name: string; iceMode: IceMode; areas: { id: number; name: string; uses: number }[]; members: Member[] }
-  roles: Record<Role, [string, string]>
+  project: { id: number; name: string; iceMode: IceMode; board: Board; areas: { id: number; name: string; uses: number }[]; members: Member[] }
+  roles: Role[]
   colors: Color[]
-  notificationKinds: Record<string, [string, string]>
+  stageColors: Color[]
+  listColumns: string[]
+  notificationKinds: string[]
   preferences: Record<string, { bell: boolean; mail: boolean }>
-  audit?: { intact: boolean; count: number }
+  audit?: { intact: boolean; count: number; head: string | null }
+  log?: { entries: LogEntry[]; page: number; pages: number; total: number } | null
   templates: string[]
 }
 
 export default function Settings(props: Props) {
+  const { t } = useI18n()
   const { tab, permission, project } = props
-  const tabs = [
-    ['perfil', 'Perfil'],
-    ['avisos', 'Notificações'],
-    ...(permission.admin ? [['usuarios', 'Usuários'], ['areas', 'Áreas'], ['projeto', 'Projeto']] : []),
-  ]
+  const tabs: Tab[] = ['perfil', 'avisos', ...(permission.admin ? (['usuarios', 'areas', 'quadro', 'projeto', 'historico'] as Tab[]) : [])]
   return (
     <AppShell projectId={project.id} tab="ajustes">
-      <Head title="Configurações" />
-      <PageHeading question="Configurações" answer={project.name} />
-      <nav aria-label="Seções" className="mb-6 flex flex-wrap gap-1 border-b">
-        {tabs.map(([v, label]) => (
+      <Head title={t('settings.title')} />
+      <PageHeading question={t('settings.title')} answer={project.name} />
+      <nav aria-label={t('settings.sections')} className="mb-6 flex flex-wrap gap-1 border-b">
+        {tabs.map((v) => (
           <Link key={v} href={`/projects/${project.id}/configuracoes/${v}`} preserveScroll aria-current={tab === v ? 'page' : undefined} className={cn('-mb-px border-b-2 px-3 py-2 text-sm', tab === v ? 'border-ink font-medium text-ink' : 'border-transparent text-muted-foreground hover:text-ink')}>
-            {label}
+            {t(`settings.tabs.${v}`)}
           </Link>
         ))}
       </nav>
-      <div className="max-w-[880px]">
+      <div className="max-w-[900px]">
         {tab === 'perfil' && <Profile {...props} />}
         {tab === 'avisos' && <Notices {...props} />}
         {tab === 'usuarios' && <Users {...props} />}
         {tab === 'areas' && <Areas {...props} />}
+        {tab === 'quadro' && <BoardTab {...props} />}
         {tab === 'projeto' && <ProjectTab {...props} />}
+        {tab === 'historico' && <HistoryTab {...props} />}
       </div>
     </AppShell>
   )
 }
 
-function Profile({ roles, colors, project, permission }: Props) {
-  const user = usePage().props.auth!.user
+const roleLabel = (i18n: I18n, r: Role) => i18n.list(`roles.${r}` as Key)
+
+function Profile({ colors, project, permission }: Props) {
+  const i18n = useI18n()
+  const { t } = i18n
+  const { auth, locales } = usePage().props
+  const user = auth!.user
   const [color, setColor] = useState<Color>(user.color)
+  const [locale, setLocale] = useState(user.locale ?? '')
   return (
     <Form action="/profile" method="patch" options={{ preserveScroll: true }} className="grid gap-5 rounded-xl border bg-paper-3 p-5">
       {({ processing, errors }) => (
@@ -67,44 +79,59 @@ function Profile({ roles, colors, project, permission }: Props) {
             </span>
             <div>
               <h2 className="font-semibold">{user.name}</h2>
-              <p className="text-sm text-muted-foreground">
-                {permission.role ? roles[permission.role][0] : ''} em {project.name}
-              </p>
+              <p className="text-sm text-muted-foreground">{permission.role ? t('settings.profile.roleIn', { role: roleLabel(i18n, permission.role)[0], project: project.name }) : ''}</p>
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
-              <Label htmlFor="p-name">Nome</Label>
+              <Label htmlFor="p-name">{t('auth.name')}</Label>
               <Input id="p-name" name="name" defaultValue={user.name} required />
-              {errors.name && <p className="text-xs text-terra-2">{errors.name}</p>}
+              {errors.name && <p className="text-xs text-danger-2">{errors.name}</p>}
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="p-job">Cargo</Label>
+              <Label htmlFor="p-job">{t('settings.profile.job')}</Label>
               <Input id="p-job" name="job" defaultValue={user.job ?? ''} />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="p-email">E-mail</Label>
+              <Label htmlFor="p-email">{t('auth.email')}</Label>
               <Input id="p-email" name="email_address" type="email" defaultValue={user.email} required />
-              {errors.email_address && <p className="text-xs text-terra-2">{errors.email_address}</p>}
+              {errors.email_address && <p className="text-xs text-danger-2">{errors.email_address}</p>}
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="p-pass">Nova senha</Label>
-              <Input id="p-pass" name="password" type="password" autoComplete="new-password" placeholder="Deixe em branco para manter" />
-              {errors.password && <p className="text-xs text-terra-2">{errors.password}</p>}
+              <Label htmlFor="p-pass">{t('settings.profile.newPassword')}</Label>
+              <Input id="p-pass" name="password" type="password" autoComplete="new-password" placeholder={t('settings.profile.keepPassword')} />
+              {errors.password && <p className="text-xs text-danger-2">{errors.password}</p>}
+            </div>
+            <div className="grid gap-1.5">
+              <Label>{t('settings.profile.language')}</Label>
+              <input type="hidden" name="locale" value={locale} />
+              <Select value={locale || 'auto'} onValueChange={(v) => setLocale(v === 'auto' ? '' : v)}>
+                <SelectTrigger className="w-full bg-paper" aria-label={t('settings.profile.language')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">{t('nav.auto')}</SelectItem>
+                  {locales.map((l) => (
+                    <SelectItem key={l} value={l}>
+                      {t(`locales.${l}` as Key)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <fieldset>
-            <legend className="mb-2 text-sm font-medium">Cor das iniciais</legend>
+            <legend className="mb-2 text-sm font-medium">{t('settings.profile.color')}</legend>
             <input type="hidden" name="color" value={color} />
             <div className="flex flex-wrap gap-2">
               {colors.map((c) => (
-                <button key={c} type="button" aria-pressed={color === c} aria-label={COLORS[c].label} onClick={() => setColor(c)} className={cn('size-9 rounded-full ring-offset-2', color === c && 'ring-2 ring-ink')} style={{ background: COLORS[c].bg, border: `2px solid ${COLORS[c].dot}` }} />
+                <button key={c} type="button" aria-pressed={color === c} aria-label={t(`colors.${c}`)} onClick={() => setColor(c)} className={cn('size-10 rounded-full ring-offset-2 ring-offset-paper-3', color === c && 'ring-2 ring-ink')} style={{ background: COLORS[c].bg, border: `2px solid ${COLORS[c].dot}` }} />
               ))}
             </div>
           </fieldset>
           <div>
             <Button type="submit" disabled={processing}>
-              Salvar perfil
+              {t('settings.profile.save')}
             </Button>
           </div>
         </>
@@ -114,58 +141,65 @@ function Profile({ roles, colors, project, permission }: Props) {
 }
 
 function Notices({ notificationKinds, preferences }: Props) {
+  const i18n = useI18n()
+  const { t } = i18n
   const user = usePage().props.auth!.user
   return (
     <section className="rounded-xl border bg-paper-3">
       <div className="grid grid-cols-[1fr_80px_80px] gap-3 border-b px-5 py-3 text-xs text-muted-foreground">
-        <span>O que chega pra {user.name}</span>
-        <span className="text-center">No sino</span>
-        <span className="text-center">Por e-mail</span>
+        <span>{t('settings.notices.forUser', { name: user.name })}</span>
+        <span className="text-center">{t('settings.notices.bell')}</span>
+        <span className="text-center">{t('settings.notices.mail')}</span>
       </div>
-      {Object.entries(notificationKinds).map(([kind, [name, text]]) => (
-        <div key={kind} className="grid grid-cols-[1fr_80px_80px] items-center gap-3 border-b px-5 py-3 last:border-0">
-          <span>
-            <span className="block text-sm font-medium">{name}</span>
-            <span className="block text-xs text-muted-foreground">{text}</span>
-          </span>
-          {(['bell', 'mail'] as const).map((ch) => (
-            <span key={ch} className="flex justify-center">
-              <Switch checked={preferences[kind][ch]} aria-label={`${name}: ${ch === 'bell' ? 'no sino' : 'por e-mail'}`} onCheckedChange={(v) => send('patch', '/notification_preferences', { kind, [ch]: v })} />
+      {notificationKinds.map((kind) => {
+        const [name, text] = i18n.list(`notices.prefs.${kind}` as Key)
+        return (
+          <div key={kind} className="grid grid-cols-[1fr_80px_80px] items-center gap-3 border-b px-5 py-3 last:border-0">
+            <span>
+              <span className="block text-sm font-medium">{name}</span>
+              <span className="block text-xs text-muted-foreground">{text}</span>
             </span>
-          ))}
-        </div>
-      ))}
+            {(['bell', 'mail'] as const).map((ch) => (
+              <span key={ch} className="flex justify-center">
+                <Switch checked={preferences[kind][ch]} aria-label={t(ch === 'bell' ? 'settings.notices.bellOf' : 'settings.notices.mailOf', { name })} onCheckedChange={(v) => send('patch', '/notification_preferences', { kind, [ch]: v })} />
+              </span>
+            ))}
+          </div>
+        )
+      })}
     </section>
   )
 }
 
 function Users({ project, roles }: Props) {
+  const i18n = useI18n()
+  const { t } = i18n
   const me = usePage().props.auth!.user.id
+  const [role, setRole] = useState<Role>('colaborador')
   const roleSelect = (value: Role, onChange: (v: string) => void, label: string) => (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger className="w-full bg-paper" aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {Object.entries(roles).map(([k, [name]]) => (
+        {roles.map((k) => (
           <SelectItem key={k} value={k}>
-            {name}
+            {roleLabel(i18n, k)[0]}
           </SelectItem>
         ))}
       </SelectContent>
     </Select>
   )
-  const [role, setRole] = useState<Role>('colaborador')
   return (
     <div className="grid gap-6">
       <section className="overflow-x-auto rounded-xl border bg-paper-3">
         <div className="min-w-[680px]">
           <div className="grid grid-cols-[36px_1fr_1fr_150px_150px_40px] gap-3 border-b px-4 py-2 text-xs text-muted-foreground">
             <span />
-            <span>Nome</span>
-            <span>E-mail</span>
-            <span>Área</span>
-            <span>Tipo de cadastro</span>
+            <span>{t('settings.users.name')}</span>
+            <span>{t('settings.users.email')}</span>
+            <span>{t('settings.users.area')}</span>
+            <span>{t('settings.users.role')}</span>
             <span />
           </div>
           {project.members.map((m) => (
@@ -174,11 +208,11 @@ function Users({ project, roles }: Props) {
               <span className="truncate text-sm">{m.name}</span>
               <span className="truncate text-xs text-muted-foreground">{m.email}</span>
               <Select value={m.areaId ? String(m.areaId) : 'none'} onValueChange={(v) => send('patch', `/projects/${project.id}/memberships/${m.membershipId}`, { area_id: v === 'none' ? null : v })}>
-                <SelectTrigger className="w-full bg-paper" aria-label={`Área de ${m.name}`}>
+                <SelectTrigger className="w-full bg-paper" aria-label={t('settings.users.areaOf', { name: m.name })}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Sem área</SelectItem>
+                  <SelectItem value="none">{t('common.noArea')}</SelectItem>
                   {project.areas.map((a) => (
                     <SelectItem key={a.id} value={String(a.id)}>
                       {a.name}
@@ -186,9 +220,9 @@ function Users({ project, roles }: Props) {
                   ))}
                 </SelectContent>
               </Select>
-              {roleSelect(m.role, (v) => send('patch', `/projects/${project.id}/memberships/${m.membershipId}`, { role: v }), `Tipo de cadastro de ${m.name}`)}
+              {roleSelect(m.role, (v) => send('patch', `/projects/${project.id}/memberships/${m.membershipId}`, { role: v }), t('settings.users.roleOf', { name: m.name }))}
               {m.id !== me ? (
-                <Button variant="ghost" size="icon-sm" aria-label={`Remover ${m.name} do projeto`} onClick={() => send('delete', `/projects/${project.id}/memberships/${m.membershipId}`)}>
+                <Button variant="ghost" size="icon-sm" aria-label={t('settings.users.removeFrom', { name: m.name })} onClick={() => send('delete', `/projects/${project.id}/memberships/${m.membershipId}`)}>
                   <Trash2 />
                 </Button>
               ) : (
@@ -200,27 +234,27 @@ function Users({ project, roles }: Props) {
       </section>
 
       <section className="rounded-xl border bg-paper-3 p-5">
-        <h2 className="mb-1 font-semibold">Cadastrar pessoa</h2>
-        <p className="mb-4 text-sm text-muted-foreground">Quem ainda não tem conta recebe um e-mail para criar a senha.</p>
+        <h2 className="mb-1 font-semibold">{t('settings.users.add')}</h2>
+        <p className="mb-4 text-sm text-muted-foreground">{t('settings.users.addHint')}</p>
         <Form action={`/projects/${project.id}/memberships`} method="post" options={{ preserveScroll: true }} resetOnSuccess className="grid gap-3 sm:grid-cols-[1fr_1fr_170px_auto] sm:items-end">
           {({ processing, errors }) => (
             <>
               <div className="grid gap-1.5">
-                <Label htmlFor="m-name">Nome</Label>
+                <Label htmlFor="m-name">{t('settings.users.name')}</Label>
                 <Input id="m-name" name="name" />
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="m-email">E-mail</Label>
+                <Label htmlFor="m-email">{t('settings.users.email')}</Label>
                 <Input id="m-email" name="email" type="email" required />
-                {(errors.email_address || errors.user_id) && <p className="text-xs text-terra-2">{errors.email_address || 'Já está no projeto'}</p>}
+                {(errors.email_address || errors.user_id) && <p className="text-xs text-danger-2">{errors.email_address || t('settings.users.alreadyIn')}</p>}
               </div>
               <div className="grid gap-1.5">
-                <Label>Tipo de cadastro</Label>
+                <Label>{t('settings.users.role')}</Label>
                 <input type="hidden" name="role" value={role} />
-                {roleSelect(role, (v) => setRole(v as Role), 'Tipo de cadastro da nova pessoa')}
+                {roleSelect(role, (v) => setRole(v as Role), t('settings.users.newRole'))}
               </div>
               <Button type="submit" disabled={processing}>
-                Cadastrar
+                {t('settings.users.addBtn')}
               </Button>
             </>
           )}
@@ -228,14 +262,17 @@ function Users({ project, roles }: Props) {
       </section>
 
       <section>
-        <h2 className="mb-2 font-semibold">Tipos de cadastro</h2>
+        <h2 className="mb-2 font-semibold">{t('settings.users.roles')}</h2>
         <dl className="grid gap-2 sm:grid-cols-2">
-          {Object.entries(roles).map(([k, [name, text]]) => (
-            <div key={k} className="rounded-lg border bg-paper-3 p-3">
-              <dt className="text-sm font-medium">{name}</dt>
-              <dd className="text-xs text-ink-3">{text}</dd>
-            </div>
-          ))}
+          {roles.map((k) => {
+            const [name, text] = roleLabel(i18n, k)
+            return (
+              <div key={k} className="rounded-lg border bg-paper-3 p-3">
+                <dt className="text-sm font-medium">{name}</dt>
+                <dd className="text-xs text-ink-3">{text}</dd>
+              </div>
+            )
+          })}
         </dl>
       </section>
     </div>
@@ -243,6 +280,7 @@ function Users({ project, roles }: Props) {
 }
 
 function Areas({ project }: Props) {
+  const { t } = useI18n()
   const [name, setName] = useState('')
   return (
     <section className="rounded-xl border bg-paper-3 p-5">
@@ -258,28 +296,77 @@ function Areas({ project }: Props) {
           if (name.trim()) send('post', `/projects/${project.id}/areas`, { name }, { onSuccess: () => setName('') })
         }}
       >
-        <Input placeholder="Nova área" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nova área" />
-        <Button type="submit">Adicionar</Button>
+        <Input placeholder={t('settings.areas.new')} value={name} onChange={(e) => setName(e.target.value)} aria-label={t('settings.areas.new')} />
+        <Button type="submit">{t('common.add')}</Button>
       </form>
-      <p className="mt-3 text-xs text-muted-foreground">Área em uso pode ser renomeada, mas não removida.</p>
+      <p className="mt-3 text-xs text-muted-foreground">{t('settings.areas.hint')}</p>
     </section>
   )
 }
 
 function AreaRow({ projectId, area }: { projectId: number; area: { id: number; name: string; uses: number } }) {
+  const { t } = useI18n()
   const [v, setV] = useState(area.name)
   return (
     <li className="flex items-center gap-3 py-2">
-      <Input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && v !== area.name && send('patch', `/projects/${projectId}/areas/${area.id}`, { name: v })} aria-label={`Nome da área ${area.name}`} className="max-w-[320px]" />
-      <span className="flex-1 text-xs text-muted-foreground">{area.uses ? `${area.uses} ${area.uses === 1 ? 'uso' : 'usos'}` : 'sem uso'}</span>
-      <Button variant="ghost" size="icon-sm" disabled={area.uses > 0} aria-label={`Remover ${area.name}`} onClick={() => send('delete', `/projects/${projectId}/areas/${area.id}`)}>
+      <Input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && v !== area.name && send('patch', `/projects/${projectId}/areas/${area.id}`, { name: v })} aria-label={t('settings.areas.nameOf', { name: area.name })} className="max-w-[320px]" />
+      <span className="flex-1 text-xs text-muted-foreground">{area.uses ? t('n.uses', { count: area.uses }) : t('settings.areas.noUse')}</span>
+      <Button variant="ghost" size="icon-sm" disabled={area.uses > 0} aria-label={t('settings.areas.removeName', { name: area.name })} onClick={() => send('delete', `/projects/${projectId}/areas/${area.id}`)}>
         <Trash2 />
       </Button>
     </li>
   )
 }
 
+// Nomes e cores das etapas e colunas da lista, por projeto.
+function BoardTab({ project, stageColors, listColumns }: Props) {
+  const i18n = useI18n()
+  const { t } = i18n
+  const [stages, setStages] = useState(project.board.stages.map((s) => ({ name: s.name ?? '', color: s.color })))
+  const [cols, setCols] = useState<string[]>(project.board.listColumns)
+  const save = () => send('patch', `/projects/${project.id}`, { board: { stages, list_columns: cols } })
+  return (
+    <div className="grid gap-6">
+      <section className="rounded-xl border bg-paper-3 p-5">
+        <h2 className="font-semibold">{t('settings.board.stages')}</h2>
+        <p className="mb-4 text-sm text-muted-foreground">{t('settings.board.stagesHint')}</p>
+        <div className="grid gap-3">
+          {stages.map((s, i) => (
+            <div key={i} className="flex flex-wrap items-center gap-3">
+              <span className="size-3 rounded-full" style={{ background: COLORS[s.color].dot }} aria-hidden="true" />
+              <Input className="max-w-[260px]" value={s.name} placeholder={stageName(i18n, null, i)} aria-label={t('settings.board.stageName', { n: i + 1 })} onChange={(e) => setStages(stages.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+              <div role="radiogroup" aria-label={t('settings.board.stageColor', { n: i + 1 })} className="flex gap-1.5">
+                {stageColors.map((c) => (
+                  <button key={c} type="button" role="radio" aria-checked={s.color === c} aria-label={t(`colors.${c}`)} onClick={() => setStages(stages.map((x, j) => (j === i ? { ...x, color: c } : x)))} className={cn('size-8 rounded-full ring-offset-2 ring-offset-paper-3', s.color === c && 'ring-2 ring-ink')} style={{ background: COLORS[c].bg, border: `2px solid ${COLORS[c].dot}` }} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="rounded-xl border bg-paper-3 p-5">
+        <h2 className="mb-3 font-semibold">{t('settings.board.columns')}</h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {listColumns.map((c) => (
+            <label key={c} className="flex min-h-11 items-center gap-2 text-sm">
+              <Checkbox checked={cols.includes(c)} onCheckedChange={(v) => setCols(v ? listColumns.filter((x) => x === c || cols.includes(x)) : cols.filter((x) => x !== c))} />
+              {t(`list.columns.${c}` as Key)}
+            </label>
+          ))}
+        </div>
+      </section>
+      <div className="flex gap-2">
+        <Button onClick={save}>{t('settings.board.save')}</Button>
+        <Button variant="ghost" onClick={() => send('patch', `/projects/${project.id}`, { board: { stages: [0, 1, 2, 3, 4].map(() => ({ name: '', color: '' })), list_columns: [] } })}>
+          {t('settings.board.reset')}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 function ProjectTab({ project }: Props) {
+  const { t } = useI18n()
   const [confirm, setConfirm] = useState('')
   return (
     <div className="grid gap-6">
@@ -287,19 +374,19 @@ function ProjectTab({ project }: Props) {
         {({ processing }) => (
           <>
             <div className="grid gap-1.5">
-              <Label htmlFor="pr-name">Nome do projeto</Label>
+              <Label htmlFor="pr-name">{t('settings.project.name')}</Label>
               <Input id="pr-name" name="name" defaultValue={project.name} required />
             </div>
             <div className="grid gap-1.5">
-              <Label>Cálculo da nota ICE</Label>
-              <select name="ice_mode" defaultValue={project.iceMode} className="h-9 max-w-[360px] rounded-md border border-input bg-paper px-2 text-sm" aria-label="Cálculo da nota ICE">
-                <option value="media">Média dos três critérios (0 a 10)</option>
-                <option value="produto">Produto I × C × F (0 a 1000)</option>
+              <Label htmlFor="pr-ice">{t('settings.project.ice')}</Label>
+              <select id="pr-ice" name="ice_mode" defaultValue={project.iceMode} className="h-9 max-w-[360px] rounded-md border border-input bg-paper px-2 text-sm text-ink">
+                <option value="media">{t('settings.project.media')}</option>
+                <option value="produto">{t('settings.project.produto')}</option>
               </select>
             </div>
             <div>
               <Button type="submit" disabled={processing}>
-                Salvar
+                {t('common.save')}
               </Button>
             </div>
           </>
@@ -307,19 +394,30 @@ function ProjectTab({ project }: Props) {
       </Form>
 
       <section className="rounded-xl border bg-paper-3 p-5">
-        <h2 className="mb-2 font-semibold">Histórico</h2>
-        <Deferred data="audit" fallback={<p className="text-sm text-muted-foreground">Conferindo a sequência…</p>}>
-          <Audit />
-        </Deferred>
+        <h2 className="font-semibold">{t('settings.project.import')}</h2>
+        <p className="mt-1 mb-3 text-sm text-muted-foreground">{t('settings.project.importHint')}</p>
+        <Form action={`/projects/${project.id}/import`} method="post" className="flex flex-wrap items-center gap-2">
+          {({ processing }) => (
+            <>
+              <Input type="file" name="file" accept=".csv,text/csv" required className="max-w-[320px] bg-paper" aria-label={t('settings.project.import')} />
+              <Button type="submit" disabled={processing}>
+                <Upload /> {t('settings.project.importBtn')}
+              </Button>
+              <a href={`/projects/${project.id}/import/template`} className="text-sm text-brand underline-offset-2 hover:underline">
+                {t('settings.project.template')}
+              </a>
+            </>
+          )}
+        </Form>
       </section>
 
-      <section className="rounded-xl border border-terra-100 bg-terra-50 p-5">
-        <h2 className="font-semibold text-terra-2">Remover projeto</h2>
-        <p className="mt-1 mb-3 text-sm text-ink-3">Apaga cards, soluções e histórico. Não tem volta. Digite o nome do projeto para confirmar.</p>
+      <section className="rounded-xl border border-danger-100 bg-danger-50 p-5">
+        <h2 className="font-semibold text-danger-2">{t('settings.project.remove')}</h2>
+        <p className="mt-1 mb-3 text-sm text-ink-3">{t('settings.project.removeHint')}</p>
         <div className="flex flex-wrap gap-2">
-          <Input value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-label="Nome do projeto para confirmar" className="max-w-[320px] bg-paper" />
+          <Input value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-label={t('settings.project.confirmName')} className="max-w-[320px] bg-paper" />
           <Button variant="destructive" disabled={confirm !== project.name} onClick={() => router.delete(`/projects/${project.id}`)}>
-            Remover projeto
+            {t('settings.project.remove')}
           </Button>
         </div>
       </section>
@@ -327,15 +425,96 @@ function ProjectTab({ project }: Props) {
   )
 }
 
+function HistoryTab({ project, log }: Props) {
+  const i18n = useI18n()
+  const { t, fmt } = i18n
+  const stage = (n: number) => stageName(i18n, project, n)
+  const page = log?.page ?? 1
+  const go = (p: number) => router.visit(`/projects/${project.id}/configuracoes/historico?page=${p}`, { preserveScroll: false, only: ['log'] })
+  return (
+    <div className="grid gap-6">
+      <section className="rounded-xl border bg-paper-3 p-5">
+        <h2 className="mb-2 font-semibold">{t('settings.history.title')}</h2>
+        <Deferred data="audit" fallback={<p className="text-sm text-muted-foreground">{t('settings.history.checking')}</p>}>
+          <Audit />
+        </Deferred>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button variant="outline" asChild>
+            <a href={`/projects/${project.id}/historico.json`}>
+              <Download /> {t('settings.history.export')}
+            </a>
+          </Button>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">{t('settings.history.exportHint')}</p>
+      </section>
+
+      <section className="overflow-x-auto rounded-xl border bg-paper-3">
+        {!log?.entries.length ? (
+          <p className="p-5 text-sm text-muted-foreground">{t('settings.history.empty')}</p>
+        ) : (
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="border-b text-xs text-muted-foreground">
+              <tr>
+                <th className="px-4 py-2 font-normal">#</th>
+                <th className="px-4 py-2 font-normal">{t('common.dates')}</th>
+                <th className="px-4 py-2 font-normal">{t('settings.history.card')}</th>
+                <th className="px-4 py-2 font-normal">{t('card.history')}</th>
+                <th className="px-4 py-2 font-normal">{t('settings.users.name')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {log.entries.map((e) => {
+                const x = logText(i18n, e, stage)
+                return (
+                  <tr key={e.seq} className="border-b last:border-0 align-top">
+                    <td className="px-4 py-2 text-xs text-muted-foreground tabular-nums" title={e.digest}>{e.seq}</td>
+                    <td className="px-4 py-2 text-xs whitespace-nowrap">{fmt(e.at)}, {e.at.slice(11, 16)}</td>
+                    <td className="max-w-[240px] truncate px-4 py-2 text-xs">
+                      {e.cardId ? <Link href={`/projects/${project.id}?card=${e.cardId}`} className="hover:underline">{e.cardTitle}</Link> : '–'}
+                    </td>
+                    <td className="px-4 py-2 text-xs">
+                      <span className="font-medium">{x.label}</span>
+                      {x.from ? <span className="text-ink-3"> · {x.from} → </span> : x.to ? <span className="text-ink-3"> · </span> : null}
+                      {x.to && <span className="text-ink-3">{x.to}</span>}
+                    </td>
+                    <td className="px-4 py-2 text-xs whitespace-nowrap text-muted-foreground">{e.by} · {viaText(i18n, e.via)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+      </section>
+      {log && log.pages > 1 && (
+        <nav className="flex items-center gap-3" aria-label={t('common.page', { page, pages: log.pages })}>
+          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => go(page - 1)}>
+            {t('common.previous')}
+          </Button>
+          <span className="text-sm text-muted-foreground">{t('common.page', { page, pages: log.pages })}</span>
+          <Button variant="outline" size="sm" disabled={page >= log.pages} onClick={() => go(page + 1)}>
+            {t('common.next')}
+          </Button>
+        </nav>
+      )}
+    </div>
+  )
+}
+
 function Audit() {
-  const { audit } = usePage<{ audit: { intact: boolean; count: number } }>().props
-  return audit.intact ? (
-    <p className="flex items-center gap-2 text-sm text-ok-fg">
-      <ShieldCheck className="size-4" aria-hidden="true" /> Sequência íntegra. {audit.count} registros, nenhum alterado.
-    </p>
-  ) : (
-    <p className="flex items-center gap-2 text-sm text-terra-2">
-      <ShieldAlert className="size-4" aria-hidden="true" /> Atenção: há registro fora da sequência.
-    </p>
+  const { t } = useI18n()
+  const { audit } = usePage<{ audit: { intact: boolean; count: number; head: string | null } }>().props
+  return (
+    <div className="grid gap-1">
+      {audit.intact ? (
+        <p className="flex items-center gap-2 text-sm text-ok-fg">
+          <ShieldCheck className="size-4" aria-hidden="true" /> {t('settings.history.intact', { count: audit.count })}
+        </p>
+      ) : (
+        <p className="flex items-center gap-2 text-sm text-danger-2">
+          <ShieldAlert className="size-4" aria-hidden="true" /> {t('settings.history.broken')}
+        </p>
+      )}
+      {audit.head && <p className="font-mono text-xs break-all text-muted-foreground">{t('settings.history.head', { hash: audit.head })}</p>}
+    </div>
   )
 }

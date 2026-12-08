@@ -1,6 +1,6 @@
 import type { Card, IceMode, Solution } from '@/types'
 import type { Filter } from '@/components/rumo/filter-bar'
-import { SITUATIONS, involves, plain, priority, solScore } from './rumo'
+import { SITUATIONS, decision, involves, plain, solScore } from './rumo'
 
 type Lookup = { areaName: (id: number | null) => string; memberName: (id: number) => string; mode: IceMode; today: string }
 
@@ -8,12 +8,12 @@ const vals = (filters: Filter[], t: Filter['t']) => filters.filter((f) => f.t ==
 
 export function passSol(c: Card, s: Solution, filters: Filter[], text: string, l: Lookup) {
   const w = plain(text).trim()
-  const sit = vals(filters, 'sit')
+  const sit = vals(filters, 'sit') as (keyof typeof SITUATIONS)[]
   const dec = vals(filters, 'nota')
   const words = [c.title, l.areaName(c.areaId), l.areaName(c.execAreaId), s.title, ...s.assigneeIds.map(l.memberName), ...s.steps.map((st) => st.title)].join(' ')
   return (
-    (!sit.length || sit.some((k) => SITUATIONS[k][1](c, s, l.today))) &&
-    (!dec.length || dec.includes(priority(solScore(s, l.mode), l.mode))) &&
+    (!sit.length || sit.some((k) => SITUATIONS[k](c, s, l.today))) &&
+    (!dec.length || dec.includes(decision(solScore(s, l.mode), l.mode))) &&
     (!w || plain(words).includes(w))
   )
 }

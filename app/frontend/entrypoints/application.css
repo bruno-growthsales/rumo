@@ -18,10 +18,15 @@
     --color-paper-4: var(--paper-4);
     --color-line: var(--line);
     --color-line-3: var(--line-3);
-    --color-terra: var(--terra);
-    --color-terra-2: var(--terra-2);
-    --color-terra-50: var(--terra-50);
-    --color-terra-100: var(--terra-100);
+    --color-brand: var(--brand);
+    --color-brand-2: var(--brand-2);
+    --color-brand-50: var(--brand-50);
+    --color-brand-100: var(--brand-100);
+    --color-danger: var(--danger);
+    --color-danger-2: var(--danger-2);
+    --color-danger-50: var(--danger-50);
+    --color-danger-100: var(--danger-100);
+    --color-chrome: var(--chrome);
     --color-ok: var(--ok);
     --color-ok-50: var(--ok-50);
     --color-ok-fg: var(--ok-fg);
@@ -75,32 +80,38 @@
 }
 
 /*
- * Tokens do Rumo. Paleta "papel e tinta" com um único acento (terracota),
- * herdada do layout de referência. Os nomes à direita seguem o contrato
- * do shadcn/ui, então todo componente em components/ui já sai na marca.
+ * Tokens do Rumo. Papel e tinta neutros, um acento de marca (anil) e um
+ * vermelho só para atraso e erro. Os nomes à direita seguem o contrato do
+ * shadcn/ui, então todo componente em components/ui já sai na marca.
+ * Tema escuro: classe .dark no <html> (ver layouts/theme.ts).
  */
 :root {
-    /* Tinta: texto e superfícies escuras (nunca #000 puro) */
-    --ink: #0A0A0A;
-    --ink-2: #1A1A1A;
-    --ink-3: #2D2D2D;
-    --ink-4: #5A544A;
-    /* Papel: fundos (nunca #FFF puro) */
-    --paper: #F5F3EF;
-    --paper-2: #EFECE5;
-    --paper-3: #FAF8F4;
-    --paper-4: #E8E4DA;
-    /* Linhas e texto de apoio */
-    --line: #E6E2DA;
-    --line-3: #DCD7CC;
-    --muted-fg: #5E5A54;
-    --muted-2: #A8A49C;
-    /* Acento único */
+    --ink: #121417;
+    --ink-2: #1D2024;
+    --ink-3: #2E3238;
+    --ink-4: #555B63;
+    --paper: #F4F4F1;
+    --paper-2: #ECECE7;
+    --paper-3: #FBFBF9;
+    --paper-4: #E2E2DB;
+    --line: #E1E1DA;
+    --line-3: #D3D3CA;
+    --muted-fg: #5C6168;
+    --muted-2: #9DA1A6;
+    /* Marca */
+    --brand: #3346C8;
+    --brand-2: #2736A3;
+    --brand-50: #EEF0FC;
+    --brand-100: #DCE1FA;
+    /* Atraso, falta, erro */
+    --danger: #C4321F;
+    --danger-2: #A1271A;
+    --danger-50: #FDF1EF;
+    --danger-100: #F8DCD7;
+    /* Paleta das cores de pessoas e etapas */
     --terra: #C8472F;
     --terra-2: #A8371F;
-    --terra-50: #FBF0ED;
     --terra-100: #F5DDD4;
-    /* Semânticas */
     --ok: #2E7D5B;
     --ok-50: #E0EFE6;
     --ok-fg: #1F6346;
@@ -109,7 +120,7 @@
     --folder: #E2A63E;
     --info: #1E3A8A;
     --blue-bg: #E9F0FB;
-    --err: #C0392B;
+    --chrome: rgba(244,244,241,.86);
 
     --background: var(--paper);
     --foreground: var(--ink);
@@ -125,11 +136,11 @@
     --muted-foreground: var(--muted-fg);
     --accent: var(--paper-2);
     --accent-foreground: var(--ink);
-    --destructive: var(--err);
+    --destructive: var(--danger);
     --border: var(--line);
     --input: var(--line-3);
-    --ring: var(--ink-3);
-    --chart-1: var(--terra);
+    --ring: var(--brand);
+    --chart-1: var(--brand);
     --chart-2: var(--ink);
     --chart-3: var(--muted-fg);
     --chart-4: var(--folder);
@@ -142,10 +153,49 @@
     --sidebar-accent: var(--paper-2);
     --sidebar-accent-foreground: var(--ink);
     --sidebar-border: var(--line);
-    --sidebar-ring: var(--ink-3);
+    --sidebar-ring: var(--brand);
 
-    --shadow-card: 0 1px 2px rgba(10,10,10,.04), 0 1px 3px rgba(10,10,10,.06);
-    --shadow-pop: 0 24px 60px -20px rgba(10,10,10,.18), 0 8px 20px -10px rgba(10,10,10,.08);
+    --shadow-card: 0 1px 2px rgba(18,20,23,.04), 0 1px 3px rgba(18,20,23,.06);
+    --shadow-pop: 0 24px 60px -20px rgba(18,20,23,.2), 0 8px 20px -10px rgba(18,20,23,.08);
+    color-scheme: light;
+}
+
+.dark {
+    --ink: #ECEDEF;
+    --ink-2: #D9DBDE;
+    --ink-3: #C2C5CA;
+    --ink-4: #9CA1A8;
+    --paper: #111316;
+    --paper-2: #1F2227;
+    --paper-3: #181B1F;
+    --paper-4: #2B2F35;
+    --line: #2A2E34;
+    --line-3: #3A3F46;
+    --muted-fg: #A3A8AF;
+    --muted-2: #6C7179;
+    --brand: #8C9BFF;
+    --brand-2: #B3BDFF;
+    --brand-50: #1C2140;
+    --brand-100: #283063;
+    --danger: #FF7B6B;
+    --danger-2: #FFA396;
+    --danger-50: #2E1714;
+    --danger-100: #4A221D;
+    --terra: #F08A6F;
+    --terra-2: #F5A88F;
+    --terra-100: #43241B;
+    --ok: #4CB98B;
+    --ok-50: #15302A;
+    --ok-fg: #8FDBB9;
+    --warn-50: #33290F;
+    --warn-fg: #EBC873;
+    --folder: #E2A63E;
+    --info: #A9BDFF;
+    --blue-bg: #1B2340;
+    --chrome: rgba(17,19,22,.86);
+    --shadow-card: 0 1px 2px rgba(0,0,0,.3);
+    --shadow-pop: 0 24px 60px -20px rgba(0,0,0,.6);
+    color-scheme: dark;
 }
 
 @layer base {
@@ -164,5 +214,5 @@
 }
 @layer base {
   h1, h2, h3 { letter-spacing: -0.02em; }
-  ::selection { background: var(--terra-100); }
+  ::selection { background: var(--brand-100); }
 }
