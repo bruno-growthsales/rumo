@@ -1,0 +1,20 @@
+require "test_helper"
+require "capybara/cuprite"
+
+# Testes de navegador com Chrome headless (Cuprite). Usam o mesmo Postgres de
+# desenvolvimento (container rumo-db-1), banco rumo_test.
+Capybara.enable_aria_label = true
+Capybara.enable_aria_role = true
+
+class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
+  driven_by :cuprite, screen_size: [ 1400, 900 ], options: { headless: %w[0 false].exclude?(ENV["HEADLESS"]), process_timeout: 20, timeout: 10, browser_options: { "no-sandbox" => nil } }
+
+  def sign_in(user, password: "password")
+    visit new_session_path
+    fill_in "email_address", with: user.email_address
+    fill_in "password", with: password
+    click_on I18n.t("auth.login", default: "Entrar")
+    assert_no_current_path new_session_path
+    assert_selector "header nav a[aria-current=page]"
+  end
+end

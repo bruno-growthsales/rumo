@@ -1,77 +1,107 @@
-# Rumo
+<p align="center"><img src="public/icon.svg" width="64" height="64" alt=""></p>
 
-Gestão de problemas, ideias e soluções em etapas, com o time inteiro olhando para o mesmo quadro.
+<h1 align="center">Rumo</h1>
 
-**Ideia → Planejamento → Executando → Em medição → Finalizado**
+<p align="center">Problems, ideas and solutions, in stages — with the whole team looking at the same board.</p>
 
-- **Quadro** em Kanban ou lista, com filtro por situação, decisão, etapa, área e pessoa.
-- **Decidir**: ideias ranqueadas pela nota ICE (Impacto, Confiança, Facilidade).
-- **Fazer**: quem faz o quê e até quando, com passos, responsáveis e travas.
-- **Medir**: meta contra resultado, com período de medição.
-- **BI**: visão por área, etapa, pessoa e atrasos.
-- **Travas por etapa**: um card só avança quando tem o que a etapa pede (ex.: KPI, meta e período antes de executar).
-- **Histórico encadeado**: cada mudança vira um registro com o hash do anterior. Se alguém alterar o banco na mão, a sequência quebra e o Rumo avisa.
-- **Tempo real**: quem está com o quadro aberto vê as mudanças dos outros na hora.
-- **Notificações** no sino e por e-mail (prazos, responsáveis, mudança de etapa, travas, fim da medição).
-- **Tipos de cadastro**: administrador, gestor, colaborador e leitor.
+<p align="center"><b>English</b> · <a href="README.pt-BR.md">Português</a> · <a href="README.es.md">Español</a></p>
+
+---
+
+**Idea → Planning → In progress → Measuring → Done**
+
+Rumo helps teams pick the right problems, prioritize ideas with ICE scoring, run the chosen solutions with owners and due dates, and check whether the goal was actually hit.
+
+## Features
+
+- **Board** in Kanban or list view, with filters by status, decision, stage, area and person. Manual ordering by drag and drop.
+- **Decide**: ideas ranked by ICE score (Impact, Confidence, Ease), as an average (0–10) or a product (0–1000).
+- **Do**: who does what and by when, with steps, owners and "blocked" flags.
+- **Measure**: goal versus actual result, over a measurement period.
+- **BI**: overview by area, stage, person, decision and delays.
+- **Stage gates**: a card only moves forward when it has what the stage needs (e.g. KPI, goal and measurement period before execution).
+- **Chained history**: every change becomes a record holding the SHA-256 of the previous one. Tampering with the database breaks the chain and Rumo shows it. Export the chain as signed JSON and verify it anywhere.
+- **Comments and @mentions**, with notifications.
+- **Real time**: whoever has the board open sees other people's changes instantly.
+- **Notifications** in the app and by email (due dates, new owner, stage change, blocked, measurement end, mentions).
+- **Roles**: admin, manager, contributor and viewer.
+- **ICE spreadsheet import** (CSV, headers in English, Portuguese or Spanish).
+- **Configurable board**: custom stage names and colors, list columns per project.
+- **Three languages** (English, Portuguese, Spanish), **dark theme**, installable on phones (PWA).
 
 ## Stack
 
-| Camada | Escolha |
+| Layer | Choice |
 |---|---|
 | Backend | Ruby on Rails 8.1 (Ruby 4.0) |
 | Frontend | React 19 + TypeScript via [Inertia.js](https://inertia-rails.dev) 3 |
-| UI | Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com) (Radix), tokens em `app/frontend/entrypoints/application.css` |
-| Banco | PostgreSQL 17 |
-| Jobs, cache, WebSocket | Solid Queue, Solid Cache, Solid Cable (no mesmo Postgres) |
-| Tempo real | Live props do Inertia sobre Action Cable |
+| UI | Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com) (Radix) |
+| Database | PostgreSQL 17 (with `pg_trgm` for search) |
+| Jobs, cache, WebSocket | Solid Queue, Solid Cache, Solid Cable (same Postgres) |
+| Real time | Inertia live props over Action Cable |
+| Tests | Minitest, Capybara + Cuprite |
 | Deploy | Docker / Kamal |
 
-## Rodando localmente
+## Running locally
 
-Pré-requisitos: Ruby 4.0, Node 26, Docker.
-
-```bash
-docker compose up -d db     # Postgres em localhost:5432
-bin/setup                   # gems, pacotes JS, banco
-bin/rails db:seed           # dados de exemplo
-bin/dev                     # Rails + Vite em http://localhost:3000
-```
-
-Login de exemplo: `ana@exemplo.com` / `senha-de-teste` (definido em `db/seeds.rb`, só para desenvolvimento).
-
-### Testes e checagens
+Requirements: Ruby 4.0, Node 26, Docker.
 
 ```bash
-bin/rails test          # testes Ruby
-npm run check           # TypeScript
-bin/rubocop             # estilo
-bin/brakeman            # segurança
+docker compose up -d db     # Postgres on localhost:5432
+bin/setup                   # gems, JS packages, database
+bin/rails db:seed           # sample data
+bin/dev                     # Rails + Vite on http://localhost:3000
 ```
 
-## Organização do código
+Sample login: `ana@exemplo.com` / `senha-de-teste` (defined in `db/seeds.rb`, for development only).
+
+Database settings can be overridden with `DB_HOST`, `DB_PORT`, `DB_USER` and `DB_PASSWORD`; in production use `DATABASE_URL`.
+
+### Tests and checks
+
+```bash
+bin/rails test           # Ruby tests
+bin/rails test:system    # browser tests (headless Chrome)
+npm run check            # TypeScript
+bin/rubocop              # style
+bin/brakeman             # security
+```
+
+### Verifying an exported history
+
+```bash
+bin/rails "rumo:verify[rumo-history.json]"
+```
+
+## Code map
 
 ```
 app/models/
-  card.rb              etapas, travas (requirements) e histórico de campos
-  solution.rb, step.rb ideias/soluções, passos e responsáveis
-  ice.rb               cálculo e decisão da nota ICE
-  activity_log.rb      histórico encadeado (SHA-256), somente leitura
-  permission.rb        o que cada tipo de cadastro pode fazer
-  notifications.rb     avisos calculados do estado dos cards
-  project_snapshot.rb  dados do projeto no formato das telas
-app/controllers/       um controller por recurso; respostas Inertia
+  card.rb              stages, gates (requirements) and field history
+  solution.rb, step.rb ideas/solutions, steps and owners
+  ice.rb               ICE score and decision
+  activity_log.rb      chained history (SHA-256), read-only
+  activity_export.rb   signed export and verification
+  permission.rb        what each role can do
+  notifications.rb     notices computed from card state, history and comments
+  project_snapshot.rb  project data shaped for the screens
+config/locales/        server-side translations (pt-BR, en, es)
 app/frontend/
-  pages/               páginas Inertia (projects/show, settings/show, auth/*)
-  components/rumo/     quadro, gaveta do card, editor de solução, filtros, visões
-  components/ui/       componentes shadcn/ui (não editar à mão sem motivo)
-  lib/rumo.ts          regras de domínio espelhadas no cliente
+  locales/             UI translations; pt-BR.ts is the source, en.ts and es.ts are type-checked against it
+  pages/               Inertia pages
+  components/rumo/     board, card drawer, solution editor, filters, views
+  components/ui/       shadcn/ui components
+  lib/rumo.ts          domain rules mirrored on the client
 ```
 
-## Licença
+## Translations
 
-Rumo é **código-fonte disponível**, não "open source" no sentido da OSI: você pode usar, estudar, modificar e compartilhar para fins **não comerciais**, sob a [PolyForm Noncommercial 1.0.0](LICENSE.md). Uso comercial não é permitido sem autorização do autor.
+Every UI string lives in `app/frontend/locales/` and `config/locales/`. To add a language, copy `en.ts` and `en.yml`, translate them, and add the locale to `User::LOCALES` — TypeScript will flag any missing key. History records store neutral keys and values, so each person reads the same history in their own language.
 
-Copyright (c) 2026 Bruno Santanna.
+## License
 
-Contribuições são bem-vindas: leia [CONTRIBUTING.md](CONTRIBUTING.md) e o [acordo de contribuição](CLA.md).
+Rumo is open source under the [Apache License 2.0](LICENSE): you may use, modify and distribute it, including commercially, as long as you keep the copyright notice and the [NOTICE](NOTICE) file.
+
+Copyright 2026 Bruno Santanna.
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
