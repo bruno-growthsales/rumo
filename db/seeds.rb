@@ -2,6 +2,8 @@
 # Login: ana@exemplo.com / senha-de-teste
 return if User.exists?(email_address: "ana@exemplo.com")
 
+I18n.locale = :"pt-BR"
+
 today = Date.current
 d = ->(n) { today + n }
 
@@ -11,9 +13,9 @@ people = {
   bia: User.create!(name: "Bia Rocha", email_address: "bia@exemplo.com", password: "senha-de-teste", color: "verde", job: "Líder de atendimento"),
   davi: User.create!(name: "Davi Costa", email_address: "davi@exemplo.com", password: "senha-de-teste", color: "dourado", job: "Analista de operações")
 }
-Current.via = "Novo problema"
+Current.via = "new_problem"
 
-project = Project.create_from_template!(name: "Exemplo · Empresa", template: "Empresa", admin: people[:ana])
+project = Project.create_from_template!(name: "Exemplo · Empresa", template: "company", admin: people[:ana])
 { caio: "gestor", bia: "colaborador", davi: "colaborador" }.each { |k, role| project.memberships.create!(user: people[k], role:) }
 area = ->(name) { project.areas.find_by!(name:) }
 
@@ -70,11 +72,11 @@ fin.reload.move_to!(2)
 fin.solutions.first.update!(done: true)
 fin.update!(delivery: "Lembrete automático ativo")
 fin.reload.move_to!(3)
-fin.update!(result_real: "91%", hit: "Atingiu", learned: "Manter o lembrete e testar um segundo envio 2h antes.")
+fin.update!(result_real: "91%", hit: "hit", learned: "Manter o lembrete e testar um segundo envio 2h antes.")
 fin.reload.move_to!(4)
 
 # Cancelado
 idea.("Atendimento", "Mensagens chegam de madrugada", "Responder a qualquer hora", [ [ "Abrir atendimento 24 horas", [ 6, 3, 2 ] ] ]).cancel!("Exige uma equipe que não temos hoje")
 
-Project.create_from_template!(name: "Exemplo · Produto digital", template: "Produto digital", admin: people[:ana])
+Project.create_from_template!(name: "Exemplo · Produto digital", template: "digital_product", admin: people[:ana])
 puts "Pronto. Entre com ana@exemplo.com / senha-de-teste"

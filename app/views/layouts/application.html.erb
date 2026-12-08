@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="<%= I18n.locale %>">
   <head>
     <%= inertia_meta_tags(default_title: content_for(:title) || "Rumo") %>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -11,8 +11,15 @@
 
     <%= yield :head %>
 
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+    <meta name="theme-color" content="#F4F4F1">
+    <%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+    <%# Aplica o tema antes de pintar a página, para não piscar. %>
+    <script>
+      (function () {
+        var t = localStorage.getItem("rumo:theme") || "system";
+        if (t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+      })();
+    </script>
 
     <link rel="icon" href="/icon.png" type="image/png">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">

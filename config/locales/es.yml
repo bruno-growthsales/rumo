@@ -1,0 +1,123 @@
+es:
+  pwa:
+    description: "Problemas, ideas y soluciones por etapas"
+  stages:
+    idea: Idea
+    planning: Planificación
+    executing: En ejecución
+    measuring: En medición
+    finished: Finalizado
+    canceled: Cancelado
+  fmt:
+    since: "desde %{date}"
+    range: "%{from} al %{to}"
+  req:
+    problem: problema
+    impact: impacto deseado
+    area: área
+    idea_scored: una idea con puntaje ICE
+    choose_solution: elegir la solución que se va a usar
+    solutions_owner_due: responsable y plazo en cada solución en uso
+    owner: responsable de la tarjeta
+    exec_area: área que ejecuta
+    kpi: KPI
+    goal: meta
+    measure_start: inicio de la medición
+    measure_end: fin de la medición
+    finish_solutions: terminar las soluciones en uso
+    delivery: registrar la entrega
+    measure_over: "llegar al fin de la medición, el %{date}"
+    result: resultado real
+    hit: si se cumplió la meta
+  templates:
+    company:
+      areas: [Comercial, Marketing, Finanzas, Operaciones, Atención al cliente, Personas, Administración]
+    digital_product:
+      areas: [Producto, Diseño, Desarrollo, Marketing, Ventas, Soporte]
+    event:
+      areas: [Programación, Producción, Comunicación, Comercial, Atención]
+    campaign:
+      areas: [Estrategia, Creatividad, Medios, Comercial]
+    blank:
+      areas: [General]
+  import:
+    headers:
+      problem: problema
+      area: área
+      desired: impacto deseado
+      idea: idea
+      impact: impacto
+      confidence: confianza
+      ease: facilidad
+      evidence: evidencia
+  notices:
+    due_today: Vence hoy
+    overdue:
+      one: Atrasado hace 1 día
+      other: "Atrasado hace %{count} días"
+    due_in:
+      one: Vence en 1 día
+      other: "Vence en %{count} días"
+  flash:
+    denied: Tu tipo de usuario no permite este cambio
+    saved: Guardado
+    project_created: Proyecto creado
+    project_removed: Proyecto eliminado
+    card_created: Problema creado
+    card_canceled: Tarjeta cancelada
+    card_reopened: Tarjeta reabierta como Idea
+    missing: "Falta: %{list}"
+    stopped: "Se detuvo en %{stage}. Falta: %{list}"
+    moved: "Movida a %{stage}"
+    idea_removed: Idea eliminada
+    solution_removed: Solución eliminada
+    profile_saved: Perfil guardado
+    invited: "Invitación enviada a %{email}"
+    joined: "%{name} se unió al proyecto"
+    last_admin: El proyecto necesita al menos un administrador
+    member_removed: Eliminado del proyecto
+    area_in_use: "Área en uso: cámbiala en las tarjetas antes de eliminarla"
+    rate_limited: Demasiados intentos. Vuelve a intentarlo en unos minutos.
+    bad_login: El correo o la contraseña no coinciden.
+    account_created: Cuenta creada. Ahora crea tu primer proyecto.
+    reset_sent: Si el correo está registrado, enviamos el enlace para crear una nueva contraseña.
+    password_changed: Contraseña cambiada. Inicia sesión con la nueva contraseña.
+    reset_invalid: El enlace venció o no es válido. Pide uno nuevo.
+    imported: "Importado: %{cards} problemas y %{ideas} ideas"
+    import_invalid: No pude leer el archivo. Sube un CSV con encabezado.
+    import_errors: "No se importó nada. %{count} filas sin problema o idea (filas %{lines})."
+  errors:
+    project_name: Ponle un nombre al proyecto
+  activerecord:
+    errors:
+      models:
+        card:
+          attributes:
+            base:
+              area_from_other_project: Área de otro proyecto
+            origin_card:
+              other_project: es de otro proyecto
+            owner:
+              not_member: no forma parte del proyecto
+        membership:
+          attributes:
+            role:
+              last_admin: necesita al menos un administrador
+  mailer:
+    hello: "Hola, %{name}."
+    open: Abrir Rumo
+    reset:
+      subject: "Rumo: crear una nueva contraseña"
+      body: "Para crear una nueva contraseña en Rumo, abre"
+      link: este enlace
+      expires: "El enlace vale por %{time}. Si no lo pediste, ignora este correo."
+    invite:
+      subject: "Te invitaron a %{project} en Rumo"
+      body: "Te invitaron al proyecto %{project} en Rumo."
+      body_html: "Te invitaron al proyecto <strong>%{project}</strong> en Rumo."
+      link: Crear mi contraseña
+    deadlines:
+      subject:
+        one: "Rumo: 1 plazo necesita atención"
+        other: "Rumo: %{count} plazos necesitan atención"
+      intro: Estos plazos vencen pronto o ya pasaron.

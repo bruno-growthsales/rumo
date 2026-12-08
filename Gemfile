@@ -52,7 +52,7 @@ end
 group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
-  gem "selenium-webdriver"
+  gem "cuprite"
 end
 
 gem "inertia_rails", ">= 3.24"
@@ -60,3 +60,5 @@ gem "inertia_rails", ">= 3.24"
 gem "vite_rails", ">= 3.11"
 
 gem "rails-i18n", ">= 8.1"
+
+gem "csv", ">= 3.3"

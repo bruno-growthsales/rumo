@@ -1,3 +1,3 @@
-<p>Olá, <%= @user.name %>.</p>
-<p>Para criar uma nova senha no Rumo, abra <%= link_to "este link", edit_password_url(@user.password_reset_token) %>.</p>
-<p>O link vale por <%= distance_of_time_in_words(0, @user.password_reset_token_expires_in) %>. Se não foi você que pediu, ignore este e-mail.</p>
+<p><%= t("mailer.hello", name: @user.name) %></p>
+<p><%= t("mailer.reset.body") %> <%= link_to t("mailer.reset.link"), edit_password_url(@user.password_reset_token) %>.</p>
+<p><%= t("mailer.reset.expires", time: distance_of_time_in_words(0, @user.password_reset_token_expires_in)) %></p>

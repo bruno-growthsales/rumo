@@ -13,7 +13,7 @@ class AreasController < ApplicationController
 
   def destroy
     area = current_project.areas.find(params[:id])
-    return redirect_back_or_to(settings_path(current_project, tab: "areas"), alert: "Área em uso: troque nos cards antes de remover") if area.usage_count.positive?
+    return redirect_back_or_to(settings_path(current_project, tab: "areas"), alert: t("flash.area_in_use")) if area.usage_count.positive?
     area.destroy!
     redirect_back_or_to settings_path(current_project, tab: "areas")
   end

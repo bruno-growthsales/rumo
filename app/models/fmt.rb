@@ -1,21 +1,16 @@
-# Formatação curta usada em toda a interface e no histórico: "8 dez", "3 a 9 dez".
+# Formatação curta de datas no idioma atual: "8 dez", "8 Dec", "8 dic".
 module Fmt
-  MONTHS = %w[jan fev mar abr mai jun jul ago set out nov dez].freeze
-
   module_function
 
   def date(value)
     return "" if value.blank?
     d = value.is_a?(String) ? Date.parse(value) : value.to_date
-    "#{d.day} #{MONTHS[d.month - 1]}"
+    "#{d.day} #{I18n.t('date.abbr_month_names')[d.month].to_s.delete('.').downcase}"
   end
 
   def range(a, b)
     return date(b) if a.blank? || a == b
-    return "desde #{date(a)}" if b.blank?
-    return "#{a.day} a #{date(b)}" if a.year == b.year && a.month == b.month
-    "#{date(a)} a #{date(b)}"
+    return I18n.t("fmt.since", date: date(a)) if b.blank?
+    I18n.t("fmt.range", from: date(a), to: date(b))
   end
-
-  def plural(n, one, many) = "#{n} #{n == 1 ? one : many}"
 end

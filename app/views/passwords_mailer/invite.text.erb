@@ -1,4 +1,4 @@
-Olá, <%= @user.name %>.
+<%= t("mailer.hello", name: @user.name) %>
 
-Você foi convidado para o projeto <%= @project.name %> no Rumo.
-Para entrar, crie sua senha: <%= edit_password_url(@user.password_reset_token) %>
+<%= t("mailer.invite.body", project: @project.name) %>
+<%= t("mailer.invite.link") %>: <%= edit_password_url(@user.password_reset_token) %>

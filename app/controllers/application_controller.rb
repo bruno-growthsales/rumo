@@ -2,23 +2,42 @@ class ApplicationController < ActionController::Base
   include Authentication
   allow_browser versions: :modern
 
-  VIAS = [ "Quadro", "Lista", "Cartão", "Abertura rápida", "Decidir", "Fazer", "Medir", "BI", "Pendências", "Novo problema", "Celular" ].freeze
+  VIAS = %w[board list card quick decide do measure bi queue new_problem mobile import].freeze
 
+  around_action :switch_locale
   before_action :set_via
 
   inertia_share do
-    next {} unless authenticated?
+    shared = { locale: I18n.locale.to_s, locales: User::LOCALES }
+    next shared unless authenticated?
 
     user = Current.user
     projects = user.projects.order(:name)
-    {
-      auth: { user: { id: user.id, name: user.name, email: user.email_address, initials: user.initials, color: user.color, job: user.job } },
+    shared.merge(
+      auth: { user: { id: user.id, name: user.name, email: user.email_address, initials: user.initials, color: user.color, job: user.job, locale: user.locale } },
       projects: projects.map { |p| { id: p.id, name: p.name } },
       notifications: Notifications.new(user, projects).all
-    }
+    )
   end
 
   private
+    # Idioma: o escolhido no perfil, senão o do navegador, senão pt-BR.
+    def switch_locale(&action)
+      I18n.with_locale(chosen_locale, &action)
+    end
+
+    def chosen_locale
+      user_locale = authenticated? && Current.user.locale
+      return user_locale if user_locale.present?
+      accepted = request.headers["Accept-Language"].to_s.split(",").map { |l| l.split(";").first.strip }
+      accepted.each do |lang|
+        return lang if User::LOCALES.include?(lang)
+        base = User::LOCALES.find { |l| l.split("-").first == lang.split("-").first }
+        return base if base
+      end
+      I18n.default_locale
+    end
+
     def set_via
       via = request.headers["X-Rumo-Via"].to_s
       Current.via = VIAS.include?(via) ? via : nil
@@ -32,7 +51,7 @@ class ApplicationController < ActionController::Base
       @permission ||= Permission.new(Current.user, current_project)
     end
 
-    def deny!(message = "Seu tipo de cadastro não permite essa mudança")
+    def deny!(message = t("flash.denied"))
       redirect_back_or_to root_path, alert: message
     end
 

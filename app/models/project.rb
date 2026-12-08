@@ -1,14 +1,9 @@
 class Project < ApplicationRecord
   ICE_MODES = %w[media produto].freeze
-
-  # Áreas iniciais sugeridas por tipo de projeto.
-  TEMPLATES = {
-    "Empresa" => %w[Comercial Marketing Financeiro Operações Atendimento RH Administrativo],
-    "Produto digital" => %w[Produto Design Desenvolvimento Marketing Vendas Suporte],
-    "Evento" => %w[Programação Produção Comunicação Comercial Atendimento],
-    "Campanha" => %w[Estratégia Criação Mídia Comercial],
-    "Em branco" => %w[Geral]
-  }.freeze
+  TEMPLATES = %w[company digital_product event campaign blank].freeze
+  STAGE_COLORS = %w[cinza azul dourado verde terracota preto].freeze
+  LIST_COLUMNS = %w[etapa ice decisao who due progresso area goal].freeze
+  DEFAULT_LIST_COLUMNS = %w[etapa ice decisao who due progresso area].freeze
 
   has_many :memberships, dependent: :destroy
   has_many :users, through: :memberships
@@ -18,16 +13,32 @@ class Project < ApplicationRecord
 
   validates :name, presence: true
   validates :ice_mode, inclusion: { in: ICE_MODES }
+  validate :board_shape
 
+  # Áreas iniciais vêm traduzidas no idioma de quem cria o projeto.
   def self.create_from_template!(name:, template:, admin:)
     transaction do
       project = create!(name: name)
-      Array(TEMPLATES[template] || TEMPLATES["Em branco"]).each_with_index do |area, i|
+      key = TEMPLATES.include?(template) ? template : "blank"
+      Array(I18n.t("templates.#{key}.areas")).each_with_index do |area, i|
         project.areas.create!(name: area, position: i)
       end
       project.memberships.create!(user: admin, role: "admin")
       project
     end
+  end
+
+  # Nome personalizado da etapa, se houver; senão, nil (o cliente usa a tradução).
+  def custom_stage_name(n) = board.dig("stages", n, "name").presence
+  def stage_name(n) = custom_stage_name(n) || I18n.t("stages.#{Card::STAGE_KEYS[n]}")
+  def stage_color(n) = board.dig("stages", n, "color").presence || Card::STAGE_COLORS[n]
+  def list_columns = board["list_columns"].presence || DEFAULT_LIST_COLUMNS
+
+  def board_payload
+    {
+      stages: 5.times.map { |n| { name: custom_stage_name(n), color: stage_color(n) } },
+      listColumns: list_columns
+    }
   end
 
   # Confere a cadeia de hashes do histórico inteiro.
@@ -39,4 +50,13 @@ class Project < ApplicationRecord
       ok
     end
   end
+
+  def activity_head = activity_logs.reorder(seq: :desc).first
+
+  private
+    def board_shape
+      stages = Array(board["stages"])
+      errors.add(:board, :invalid) if stages.size > 5 || stages.any? { |s| !s.is_a?(Hash) || (s["color"].present? && !STAGE_COLORS.include?(s["color"])) || s["name"].to_s.size > 40 }
+      errors.add(:board, :invalid) if (Array(board["list_columns"]) - LIST_COLUMNS).any?
+    end
 end

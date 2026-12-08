@@ -1,5 +1,6 @@
 class User < ApplicationRecord
   COLORS = %w[cinza azul dourado verde terracota preto].freeze
+  LOCALES = %w[pt-BR en es].freeze
 
   has_secure_password
   has_many :sessions, dependent: :destroy
@@ -8,6 +9,7 @@ class User < ApplicationRecord
   has_many :assignments, dependent: :destroy
   has_many :notification_preferences, dependent: :destroy
   has_many :notification_reads, dependent: :delete_all
+  has_many :comments, dependent: :destroy
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   normalizes :name, with: ->(n) { n.squish }
@@ -16,6 +18,7 @@ class User < ApplicationRecord
   validates :email_address, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :color, inclusion: { in: COLORS }
   validates :password, length: { minimum: 8 }, allow_nil: true
+  validates :locale, inclusion: { in: LOCALES }, allow_blank: true
 
   # "Ana Paula de Souza" -> "AP"; "Bruno" -> "BR"
   def initials

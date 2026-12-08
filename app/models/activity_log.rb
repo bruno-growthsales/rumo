@@ -23,7 +23,7 @@ class ActivityLog < ApplicationRecord
       last = project.activity_logs.reorder(seq: :desc).first
       log = new(
         project:, card:, solution:, actor:, kind:, what:, stage:,
-        actor_name: actor&.name || "Sistema", via: via.presence || "Sistema",
+        actor_name: actor&.name || "Rumo", via: via.presence,
         from_value: from.to_s.presence, to_value: to.to_s.presence,
         seq: (last&.seq || 0) + 1, created_at: Time.current.change(usec: 0)
       )

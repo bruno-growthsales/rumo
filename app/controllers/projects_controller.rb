@@ -10,40 +10,46 @@ class ProjectsController < ApplicationController
       project: InertiaRails.live(project) { ProjectSnapshot.new(project, Current.user).to_h },
       openCardId: params[:card]&.to_i,
       history: -> { card_history(project, params[:card]) },
-      criteria: Ice::CRITERIA,
-      stageNames: Card::STAGE_NAMES,
-      stageColors: Card::STAGE_COLORS,
       today: Date.current.iso8601
     }
   end
 
   def new
-    render inertia: "projects/new", props: { templates: Project::TEMPLATES.keys }
+    render inertia: "projects/new", props: { templates: Project::TEMPLATES }
   end
 
   def create
     project = Project.create_from_template!(name: params.require(:name), template: params[:template], admin: Current.user)
-    redirect_to project_path(project), notice: "Projeto criado"
+    redirect_to project_path(project), notice: t("flash.project_created")
   rescue ActiveRecord::RecordInvalid, ActionController::ParameterMissing
-    redirect_to new_project_path, inertia: { errors: { name: "Dê um nome ao projeto" } }
+    redirect_to new_project_path, inertia: { errors: { name: t("errors.project_name") } }
   end
 
   def update
     return deny! unless permission.can_admin?
-    current_project.update(params.permit(:name, :ice_mode)) ? redirect_back_or_to(project_path(current_project)) : back_with_errors(current_project)
+    attrs = params.permit(:name, :ice_mode).to_h
+    if params[:board].present?
+      board = params.require(:board).permit(list_columns: [], stages: [ %i[name color] ]).to_h
+      attrs[:board] = current_project.board.merge(board.transform_values { |v| v.is_a?(Hash) ? v.values : v })
+    end
+    current_project.update(attrs) ? redirect_back_or_to(project_path(current_project), notice: t("flash.saved")) : back_with_errors(current_project)
   end
 
   def destroy
     return deny! unless permission.can_admin?
     current_project.destroy!
-    redirect_to root_path, notice: "Projeto removido"
+    redirect_to root_path, notice: t("flash.project_removed")
   end
 
   private
+    # Histórico e comentários do card aberto.
     def card_history(project, card_id)
-      return [] if card_id.blank?
-      project.activity_logs.where(card_id: card_id).map do |l|
-        { seq: l.seq, at: l.created_at.iso8601, by: l.actor_name, kind: l.kind, what: l.what, from: l.from_value, to: l.to_value, via: l.via, solutionId: l.solution_id, stage: l.stage }
-      end
+      return { logs: [], comments: [] } if card_id.blank?
+      card = project.cards.find_by(id: card_id)
+      return { logs: [], comments: [] } unless card
+      {
+        logs: card.activity_logs.order(:seq).map { |l| ActivityLogPresenter.call(l) },
+        comments: card.comments.includes(:user).map { |c| { id: c.id, body: c.body, at: c.created_at.iso8601, userId: c.user_id, userName: c.user.name, mine: c.user_id == Current.user.id } }
+      }
     end
 end

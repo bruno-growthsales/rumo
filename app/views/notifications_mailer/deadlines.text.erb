@@ -1,7 +1,7 @@
-Olá, <%= @user.name %>. Estes prazos vencem em breve ou já passaram:
+<%= t("mailer.hello", name: @user.name) %> <%= t("mailer.deadlines.intro") %>
 
 <% @items.each do |n| %>
-- <%= n.title %> (<%= n.sub %>): <%= n.text %>
+- <%= n.title %> (<%= n.sub %>): <%= deadline_text(n.params[:days]) %>
 <% end %>
 
-Abra o Rumo para atualizar: <%= root_url %>
+<%= root_url %>

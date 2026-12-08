@@ -14,7 +14,7 @@ class Solution < ApplicationRecord
 
   def ice = [ impact, confidence, ease ]
   def score(mode = card.ice_mode) = Ice.score(ice, mode)
-  def priority(mode = card.ice_mode) = Ice.priority(score(mode), mode)
+  def decision(mode = card.ice_mode) = Ice.decision(score(mode), mode)
 
   # Sem data própria, a solução usa o período dos passos.
   def effective_start = starts_on || steps.map(&:starts_on).compact.min
@@ -32,6 +32,6 @@ class Solution < ApplicationRecord
     all = steps.all?(&:done)
     return if all == done
     update!(done: all)
-    card.log!(kind: "acao", what: all ? "Solução concluída" : "Solução reaberta", to: title, solution: self)
+    card.log!(kind: "acao", what: all ? "solution.done.on" : "solution.done.off", to: title, solution: self)
   end
 end
