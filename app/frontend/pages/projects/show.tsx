@@ -151,8 +151,9 @@ export default function ProjectShow({ view, permission, project, openCardId, his
     }
     // Atalho "p" fora de campos de texto, como no design.
     const key = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement
-      if (e.metaKey || e.ctrlKey || e.altKey || el.closest('input, textarea, select, [contenteditable], [role=dialog]')) return
+      // O alvo pode ser o próprio document (sem closest).
+      const el = e.target instanceof Element ? e.target : null
+      if (e.metaKey || e.ctrlKey || e.altKey || el?.closest('input, textarea, select, [contenteditable], [role=dialog]')) return
       const views: View[] = ['quadro', 'decidir', 'fazer', 'medir', 'bi']
       if (e.key === 'p') start()
       else if (e.key === '/') {
@@ -218,7 +219,7 @@ export default function ProjectShow({ view, permission, project, openCardId, his
         <PageHeading question={screens[view][0]} answer={screens[view][1]} help={HELP[view]}>
           {/* Como no design: busca na linha do título, à direita, junto dos controles da tela. */}
           <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-1 lg:justify-end">
-            <div className="min-w-0 flex-1 lg:max-w-[560px]">
+            <div className="w-full min-w-0 sm:w-auto sm:flex-1 lg:max-w-[560px]">
               <FilterBar filters={filters} text={text} onChange={(f, x) => { setFilters(f); setText(x) }} />
             </div>
             {/* Ordem manual é por projeto: juntando projetos, só pela nota. */}

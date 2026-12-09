@@ -51,7 +51,7 @@ function StageBlock({ n, stage, title, summary, optional, children }: { n: numbe
   const current = n === stage || stage >= 4 || stage === 5
   if (!current && !edit)
     return (
-      <section className="grid gap-2 border-t pt-5">
+      <section className="grid grid-cols-1 gap-2 border-t pt-5">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h3>
           <Button variant="ghost" size="sm" onClick={() => setEdit(true)}>{t('common.edit')}</Button>
@@ -80,7 +80,7 @@ function StageBlock({ n, stage, title, summary, optional, children }: { n: numbe
 
 function Section({ title, current, children }: { title: string; current?: boolean; children: ReactNode }) {
   return (
-    <section className="grid gap-3 border-t pt-5">
+    <section className="grid grid-cols-1 gap-3 border-t pt-5">
       <h3 className={cn('text-xs font-semibold tracking-wide uppercase', current ? 'text-ink' : 'text-muted-foreground')}>{title}</h3>
       {children}
     </section>
@@ -354,7 +354,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
 
               {canceled && <p className="rounded-xl border bg-paper-2 p-4 text-sm text-ink-3">{t('card.canceled', { reason: c.cancelReason })}</p>}
 
-              <section className="grid gap-2">
+              <section className="grid grid-cols-1 gap-2">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold">{stage === 0 ? t('card.ideas') : t('card.solutions')}</h3>
                   {c.canEdit && stage < 3 && (
@@ -495,7 +495,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
 
               {/* Ligações entre problemas: de onde este veio e o que gerou. */}
               {(origin || children.length > 0 || newFrom) && (
-                <section className="grid gap-2 border-t pt-5 text-sm">
+                <section className="grid grid-cols-1 gap-2 border-t pt-5 text-sm">
                   {origin && (
                     <p>
                       <span className="text-muted-foreground">{t('card.originLabel')} </span>

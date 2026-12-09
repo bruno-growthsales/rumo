@@ -78,19 +78,19 @@ export function Execute({ cards }: { cards: Card[] }) {
     return (
       <section className={cn('border-b', s.blocked && 'bg-danger-50/40')}>
         <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_3rem_minmax(9rem,auto)_2rem]">
-          <span className="font-editorial text-2xl leading-none text-ink-3 tabular-nums">{nota(solScore(s, modeOf(c)), modeOf(c), locale)}</span>
-          <button type="button" onClick={() => ctx.editSolution(c, s)} className="min-w-0 text-left">
+          <span className="col-start-1 row-start-1 font-editorial text-2xl leading-none text-ink-3 tabular-nums sm:col-auto sm:row-auto">{nota(solScore(s, modeOf(c)), modeOf(c), locale)}</span>
+          <button type="button" onClick={() => ctx.editSolution(c, s)} className="col-start-2 row-start-1 min-w-0 text-left sm:col-auto sm:row-auto">
             <span className="block truncate text-[15px] font-medium">{s.title}</span>
             <span className="block truncate text-sm text-muted-foreground">{ctx.all ? `${c.title} · ${ctx.scopeOf(c).name}` : c.title}</span>
           </button>
           <span className="hidden sm:block"><Faces people={peopleOf(ctx, s.assigneeIds)} need size="md" /></span>
           <span className="hidden text-sm text-ink-3 tabular-nums sm:block">{s.steps.length ? `${done}/${s.steps.length}` : ''}</span>
-          <span className={cn('col-start-2 text-sm sm:col-start-auto', st.hot ? 'text-danger-2' : 'text-ink-3')}>
+          <span className={cn('col-start-2 row-start-2 text-sm sm:col-auto sm:row-auto', st.hot ? 'text-danger-2' : 'text-ink-3')}>
             {s.blocked ? t('sol.blocked') : st.text}
           </span>
           <button
             type="button"
-            className="row-start-1 inline-flex size-8 items-center justify-center rounded-md hover:bg-paper-2 sm:col-start-6 sm:row-start-auto"
+            className="col-start-3 row-start-1 inline-flex size-8 items-center justify-center rounded-md hover:bg-paper-2 sm:col-start-6 sm:row-auto"
             onClick={() => setOpen({ ...open, [s.id]: !shown })}
             aria-expanded={shown}
             aria-label={shown ? t('execute.hideSteps') : t('execute.seeSteps')}

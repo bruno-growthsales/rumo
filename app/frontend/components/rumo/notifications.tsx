@@ -58,7 +58,7 @@ export function NotificationsBell() {
           {unread.length > 0 && <span className="absolute top-1.5 right-1.5 min-w-4 rounded-full bg-danger px-1 text-[10px] leading-4 font-semibold text-white">{unread.length > 99 ? '99+' : unread.length}</span>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(400px,calc(100vw-16px))] p-0">
+      <PopoverContent align="end" className="w-[min(400px,calc(100vw-24px))] p-0">
         <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
           <h2 className="text-sm font-semibold">
             {t('notices.title')}
