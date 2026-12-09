@@ -177,7 +177,7 @@ export const es: Messages = {
   settings: {
     title: 'Configuración', sections: 'Secciones',
     tabs: { perfil: 'Perfil', avisos: 'Notificaciones', usuarios: 'Usuarios', areas: 'Áreas', quadro: 'Tablero', projeto: 'Proyecto', historico: 'Historial', sistema: 'Sistema' },
-    profile: { addPhoto: 'Agregar foto', changePhoto: 'Cambiar foto', removePhoto: 'Quitar foto', photoHint: 'PNG, JPG o WebP. La foto reemplaza tus iniciales.', photoError: 'No se pudo leer esta imagen.', password: 'Contraseña', passwordHint: 'Para cambiar la contraseña, confirma la actual.', confirmPassword: 'Confirmar nueva contraseña', changePassword: 'Cambiar contraseña', emailHint: 'Para cambiar el correo, confirma tu contraseña actual.', roleTitle: 'Tipo de cuenta: {role}', roleIn: '{role} en {project}', job: 'Cargo', newPassword: 'Nueva contraseña', keepPassword: 'Déjala en blanco para mantenerla', color: 'Color de las iniciales', save: 'Guardar perfil', language: 'Idioma de la interfaz', currentPassword: 'Contraseña actual', currentPasswordHint: 'Para cambiar el correo o la contraseña, confirma tu contraseña actual.' },
+    profile: { addPhoto: 'Agregar foto', changePhoto: 'Cambiar foto', removePhoto: 'Quitar foto', photoHint: 'PNG, JPG o WebP. La foto reemplaza tus iniciales.', photoError: 'No se pudo leer esta imagen.', password: 'Contraseña', passwordHint: 'Para cambiar la contraseña, confirma la actual.', confirmPassword: 'Confirmar nueva contraseña', changePassword: 'Cambiar contraseña', emailHint: 'Para cambiar el correo, confirma tu contraseña actual.', roleTitle: 'Tipo de cuenta: {role}', roleIn: '{role} en {project}', job: 'Cargo', newPassword: 'Nueva contraseña', keepPassword: 'Déjala en blanco para mantenerla', color: 'Color de las iniciales', save: 'Guardar perfil', language: 'Idioma de la interfaz', currentPassword: 'Contraseña actual', currentPasswordHint: 'Para cambiar el correo o la contraseña, confirma tu contraseña actual.', area: 'Mi área', areaHint: 'Tu área en {project}.', initials: 'Iniciales del avatar', initialsHint: 'Hasta 3 letras. En blanco, usa las de tu nombre.' },
     leave: { title: 'Salir del proyecto', hint: 'Pierdes el acceso a {project}. Para volver, alguien tiene que invitarte de nuevo.', button: 'Salir del proyecto', confirm: '¿Salir de {project}?', confirmBtn: 'Salir' },
     notices: { forUser: 'Lo que le llega a {name}', bell: 'En la app', mail: 'Por correo', bellOf: '{name}: en la app', mailOf: '{name}: por correo' },
     users: {
@@ -189,6 +189,8 @@ export const es: Messages = {
     board: {
       stages: 'Etapas', stagesHint: 'Deja el nombre en blanco para usar el predeterminado en el idioma de cada persona.', stageName: 'Nombre de la etapa {n}', stageColor: 'Color de la etapa {n}',
       columns: 'Columnas de la lista', reset: 'Volver a lo predeterminado', save: 'Guardar tablero',
+      columnsHint: 'Marca las que se muestran y cambia el orden con las flechas. Un nombre en blanco usa el predeterminado del idioma.', showColumn: 'Mostrar {name}', columnName: 'Nombre de la columna {name}', columnUp: 'Subir {name}', columnDown: 'Bajar {name}',
+      dialog: 'Columnas y colores', dialogHint: 'Vale para todo el proyecto: tablero y lista.',
     },
     project: {
       name: 'Nombre del proyecto', ice: 'Cálculo del puntaje ICE', media: 'Promedio de los tres criterios (0 a 10)', produto: 'Producto I × C × F (0 a 1000)',

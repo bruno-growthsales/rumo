@@ -74,6 +74,26 @@ class I18nAndFeaturesTest < ActionDispatch::IntegrationTest
     assert_equal %w[etapa ice], @project.list_columns
   end
 
+  test "renomeia e reordena as colunas da lista" do
+    sign_in_as users(:one)
+    patch "/projects/#{@project.id}", params: { board: { list_columns: %w[due etapa], column_names: { due: "Entrega", etapa: "" } } }, as: :json
+    @project.reload
+    assert_equal %w[due etapa], @project.list_columns
+    assert_equal({ "due" => "Entrega" }, @project.column_names)
+
+    # Nome vazio volta para a tradução padrão
+    patch "/projects/#{@project.id}", params: { board: { column_names: { due: "" } } }, as: :json
+    assert_equal({}, @project.reload.column_names)
+  end
+
+  test "só administrador muda as colunas da lista" do
+    sign_in_as users(:two)
+    patch "/projects/#{@project.id}", params: { board: { list_columns: %w[ice], column_names: { ice: "Nota" } } }, as: :json
+    assert_redirected_to root_path
+    assert_equal Project::DEFAULT_LIST_COLUMNS, @project.reload.list_columns
+    assert_equal({}, @project.column_names)
+  end
+
   test "manifest do PWA" do
     get pwa_manifest_path(format: :json)
     assert_equal "Rumo", response.parsed_body["name"]

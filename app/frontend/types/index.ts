@@ -10,7 +10,7 @@ export type Role = 'admin' | 'gestor' | 'colaborador' | 'leitor'
 export type Decision = 'start' | 'wait' | 'skip' | 'none'
 export type NoticeKind = 'prazo' | 'falta' | 'resp' | 'etapa' | 'trava' | 'medicao' | 'mencao'
 
-export type AuthUser = { id: number; name: string; email: string; initials: string; avatarUrl: string | null; color: Color; job: string | null; locale: string | null }
+export type AuthUser = { id: number; name: string; email: string; initials: string; avatarInitials: string | null; autoInitials: string; avatarUrl: string | null; color: Color; job: string | null; locale: string | null }
 
 export type Notice = {
   kind: NoticeKind
@@ -102,7 +102,7 @@ export type Card = {
   solutions: Solution[]
 }
 
-export type Board = { stages: { name: string | null; color: Color }[]; listColumns: string[] }
+export type Board = { stages: { name: string | null; color: Color }[]; listColumns: string[]; columnNames: Record<string, string> }
 
 export type Project = { id: number; name: string; iceMode: IceMode; board: Board; areas: Area[]; members: Member[]; cards: Card[] }
 

@@ -12,6 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Avatar, Faces } from '@/components/rumo/person'
+import { BoardEditor } from '@/components/rumo/board-editor'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { logText, viaText } from '@/components/rumo/log-text'
 import { send } from '@/lib/actions'
@@ -84,12 +85,15 @@ function Profile({ colors, project, permission }: Props) {
   const [color, setColor] = useState<Color>(user.color)
   const [locale, setLocale] = useState(user.locale ?? '')
   const [email, setEmail] = useState(user.email)
+  const [ini, setIni] = useState(user.avatarInitials ?? '')
+  // Área da própria pessoa neste projeto: grava na hora, fora do formulário do perfil.
+  const myArea = project.members.find((m) => m.id === user.id)?.areaId ?? null
   // Trocar o e-mail pede a senha atual (o servidor confere).
   const emailChanged = email.trim().toLowerCase() !== user.email
   const role = permission.role ? roleLabel(i18n, permission.role) : null
   return (
     <div className="grid gap-8">
-      <ProfilePhoto color={color} />
+      <ProfilePhoto color={color} initials={ini.replace(/\s+/g, '').toUpperCase() || user.autoInitials} />
       <Form action="/profile" method="patch" options={{ preserveScroll: true }} resetOnSuccess={['password_challenge']} className="grid gap-5">
         {({ processing, errors }) => (
           <>
@@ -117,6 +121,31 @@ function Profile({ colors, project, permission }: Props) {
               <div className="grid content-start gap-1.5">
                 <Label htmlFor="p-job">{t('settings.profile.job')}</Label>
                 <Input id="p-job" name="job" defaultValue={user.job ?? ''} />
+              </div>
+              <div className="grid content-start gap-1.5">
+                <Label htmlFor="p-area">{t('settings.profile.area')}</Label>
+                <Select value={myArea ? String(myArea) : 'none'} onValueChange={(v) => send('patch', `/projects/${project.id}/membership`, { area_id: v === 'none' ? null : v })}>
+                  <SelectTrigger id="p-area" className="w-full" aria-label={t('settings.profile.area')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">{t('common.noArea')}</SelectItem>
+                    {project.areas.map((a) => (
+                      <SelectItem key={a.id} value={String(a.id)}>
+                        {a.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">{t('settings.profile.areaHint', { project: project.name })}</p>
+              </div>
+              <div className="grid content-start gap-1.5">
+                <Label htmlFor="p-initials">{t('settings.profile.initials')}</Label>
+                <Input id="p-initials" name="avatar_initials" value={ini} maxLength={3} placeholder={user.autoInitials} autoComplete="off" onChange={(e) => setIni(e.target.value)} aria-describedby="p-initials-hint" />
+                <p id="p-initials-hint" className="text-xs text-muted-foreground">
+                  {t('settings.profile.initialsHint')}
+                </p>
+                {errors.avatar_initials && <p className="text-xs text-danger-2">{errors.avatar_initials}</p>}
               </div>
               <div className="grid content-start gap-1.5">
                 <Label htmlFor="p-locale">{t('settings.profile.language')}</Label>
@@ -181,7 +210,7 @@ async function shrinkPhoto(file: File): Promise<File> {
   return new File([blob], `avatar.${blob.type.split('/')[1]}`, { type: blob.type })
 }
 
-function ProfilePhoto({ color }: { color: Color }) {
+function ProfilePhoto({ color, initials }: { color: Color; initials: string }) {
   const { t } = useI18n()
   const user = usePage().props.auth!.user
   const [busy, setBusy] = useState(false)
@@ -201,7 +230,7 @@ function ProfilePhoto({ color }: { color: Color }) {
   return (
     <div className="flex flex-wrap items-center gap-4">
       <button type="button" onClick={() => input.current?.click()} disabled={busy} className="group relative rounded-full" aria-label={label}>
-        <Avatar person={{ ...user, color }} className="size-16 text-xl" />
+        <Avatar person={{ ...user, color, initials }} className="size-16 text-xl" />
         <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
           <Camera className="size-5" aria-hidden="true" />
         </span>
@@ -523,49 +552,7 @@ function AreaRow({ projectId, area }: { projectId: number; area: { id: number; n
 
 // Nomes e cores das etapas e colunas da lista, por projeto.
 function BoardTab({ project, stageColors, listColumns }: Props) {
-  const i18n = useI18n()
-  const { t } = i18n
-  const [stages, setStages] = useState(project.board.stages.map((s) => ({ name: s.name ?? '', color: s.color })))
-  const [cols, setCols] = useState<string[]>(project.board.listColumns)
-  const save = () => send('patch', `/projects/${project.id}`, { board: { stages, list_columns: cols } })
-  return (
-    <div className="grid gap-6">
-      <section className="rounded-xl border bg-paper-3 p-5">
-        <h2 className="font-semibold">{t('settings.board.stages')}</h2>
-        <p className="mb-4 text-sm text-muted-foreground">{t('settings.board.stagesHint')}</p>
-        <div className="grid gap-3">
-          {stages.map((s, i) => (
-            <div key={i} className="flex flex-wrap items-center gap-3">
-              <span className="size-3 rounded-full" style={{ background: COLORS[s.color].dot }} aria-hidden="true" />
-              <Input className="max-w-[260px]" value={s.name} placeholder={stageName(i18n, null, i)} aria-label={t('settings.board.stageName', { n: i + 1 })} onChange={(e) => setStages(stages.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-              <div role="radiogroup" aria-label={t('settings.board.stageColor', { n: i + 1 })} className="flex gap-1.5">
-                {stageColors.map((c) => (
-                  <button key={c} type="button" role="radio" aria-checked={s.color === c} aria-label={t(`colors.${c}`)} onClick={() => setStages(stages.map((x, j) => (j === i ? { ...x, color: c } : x)))} className={cn('size-8 rounded-full ring-offset-2 ring-offset-paper-3', s.color === c && 'ring-2 ring-ink')} style={{ background: COLORS[c].bg, border: `2px solid ${COLORS[c].dot}` }} />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-      <section className="rounded-xl border bg-paper-3 p-5">
-        <h2 className="mb-3 font-semibold">{t('settings.board.columns')}</h2>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {listColumns.map((c) => (
-            <label key={c} className="flex min-h-11 items-center gap-2 text-sm">
-              <Checkbox checked={cols.includes(c)} onCheckedChange={(v) => setCols(v ? listColumns.filter((x) => x === c || cols.includes(x)) : cols.filter((x) => x !== c))} />
-              {t(`list.columns.${c}` as Key)}
-            </label>
-          ))}
-        </div>
-      </section>
-      <div className="flex gap-2">
-        <Button onClick={save}>{t('settings.board.save')}</Button>
-        <Button variant="ghost" onClick={() => send('patch', `/projects/${project.id}`, { board: { stages: [0, 1, 2, 3, 4].map(() => ({ name: '', color: '' })), list_columns: [] } })}>
-          {t('settings.board.reset')}
-        </Button>
-      </div>
-    </div>
-  )
+  return <BoardEditor projectId={project.id} board={project.board} stageColors={stageColors} allColumns={listColumns} />
 }
 
 function ProjectTab({ project }: Props) {

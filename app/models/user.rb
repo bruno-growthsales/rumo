@@ -21,12 +21,14 @@ class User < ApplicationRecord
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   normalizes :name, with: ->(n) { n.squish }
+  normalizes :avatar_initials, with: ->(i) { i.gsub(/\s+/, "").upcase.presence }
 
   validates :name, presence: true
   validates :email_address, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :color, inclusion: { in: COLORS }
   validates :password, length: { minimum: 8 }, allow_nil: true
   validates :locale, inclusion: { in: LOCALES }, allow_blank: true
+  validates :avatar_initials, length: { maximum: 3 }, allow_nil: true
 
   def avatar_url = ("/avatars/#{id}?v=#{avatar_version}" if avatar_version)
 
@@ -43,8 +45,11 @@ class User < ApplicationRecord
     end
   end
 
+  # Iniciais escolhidas pela pessoa; sem elas, as tiradas do nome.
+  def initials = avatar_initials.presence || auto_initials
+
   # "Ana Paula de Souza" -> "AP"; "Bruno" -> "BR"
-  def initials
+  def auto_initials
     words = name.to_s.split(/\s+/).reject { |w| w.match?(/\A(de|da|do|das|dos|e|·)\z/i) }
     (words[1] ? words[0][0] + words[1][0] : words[0].to_s[0, 2]).upcase
   end

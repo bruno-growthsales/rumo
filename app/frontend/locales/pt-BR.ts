@@ -178,7 +178,7 @@ export const ptBR = {
   settings: {
     title: 'Configurações', sections: 'Seções',
     tabs: { perfil: 'Perfil', avisos: 'Notificações', usuarios: 'Usuários', areas: 'Áreas', quadro: 'Quadro', projeto: 'Projeto', historico: 'Histórico', sistema: 'Sistema' },
-    profile: { addPhoto: 'Adicionar foto', changePhoto: 'Trocar foto', removePhoto: 'Remover foto', photoHint: 'PNG, JPG ou WebP. A foto aparece no lugar das iniciais.', photoError: 'Não deu pra ler essa imagem.', password: 'Senha', passwordHint: 'Para trocar a senha, confirme a atual.', confirmPassword: 'Confirmar nova senha', changePassword: 'Alterar senha', emailHint: 'Para trocar o e-mail, confirme a senha atual.', roleTitle: 'Tipo de cadastro: {role}', roleIn: '{role} em {project}', job: 'Cargo', newPassword: 'Nova senha', keepPassword: 'Deixe em branco para manter', color: 'Cor das iniciais', save: 'Salvar perfil', language: 'Idioma da interface', currentPassword: 'Senha atual', currentPasswordHint: 'Para trocar o e-mail ou a senha, confirme a senha atual.' },
+    profile: { addPhoto: 'Adicionar foto', changePhoto: 'Trocar foto', removePhoto: 'Remover foto', photoHint: 'PNG, JPG ou WebP. A foto aparece no lugar das iniciais.', photoError: 'Não deu pra ler essa imagem.', password: 'Senha', passwordHint: 'Para trocar a senha, confirme a atual.', confirmPassword: 'Confirmar nova senha', changePassword: 'Alterar senha', emailHint: 'Para trocar o e-mail, confirme a senha atual.', roleTitle: 'Tipo de cadastro: {role}', roleIn: '{role} em {project}', job: 'Cargo', newPassword: 'Nova senha', keepPassword: 'Deixe em branco para manter', color: 'Cor das iniciais', save: 'Salvar perfil', language: 'Idioma da interface', currentPassword: 'Senha atual', currentPasswordHint: 'Para trocar o e-mail ou a senha, confirme a senha atual.', area: 'Minha área', areaHint: 'Sua área em {project}.', initials: 'Iniciais do avatar', initialsHint: 'Até 3 letras. Em branco, usa as do nome.' },
     leave: { title: 'Sair do projeto', hint: 'Você perde o acesso a {project}. Para voltar, alguém precisa convidar você de novo.', button: 'Sair do projeto', confirm: 'Sair de {project}?', confirmBtn: 'Sair' },
     notices: { forUser: 'O que chega pra {name}', bell: 'No sino', mail: 'Por e-mail', bellOf: '{name}: no sino', mailOf: '{name}: por e-mail' },
     users: {
@@ -190,6 +190,8 @@ export const ptBR = {
     board: {
       stages: 'Etapas', stagesHint: 'Deixe o nome em branco para usar o padrão do idioma de cada pessoa.', stageName: 'Nome da etapa {n}', stageColor: 'Cor da etapa {n}',
       columns: 'Colunas da lista', reset: 'Voltar ao padrão', save: 'Salvar quadro',
+      columnsHint: 'Marque as que aparecem, mude a ordem com as setas. Nome em branco usa o padrão do idioma.', showColumn: 'Mostrar {name}', columnName: 'Nome da coluna {name}', columnUp: 'Subir {name}', columnDown: 'Descer {name}',
+      dialog: 'Colunas e cores', dialogHint: 'Vale para todo o projeto: quadro e lista.',
     },
     project: {
       name: 'Nome do projeto', ice: 'Cálculo da nota ICE', media: 'Média dos três critérios (0 a 10)', produto: 'Produto I × C × F (0 a 1000)',

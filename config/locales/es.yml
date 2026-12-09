@@ -123,6 +123,7 @@ es:
     attributes:
       user:
         password_challenge: Contraseña actual
+        avatar_initials: Iniciales del avatar
       smtp_setting:
         address: Servidor
         port: Puerto

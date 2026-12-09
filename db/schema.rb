@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_150001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -226,6 +226,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150000) do
     t.string "locale"
     t.boolean "system_admin", default: false, null: false
     t.string "avatar_version"
+    t.string "avatar_initials"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 

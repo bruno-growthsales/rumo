@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Head, router, usePage } from '@inertiajs/react'
 import { toast } from 'sonner'
-import type { Card, CardHistory, Permission, Project, Solution, View } from '@/types'
+import type { Card, CardHistory, Color, Permission, Project, Solution, View } from '@/types'
 import { AppShell, PageHeading } from '@/layouts/app-shell'
 import { ProjectContext, makeStage, type Ctx } from '@/components/rumo/context'
 import { FilterBar, type Filter } from '@/components/rumo/filter-bar'
@@ -17,6 +17,7 @@ import { Execute } from '@/components/rumo/views/execute'
 import { Measure } from '@/components/rumo/views/measure'
 import { Bi } from '@/components/rumo/views/bi'
 import { Segmented } from '@/components/rumo/segmented'
+import { BoardEditorDialog } from '@/components/rumo/board-editor'
 import { api } from '@/lib/actions'
 import { passCard } from '@/lib/filtering'
 import { useI18n } from '@/lib/i18n'
@@ -29,6 +30,7 @@ type Props = {
   openCardId: number | null
   history?: CardHistory
   today: string
+  boardOptions: { stageColors: Color[]; listColumns: string[] }
 }
 
 const VIA: Record<View, string> = { quadro: 'board', decidir: 'decide', fazer: 'do', medir: 'measure', bi: 'bi' }
@@ -44,7 +46,7 @@ const savedFilters = (projectId: number): { filters: Filter[]; text: string } =>
 }
 export const VIEW_PATH = (projectId: number, v: View) => (v === 'quadro' ? `/projects/${projectId}` : `/projects/${projectId}/${v}`)
 
-export default function ProjectShow({ view, permission, project, openCardId, history = { logs: [], comments: [] }, today }: Props) {
+export default function ProjectShow({ view, permission, project, openCardId, history = { logs: [], comments: [] }, today, boardOptions }: Props) {
   const page = usePage()
   const i18n = useI18n()
   const { t, fmt } = i18n
@@ -190,6 +192,8 @@ export default function ProjectShow({ view, permission, project, openCardId, his
             {view === 'quadro' && (
               <Segmented value={layout} label={t('board.layout')} options={[['kanban', t('board.kanban')], ['lista', t('board.list')]]} onChange={(v) => { setLayout(v); localStorage.setItem('rumo:layout', v) }} />
             )}
+            {/* Como em Configurações › Quadro: só quem administra o projeto. */}
+            {view === 'quadro' && permission.admin && <BoardEditorDialog projectId={project.id} board={project.board} stageColors={boardOptions.stageColors} allColumns={boardOptions.listColumns} via={layout === 'lista' ? 'list' : 'board'} />}
           </div>
         </PageHeading>
         {(filters.length > 0 || text) && !shown.length && <p role="status" className="mb-4 text-sm text-muted-foreground">{t('filter.none')}</p>}
