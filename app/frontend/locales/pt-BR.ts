@@ -163,7 +163,7 @@ export const ptBR = {
   },
   newProblem: {
     title: 'Novo problema', subtitle: 'Comece pelo que incomoda. As soluções vêm depois, como ideias com nota.', what: 'Qual é o problema?', whatHint: 'Ex.: Boletos vencem sem nenhum aviso',
-    impact: 'Impacto desejado', impactHint: 'Ex.: Receber mais pagamentos em dia', area: 'Área', firstIdea: 'Primeira ideia (opcional)', haveIdea: 'Já tenho uma ideia', create: 'Criar problema',
+    impact: 'Impacto desejado', impactHint: 'Ex.: Receber mais pagamentos em dia', area: 'Área', firstIdea: 'Primeira ideia (opcional)', haveIdea: 'Já tenho uma ideia', create: 'Criar problema', project: 'Projeto', saveAndIdeas: 'Salvar e criar ideias',
   },
   search: { commands: 'Comandos', title: 'Buscar', description: 'Cards, soluções, comentários e telas', placeholder: 'Buscar card, solução, comentário ou tela…', cards: 'Cards', solutions: 'Soluções e ideias', comments: 'Comentários', otherProjects: 'Outros projetos', screens: 'Telas', create: 'Criar problema: {title}' },
   auth: {

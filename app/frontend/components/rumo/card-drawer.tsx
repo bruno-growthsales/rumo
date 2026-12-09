@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, History, MoreHorizontal, Plus, ShieldCheck, Trash2, X } from 'lucide-react'
-import type { Pending } from '@/lib/rumo'
 import type { Card, CardHistory } from '@/types'
 import { api } from '@/lib/actions'
 import { byRank, decision, nota, reqText, solScore } from '@/lib/rumo'
@@ -20,20 +19,18 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { logText, viaText } from './log-text'
 import { areaName, peopleOf, useProject } from './context'
 
-type Queue = { pos: number; total: number; item: Pending; onNext: () => void }
-
 // Clicar no aviso (ex.: "Desfazer") não fecha o painel.
 const keepForToast = (e: { target: EventTarget | null; preventDefault: () => void }) => {
   if (e.target instanceof Element && e.target.closest('[data-sonner-toaster]')) e.preventDefault()
 }
-type Props = { card: Card | null; history: CardHistory; siblings: Card[]; onClose: () => void; queue?: Queue }
+type Props = { card: Card | null; history: CardHistory; siblings: Card[]; onClose: () => void }
 
 // Campo que salva ao sair (blur) ou com Enter, e só se mudou.
-function TextField({ id, label, hint, value, field, card, multiline, missing }: { id: string; label: string; hint?: string; value: string | null; field: string; card: Card; multiline?: boolean; missing?: boolean }) {
+export function TextField({ id, label, hint, value, field, card, multiline, missing, via }: { id: string; label: string; hint?: string; value: string | null; field: string; card: Card; multiline?: boolean; missing?: boolean; via?: string }) {
   const ctx = useProject()
   const [v, setV] = useState(value ?? '')
   useEffect(() => setV(value ?? ''), [value])
-  const commit = () => v !== (value ?? '') && api.updateCard(card.id, { [field]: v }, ctx.via)
+  const commit = () => v !== (value ?? '') && api.updateCard(card.id, { [field]: v }, via ?? ctx.via)
   const common = { id, value: v, disabled: !card.canEdit, placeholder: hint ?? '', onChange: (e: { target: { value: string } }) => setV(e.target.value), onBlur: commit, 'aria-invalid': missing || undefined }
   return (
     <div className="grid gap-1.5">
@@ -223,7 +220,7 @@ function Comments({ card, history }: { card: Card; history: CardHistory }) {
   )
 }
 
-export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
+export function CardDrawer({ card, history, siblings, onClose }: Props) {
   const ctx = useProject()
   const { t, fmt, locale } = ctx.i18n
   const [hist, setHist] = useState(false)
@@ -330,19 +327,6 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                 <X />
               </Button>
             </div>
-            {queue && (
-              // Fila "Resolver pendências": posição, motivo e a próxima.
-              <div className="flex flex-wrap items-center gap-3 border-b bg-paper-2 px-4 py-2.5" role="status">
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="font-medium tabular-nums">{t('queue.pos', { pos: queue.pos, total: queue.total })}</span>
-                  <span className="text-ink-3"> · {t(`queue.why.${queue.item.key}` as Key, { date: fmt(queue.item.date) })}</span>
-                </span>
-                <Button size="sm" onClick={queue.onNext}>
-                  {queue.pos < queue.total ? t('queue.next') : t('queue.finish')}
-                </Button>
-              </div>
-            )}
-
             <div className="flex gap-1 px-4 pt-3" aria-hidden="true">
               {[0, 1, 2, 3, 4].map((i) => (
                 <span key={i} className={cn('h-1 flex-1 rounded-full', !canceled && i <= stage ? 'bg-ink' : 'bg-paper-4')} />

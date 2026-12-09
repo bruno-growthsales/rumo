@@ -16,7 +16,13 @@ class CardsController < ApplicationController
         card.log!(kind: "acao", what: "idea.created", to: sol.title, solution: sol)
       end
     end
-    redirect_to project_path(project, card: card.id), notice: t("flash.card_created")
+    # "Salvar e criar ideias": volta ao quadro e o cliente abre o modal rápido do card novo.
+    if params[:then] == "quick"
+      flash.inertia[:quick] = card.id
+      redirect_to project_path(project), notice: t("flash.card_created")
+    else
+      redirect_to project_path(project, card: card.id), notice: t("flash.card_created")
+    end
   rescue ActiveRecord::RecordInvalid
     back_with_errors(card)
   end
@@ -32,12 +38,12 @@ class CardsController < ApplicationController
     target = params.require(:stage).to_i
     reached = @card.move_to!(target)
     flash.inertia[:moved] = { cardId: @card.id, from: before, to: reached } if reached != before
-    if reached == before
-      redirect_back_or_to project_path(@card.project), alert: t("flash.missing", list: @card.missing_text)
-    elsif reached < target
-      redirect_back_or_to project_path(@card.project), alert: t("flash.stopped", stage: @card.stage_name, list: @card.missing_text)
-    else
+    if reached == target
       redirect_back_or_to project_path(@card.project), notice: t("flash.moved", stage: @card.stage_name)
+    else
+      # Recusa por requisito: o cliente abre o modal rápido do card mostrando o que falta.
+      flash.inertia[:refused] = { cardId: @card.id, to: target } if @card.missing.any?
+      redirect_back_or_to project_path(@card.project)
     end
   end
 

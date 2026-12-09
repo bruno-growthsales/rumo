@@ -15,7 +15,8 @@ export type Ctx = {
   stage: (n: number) => string
   openCard: (id: number) => void
   editSolution: (card: Card, solution?: Solution | null) => void
-  quickCard: (id: number) => void
+  // add: abre já com o formulário de nova ideia/solução (o "+" do quadro e da lista).
+  quickCard: (id: number, add?: boolean) => void
   newProblemFrom?: (originId: number) => void
 }
 

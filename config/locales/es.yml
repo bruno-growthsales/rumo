@@ -67,8 +67,6 @@ es:
     card_canceled: Tarjeta cancelada
     card_reopened: Tarjeta reabierta como Idea
     card_restored: "Tarjeta de vuelta en %{stage}"
-    missing: "Falta: %{list}"
-    stopped: "Se detuvo en %{stage}. Falta: %{list}"
     moved: "Movida a %{stage}"
     idea_removed: Idea eliminada
     solution_removed: Solución eliminada

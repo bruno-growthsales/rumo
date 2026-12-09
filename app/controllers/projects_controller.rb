@@ -10,6 +10,8 @@ class ProjectsController < ApplicationController
       project: InertiaRails.live(project) { ProjectSnapshot.new(project, Current.user).to_h },
       openCardId: params[:card]&.to_i,
       history: -> { card_history(project, params[:card]) },
+      # Projetos onde dá pra criar problema, com as áreas de cada um (seletor do Novo problema).
+      createIn: -> { creatable_projects },
       today: Date.current.iso8601,
       # Opções do editor de colunas e cores (botão ao lado de Kanban/Lista)
       boardOptions: { stageColors: Project::STAGE_COLORS, listColumns: Project::LIST_COLUMNS }
@@ -46,6 +48,12 @@ class ProjectsController < ApplicationController
   end
 
   private
+    def creatable_projects
+      Permission.creatable_projects(Current.user).includes(:areas).order(:name).map do |p|
+        { id: p.id, name: p.name, areas: p.areas.map { |a| { id: a.id, name: a.name } } }
+      end
+    end
+
     # Histórico e comentários do card aberto.
     def card_history(project, card_id)
       return { logs: [], comments: [] } if card_id.blank?

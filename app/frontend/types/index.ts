@@ -4,6 +4,10 @@ export type FlashData = {
   moved?: { cardId: number; from: number; to: number }
   canceled?: { cardId: number; message: string }
   removed?: { solutionId: number; message: string }
+  // Mudança de etapa recusada por requisito: abre o modal rápido do card.
+  refused?: { cardId: number; to: number }
+  // Card criado com "Salvar e criar ideias": abre o modal rápido dele.
+  quick?: number
 }
 
 export type Color = 'cinza' | 'azul' | 'dourado' | 'verde' | 'terracota' | 'preto'
@@ -46,6 +50,8 @@ export type PendingInvitation = { id: number; email: string; role: Role }
 
 export type Member = { id: number; name: string; initials: string; avatarUrl: string | null; color: Color; job: string | null; email: string; role: Role; areaId: number | null; membershipId: number }
 export type Area = { id: number; name: string }
+// Projeto onde a pessoa pode criar problema (seletor do Novo problema).
+export type CreatableProject = { id: number; name: string; areas: Area[] }
 
 export type Step = { id: number; title: string; done: boolean; startsOn: string | null; dueOn: string | null; assigneeIds: number[] }
 
