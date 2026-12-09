@@ -72,12 +72,12 @@ es:
     idea_removed: Idea eliminada
     solution_removed: Solución eliminada
     profile_saved: Perfil guardado
-    invited: "Invitación enviada a %{email}"
-    joined: "%{name} se unió al proyecto"
+    member_added: "%{email} fue agregado al proyecto y recibirá un correo."
     last_admin: El proyecto necesita al menos un administrador
     member_removed: Eliminado del proyecto
     area_in_use: "Área en uso: cámbiala en las tarjetas antes de eliminarla"
     rate_limited: Demasiados intentos. Vuelve a intentarlo en unos minutos.
+    invites_limited: Demasiadas invitaciones en poco tiempo. Vuelve a intentarlo más tarde.
     bad_login: El correo o la contraseña no coinciden.
     account_created: Cuenta creada. Ahora crea tu primer proyecto.
     reset_sent: Si el correo está registrado, enviamos el enlace para crear una nueva contraseña.
@@ -123,6 +123,11 @@ es:
       body: "Te invitaron al proyecto %{project} en Rumo."
       body_html: "Te invitaron al proyecto <strong>%{project}</strong> en Rumo."
       link: Crear mi contraseña
+    added:
+      subject: "Te agregaron a %{project} en Rumo"
+      body: "%{inviter} (%{email}) te agregó al proyecto %{project} en Rumo."
+      body_html: "%{inviter} (%{email}) te agregó al proyecto <strong>%{project}</strong> en Rumo."
+      unknown: Si no conoces este proyecto o a esta persona, pídele que te quite.
     deadlines:
       subject:
         one: "Rumo: 1 plazo necesita atención"
