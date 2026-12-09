@@ -160,7 +160,7 @@ export const es: Messages = {
   templates: { company: 'Empresa', digital_product: 'Producto digital', event: 'Evento', campaign: 'Campaña', blank: 'En blanco' },
   settings: {
     title: 'Configuración', sections: 'Secciones',
-    tabs: { perfil: 'Perfil', avisos: 'Notificaciones', usuarios: 'Usuarios', areas: 'Áreas', quadro: 'Tablero', projeto: 'Proyecto', historico: 'Historial' },
+    tabs: { perfil: 'Perfil', avisos: 'Notificaciones', usuarios: 'Usuarios', areas: 'Áreas', quadro: 'Tablero', projeto: 'Proyecto', historico: 'Historial', sistema: 'Sistema' },
     profile: { roleIn: '{role} en {project}', job: 'Cargo', newPassword: 'Nueva contraseña', keepPassword: 'Déjala en blanco para mantenerla', color: 'Color de las iniciales', save: 'Guardar perfil', language: 'Idioma de la interfaz', currentPassword: 'Contraseña actual', currentPasswordHint: 'Para cambiar el correo o la contraseña, confirma tu contraseña actual.' },
     leave: { title: 'Salir del proyecto', hint: 'Pierdes el acceso a {project}. Para volver, alguien tiene que invitarte de nuevo.', button: 'Salir del proyecto', confirm: '¿Salir de {project}?', confirmBtn: 'Salir' },
     notices: { forUser: 'Lo que le llega a {name}', bell: 'En la app', mail: 'Por correo', bellOf: '{name}: en la app', mailOf: '{name}: por correo' },
@@ -183,6 +183,16 @@ export const es: Messages = {
       title: 'Historial del proyecto', checking: 'Revisando la secuencia…', intact: 'Secuencia íntegra. {count} registros, ninguno modificado.', broken: 'Atención: hay un registro fuera de secuencia.',
       export: 'Exportar historial (JSON)', exportHint: 'El archivo trae la cadena de hashes y la firma del último registro. Verifícalo con: bin/rails "rumo:verify[archivo.json]"', head: 'Último hash: {hash}',
       card: 'Tarjeta', empty: 'Sin registros.',
+    },
+    system: {
+      smtp: 'Correo (SMTP)', smtpHint: 'Servidor usado en todos los correos de Rumo: invitaciones, contraseñas y avisos. Vale para toda la instancia, no solo para este proyecto.',
+      source: 'Configuración en uso:', sources: { interface: 'guardada aquí en la interfaz', env: 'variables de entorno (SMTP_*)', none: 'ninguna, los correos no salen' },
+      updated: 'Guardada por {name} el {date}.', address: 'Servidor', addressHint: 'smtp.tuproveedor.com', port: 'Puerto', username: 'Usuario', password: 'Contraseña',
+      keepPassword: 'Déjalo en blanco para mantener la contraseña guardada', noPassword: 'No hay contraseña guardada', removePassword: 'Eliminar la contraseña guardada',
+      authentication: 'Autenticación', auths: { plain: 'PLAIN', login: 'LOGIN', cram_md5: 'CRAM-MD5' }, starttls: 'Usar STARTTLS',
+      starttlsHint: 'Recomendado en el puerto 587. En el puerto 465 la conexión ya usa TLS directo.', from: 'Remitente', fromHint: 'Ej.: Rumo <no-reply@tudominio.com>. En blanco, usa MAIL_FROM.',
+      save: 'Guardar correo', test: 'Enviar correo de prueba', testHint: 'Usa la configuración guardada y envía a {email}. Guarda antes de probar.',
+      remove: 'Eliminar configuración', removeConfirm: '¿Eliminar la configuración de correo?', removeHint: 'Rumo vuelve a usar las variables de entorno SMTP_*, si existen. La contraseña guardada se borra.',
     },
   },
 }

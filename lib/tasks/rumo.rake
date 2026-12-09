@@ -21,3 +21,24 @@ namespace :rumo do
     end
   end
 end
+
+# Admin do sistema (instância): só por aqui, rodando no servidor. Nada de conceder por
+# e-mail (variável ou cadastro): o Rumo não confirma e-mail, e quem cadastrasse o
+# endereço antes do dono viraria admin.
+namespace :rumo do
+  desc "Torna alguém admin do sistema: bin/rails 'rumo:system_admin[email]'"
+  task :system_admin, [ :email ] => :environment do |_, args|
+    user = User.find_by(email_address: args.fetch(:email).strip.downcase) or abort("Nenhuma conta com o e-mail #{args[:email]}")
+    user.update!(system_admin: true)
+    puts "#{user.email_address} agora é admin do sistema"
+  end
+
+  namespace :system_admin do
+    desc "Tira o acesso de admin do sistema: bin/rails 'rumo:system_admin:revoke[email]'"
+    task :revoke, [ :email ] => :environment do |_, args|
+      user = User.find_by(email_address: args.fetch(:email).strip.downcase) or abort("Nenhuma conta com o e-mail #{args[:email]}")
+      user.update!(system_admin: false)
+      puts "#{user.email_address} não é mais admin do sistema"
+    end
+  end
+end

@@ -90,6 +90,10 @@ pt-BR:
     imported: "Importado: %{cards} problemas e %{ideas} ideias"
     import_invalid: Não consegui ler o arquivo. Envie um CSV com cabeçalho.
     import_errors: "Nada foi importado. %{count} linhas sem problema ou ideia (linhas %{lines})."
+    smtp_saved: Configuração de e-mail salva
+    smtp_removed: "Configuração de e-mail removida: vale a das variáveis de ambiente, se houver"
+    smtp_test_sent: "E-mail de teste enviado para %{email}"
+    smtp_test_failed: "O e-mail de teste não foi enviado. Confira servidor, porta, usuário e senha. Erro: %{error}"
   errors:
     project_name: Dê um nome ao projeto
   activerecord:
@@ -114,9 +118,19 @@ pt-BR:
     attributes:
       user:
         password_challenge: Senha atual
+      smtp_setting:
+        address: Servidor
+        port: Porta
+        username: Usuário
+        password: Senha
+        authentication: Autenticação
+        from_address: Remetente
   mailer:
     hello: "Olá, %{name}."
     open: Abrir o Rumo
+    smtp_test:
+      subject: "Rumo: e-mail de teste"
+      body: Se você recebeu esta mensagem, o envio de e-mails do Rumo está funcionando.
     reset:
       subject: "Rumo: criar uma nova senha"
       body: "Para criar uma nova senha no Rumo, abra:"

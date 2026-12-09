@@ -73,8 +73,10 @@ Rails.application.configure do
   end
 
   config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "localhost"), protocol: ENV.fetch("APP_PROTOCOL", "https") }
+  # Sempre SMTP: o servidor pode vir das variáveis abaixo ou ser salvo depois na
+  # interface (SmtpSetting, lido a cada envio e com prioridade sobre as variáveis).
+  config.action_mailer.delivery_method = :smtp
   if ENV["SMTP_ADDRESS"].present?
-    config.action_mailer.delivery_method = :smtp
     config.action_mailer.smtp_settings = {
       address: ENV["SMTP_ADDRESS"],
       port: ENV.fetch("SMTP_PORT", 587).to_i,
