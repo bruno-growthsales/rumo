@@ -81,6 +81,8 @@ pt-BR:
     left_project: "Você saiu de %{project}"
     area_in_use: "Área em uso: troque nos cards antes de remover"
     rate_limited: Muitas tentativas. Tente de novo em alguns minutos.
+    signup_closed: O cadastro está fechado. Peça um convite a quem administra o Rumo.
+    turnstile_failed: Não conseguimos confirmar que é você. Tente de novo.
     invites_limited: Muitos convites em pouco tempo. Tente de novo mais tarde.
     bad_login: E-mail ou senha não conferem.
     account_created: Conta criada. Agora crie seu primeiro projeto.

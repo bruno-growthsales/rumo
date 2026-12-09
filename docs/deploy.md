@@ -41,6 +41,8 @@ Fill in `.env.production`. It is git-ignored, and `config/deploy.yml` reads it, 
 | `DATABASE_URL` | for a managed database | Example: `postgres://user:pass@host:5432/rumo_production?sslmode=require` |
 | `MAIL_FROM` | no | Sender of the emails. Defaults to `no-reply@APP_HOST` |
 | `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | no | Without SMTP, no emails are sent |
+| `ALLOW_SIGNUP` | no | `false` closes sign-up on the login screen: accounts only come in by invitation. Defaults to open |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | no | [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) on sign-in, sign-up and password reset. Off unless both are set |
 | `KAMAL_SSH_USER` | no | Defaults to `root` |
 | `KAMAL_ARCH` | no | `amd64` (default) or `arm64` |
 | `KAMAL_IMAGE`, `KAMAL_REGISTRY`, `KAMAL_REGISTRY_USER`, `KAMAL_REGISTRY_PASSWORD` | no | External registry. Without it, Kamal uses a local registry and sends the image over SSH |
