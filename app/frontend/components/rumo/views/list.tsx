@@ -156,7 +156,7 @@ export function ListView({ cards }: { cards: Card[] }) {
                           {c.title}
                         </button>
                         {c.canEdit && c.stage < 3 && (
-                          <button type="button" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-brand hover:bg-brand-50" onClick={() => ctx.quickCard(c.id)} aria-label={c.stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}>
+                          <button type="button" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-brand hover:bg-brand-50" onClick={() => ctx.quickCard(c.id, true)} aria-label={c.stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}>
                             <Plus className="size-4" />
                           </button>
                         )}

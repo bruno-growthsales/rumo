@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Head, router, usePage } from '@inertiajs/react'
 import { toast } from 'sonner'
-import type { Card, CardHistory, Permission, Project, Solution, View } from '@/types'
+import type { Card, CardHistory, CreatableProject, Permission, Project, Solution, View } from '@/types'
 import { AppShell, PageHeading } from '@/layouts/app-shell'
 import { ProjectContext, makeStage, type Ctx } from '@/components/rumo/context'
 import { FilterBar, type Filter } from '@/components/rumo/filter-bar'
@@ -28,6 +28,7 @@ type Props = {
   project: Project
   openCardId: number | null
   history?: CardHistory
+  createIn?: CreatableProject[]
   today: string
 }
 
@@ -44,7 +45,7 @@ const savedFilters = (projectId: number): { filters: Filter[]; text: string } =>
 }
 export const VIEW_PATH = (projectId: number, v: View) => (v === 'quadro' ? `/projects/${projectId}` : `/projects/${projectId}/${v}`)
 
-export default function ProjectShow({ view, permission, project, openCardId, history = { logs: [], comments: [] }, today }: Props) {
+export default function ProjectShow({ view, permission, project, openCardId, history = { logs: [], comments: [] }, createIn = [], today }: Props) {
   const page = usePage()
   const i18n = useI18n()
   const { t, fmt } = i18n
@@ -56,18 +57,23 @@ export default function ProjectShow({ view, permission, project, openCardId, his
   useEffect(() => sessionStorage.setItem(filterKey(project.id), JSON.stringify({ filters, text })), [project.id, filters, text])
   const [editing, setEditing] = useState<{ cardId: number; solutionId: number | null } | null>(null)
   const [newProblem, setNewProblem] = useState<string | null>(null)
-  const [quickId, setQuickId] = useState<number | null>(null)
+  const [quick, setQuick] = useState<{ id: number; add: boolean } | null>(null)
   const [originId, setOriginId] = useState<number | null>(null)
-  // Fila "Resolver pendências": passa card a card pelo painel lateral.
+  // Fila "Resolver pendências": passa card a card pelo modal rápido.
   const [queue, setQueue] = useState<{ items: Pending[]; i: number } | null>(null)
   const mode = project.iceMode
 
-  // Desfazer a última mudança de etapa.
   useEffect(() => {
-    const moved = page.flash.moved
-    if (!moved) return
-    const stage = makeStage(i18n, project)
-    toast(t('flashMoved', { stage: stage(moved.to) }), { action: { label: t('undo'), onClick: () => api.move(moved.cardId, moved.from, 'board') } })
+    const { moved, refused, quick: created } = page.flash
+    // Desfazer a última mudança de etapa.
+    if (moved) {
+      const stage = makeStage(i18n, project)
+      toast(t('flashMoved', { stage: stage(moved.to) }), { action: { label: t('undo'), onClick: () => api.move(moved.cardId, moved.from, 'board') } })
+    }
+    // Etapa recusada por requisito: o modal rápido mostra o que falta (como no design).
+    if (refused) setQuick({ id: refused.cardId, add: false })
+    // "Salvar e criar ideias": o card novo abre direto no modal rápido.
+    if (created) setQuick({ id: created, add: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page.flash])
 
@@ -90,7 +96,10 @@ export default function ProjectShow({ view, permission, project, openCardId, his
       via: VIA[view],
       openCard: (id) => router.visit(url(id), { preserveState: true, preserveScroll: true, only: ['openCardId', 'history'] }),
       editSolution: (card: Card, sol?: Solution | null) => setEditing({ cardId: card.id, solutionId: sol?.id ?? null }),
-      quickCard: (id: number) => setQuickId(id),
+      quickCard: (id: number, add = false) => {
+        setQueue(null)
+        setQuick({ id, add })
+      },
       newProblemFrom: permission.canCreate ? (id: number) => { setOriginId(id); setNewProblem('') } : undefined,
     }
     // i18n muda junto com o idioma
@@ -106,7 +115,6 @@ export default function ProjectShow({ view, permission, project, openCardId, his
   const editCard = editing ? project.cards.find((c) => c.id === editing.cardId) ?? null : null
   const editSol = editCard && editing?.solutionId ? editCard.solutions.find((s) => s.id === editing.solutionId) ?? null : null
   const closeCard = () => {
-    setQueue(null)
     router.visit(window.location.pathname, { preserveState: true, preserveScroll: true, only: ['openCardId'] })
   }
   useEffect(() => {
@@ -114,7 +122,7 @@ export default function ProjectShow({ view, permission, project, openCardId, his
       const items = pendings(project.cards.filter((c) => c.stage !== 5), mode, today)
       if (!items.length) return toast(t('queue.none'))
       setQueue({ items, i: 0 })
-      ctx.openCard(items[0].id)
+      setQuick({ id: items[0].id, add: false })
     }
     // Atalho "p" fora de campos de texto, como no design.
     const key = (e: KeyboardEvent) => {
@@ -140,17 +148,21 @@ export default function ProjectShow({ view, permission, project, openCardId, his
       document.removeEventListener('keydown', key)
     }
   }, [project.cards, project.id, mode, today, ctx, t, permission.canCreate])
+  const closeQuick = () => {
+    setQuick(null)
+    setQueue(null)
+  }
   const nextInQueue = () => {
     if (!queue) return
     const i = queue.i + 1
     if (i >= queue.items.length) {
-      closeCard()
+      closeQuick()
       return toast.success(t('queue.done'))
     }
     setQueue({ ...queue, i })
-    ctx.openCard(queue.items[i].id)
+    setQuick({ id: queue.items[i].id, add: false })
   }
-  const queueItem = queue && openCard?.id === queue.items[queue.i]?.id ? queue.items[queue.i] : null
+  const queueItem = queue && quick?.id === queue.items[queue.i]?.id ? queue.items[queue.i] : null
 
   const doing = live.flatMap((c) => c.solutions.filter((s) => doingSol(c, s)).map((s) => ({ c, s })))
   const ideas = live.filter((c) => c.stage < 3).flatMap((c) => c.solutions.filter((s) => !s.inUse && !s.done)).sort(byRank(mode))
@@ -211,16 +223,15 @@ export default function ProjectShow({ view, permission, project, openCardId, his
           />
         )}
 
-        <CardDrawer
-          card={openCard}
-          history={history}
-          siblings={siblings}
-          onClose={closeCard}
+        <CardDrawer card={openCard} history={history} siblings={siblings} onClose={closeCard} />
+        <QuickCard
+          card={quick ? (project.cards.find((c) => c.id === quick.id) ?? null) : null}
+          add={quick?.add}
+          onClose={closeQuick}
           queue={queueItem && queue ? { pos: queue.i + 1, total: queue.items.length, item: queueItem, onNext: nextInQueue } : undefined}
         />
-        <QuickCard card={quickId ? (project.cards.find((c) => c.id === quickId) ?? null) : null} onClose={() => setQuickId(null)} />
         <SolutionEditor card={editCard} solution={editSol} open={!!editing} onClose={() => setEditing(null)} />
-        {permission.canCreate && <NewProblem open={newProblem !== null} initialTitle={newProblem ?? ''} originId={originId} onClose={() => { setNewProblem(null); setOriginId(null) }} />}
+        {permission.canCreate && <NewProblem open={newProblem !== null} initialTitle={newProblem ?? ''} originId={originId} projects={createIn} onClose={() => { setNewProblem(null); setOriginId(null) }} />}
         <CommandSearch onNewProblem={permission.canCreate ? (x) => setNewProblem(x) : undefined} />
       </AppShell>
     </ProjectContext.Provider>

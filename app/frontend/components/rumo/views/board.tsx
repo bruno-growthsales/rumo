@@ -23,8 +23,8 @@ export function Board({ cards, canceled, order }: { cards: Card[]; canceled: Car
   const [expanded, setExpanded] = useState<Record<number, boolean>>({})
   const [showCanceled, setShowCanceled] = useState(false)
   // Card movido pelo menu: quando os dados voltam, o foco volta para ele e o
-  // leitor de tela anuncia onde ficou. Se o servidor recusou, o aviso de erro
-  // já sai pelo toast.
+  // leitor de tela anuncia onde ficou. Se o servidor recusou por requisito,
+  // a página abre o modal rápido do card mostrando o que falta.
   const moving = useRef<{ id: number; stage: number } | null>(null)
   const [said, setSaid] = useState('')
   const mode = ctx.project.iceMode
@@ -246,7 +246,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
         {c.canEdit && c.stage < 3 && (
           <button
             type="button"
-            onClick={() => ctx.quickCard(c.id)}
+            onClick={() => ctx.quickCard(c.id, true)}
             className="inline-flex size-7 items-center justify-center rounded-md text-brand hover:bg-brand-50"
             aria-label={c.stage === 0 ? t('board.newIdeaIn', { title: c.title }) : t('board.newSolutionIn', { title: c.title })}
           >

@@ -16,6 +16,55 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_path(@project, card: Card.last.id)
   end
 
+  test "cria no projeto escolhido, entre os do usuário" do
+    other = build_project(admin: users(:two), gestor: users(:one))
+    sign_in_as users(:one)
+    assert_difference -> { other.cards.count } => 1 do
+      post project_cards_path(other), params: { title: "Notas atrasam", area_id: other.areas.first.id }, headers: { "X-Rumo-Via" => "new_problem" }
+    end
+    assert_redirected_to project_path(other, card: other.cards.last.id)
+  end
+
+  test "não cria em projeto onde é leitor nem em projeto alheio" do
+    reader = build_project(admin: users(:two), leitor: users(:one))
+    sign_in_as users(:one)
+    assert_no_difference -> { reader.cards.count } do
+      post project_cards_path(reader), params: { title: "Lido" }
+    end
+    assert_redirected_to root_path
+
+    outsider = User.create!(name: "Fora", email_address: "fora@example.com", password: "password123")
+    sign_in_as outsider
+    post project_cards_path(@project), params: { title: "Invadido" }
+    assert_response :not_found
+  end
+
+  test "lista só os projetos onde pode criar, com as áreas" do
+    build_project(admin: users(:two), leitor: users(:one))
+    sign_in_as users(:one)
+    get project_path(@project)
+    create_in = inertia_props["createIn"]
+    assert_equal [ @project.id ], create_in.map { |p| p["id"] }
+    assert_equal @project.areas.map(&:name), create_in.first["areas"].map { |a| a["name"] }
+  end
+
+  test "salvar e criar ideias volta ao quadro e pede o modal rápido do card" do
+    sign_in_as users(:one)
+    post project_cards_path(@project), params: { title: "Boletos vencem", then: "quick" }, headers: { "X-Rumo-Via" => "new_problem" }
+    card = @project.cards.find_by!(title: "Boletos vencem")
+    assert_redirected_to project_path(@project)
+    assert_equal card.id, flash[:inertia]["quick"]
+  end
+
+  test "mudança de etapa recusada por requisito avisa o card, sem erro" do
+    idea = @project.cards.create!(title: "Sem impacto", area: @project.areas.first)
+    sign_in_as users(:one)
+    post move_card_path(idea), params: { stage: 2 }, headers: { "X-Rumo-Via" => "board" }
+    assert idea.reload.idea?
+    assert_equal({ "cardId" => idea.id, "to" => 2 }, flash[:inertia]["refused"].stringify_keys)
+    assert_nil flash[:alert]
+  end
+
   test "move registra a etapa e o lugar da mudança" do
     sign_in_as users(:one)
     post move_card_path(@card), params: { stage: 2 }, headers: { "X-Rumo-Via" => "board" }

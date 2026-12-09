@@ -5,26 +5,32 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import type { CreatableProject } from '@/types'
 import { useProject } from './context'
 
-// Novo problema: o que incomoda, o impacto desejado, a área e (opcional) a primeira ideia.
-export function NewProblem({ open, initialTitle = '', originId = null, onClose }: { open: boolean; initialTitle?: string; originId?: number | null; onClose: () => void }) {
+// Novo problema: o projeto, o que incomoda, o impacto desejado, a área e (opcional)
+// a primeira ideia. "Salvar e criar ideias" cria e já abre o modal rápido do card.
+export function NewProblem({ open, initialTitle = '', originId = null, projects, onClose }: { open: boolean; initialTitle?: string; originId?: number | null; projects: CreatableProject[]; onClose: () => void }) {
   const ctx = useProject()
   const { t } = ctx.i18n
   const [withIdea, setWithIdea] = useState(true)
-  const form = useForm({ title: '', impact: '', area_id: '', origin_card_id: '' as number | '', idea: { title: '' } })
+  const here = projects.some((p) => p.id === ctx.project.id) ? ctx.project.id : (projects[0]?.id ?? ctx.project.id)
+  const form = useForm({ project_id: here, title: '', impact: '', area_id: '', origin_card_id: '' as number | '', idea: { title: '' }, then: '' })
   const origin = originId ? ctx.project.cards.find((c) => c.id === originId) : null
+  const areas = projects.find((p) => p.id === form.data.project_id)?.areas ?? ctx.project.areas
   useEffect(() => {
     if (open && initialTitle) form.setData('title', initialTitle)
-    // Problema que nasce de outro card (ex.: o que sobrou de uma meta não atingida).
-    if (open) form.setData('origin_card_id', originId ?? '')
+    // Problema que nasce de outro card (ex.: o que sobrou de uma meta não atingida)
+    // fica no projeto do card de origem.
+    if (open) form.setData((d) => ({ ...d, origin_card_id: originId ?? '', project_id: originId ? ctx.project.id : d.project_id }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialTitle, originId])
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault()
-    form.transform((d) => (withIdea && d.idea.title.trim() ? d : { ...d, idea: { title: '' } }))
-    form.post(`/projects/${ctx.project.id}/cards`, {
+  const submit = (e: React.FormEvent | null, then = '') => {
+    e?.preventDefault()
+    // O projeto vai no endereço; o servidor só aceita projetos da própria pessoa.
+    form.transform(({ project_id: _, ...d }) => ({ ...(withIdea && d.idea.title.trim() ? d : { ...d, idea: { title: '' } }), then }))
+    form.post(`/projects/${form.data.project_id}/cards`, {
       headers: { 'X-Rumo-Via': 'new_problem' },
       preserveScroll: true,
       onSuccess: () => {
@@ -51,20 +57,38 @@ export function NewProblem({ open, initialTitle = '', originId = null, onClose }
             <Label htmlFor="np-impact">{t('newProblem.impact')}</Label>
             <Input id="np-impact" value={form.data.impact} onChange={(e) => form.setData('impact', e.target.value)} placeholder={t('newProblem.impactHint')} />
           </div>
-          <div className="grid gap-1.5">
-            <Label>{t('newProblem.area')}</Label>
-            <Select value={form.data.area_id} onValueChange={(v) => form.setData('area_id', v)}>
-              <SelectTrigger className="w-full bg-paper" aria-label={t('newProblem.area')}>
-                <SelectValue placeholder={t('common.chooseArea')} />
-              </SelectTrigger>
-              <SelectContent>
-                {ctx.project.areas.map((a) => (
-                  <SelectItem key={a.id} value={String(a.id)}>
-                    {a.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-1.5">
+              <Label>{t('newProblem.project')}</Label>
+              {/* A área depende do projeto: trocar o projeto limpa a área escolhida. */}
+              <Select value={String(form.data.project_id)} onValueChange={(v) => form.setData((d) => ({ ...d, project_id: Number(v), area_id: '' }))} disabled={!!originId || projects.length < 2}>
+                <SelectTrigger className="w-full bg-paper" aria-label={t('newProblem.project')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {projects.map((p) => (
+                    <SelectItem key={p.id} value={String(p.id)}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>{t('newProblem.area')}</Label>
+              <Select value={form.data.area_id} onValueChange={(v) => form.setData('area_id', v)}>
+                <SelectTrigger className="w-full bg-paper" aria-label={t('newProblem.area')}>
+                  <SelectValue placeholder={t('common.chooseArea')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {areas.map((a) => (
+                    <SelectItem key={a.id} value={String(a.id)}>
+                      {a.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           {withIdea ? (
             <div className="grid gap-1.5">
@@ -80,8 +104,11 @@ export function NewProblem({ open, initialTitle = '', originId = null, onClose }
             <Button type="button" variant="ghost" onClick={onClose}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" disabled={form.processing || !form.data.title.trim()}>
+            <Button type="submit" variant="outline" disabled={form.processing || !form.data.title.trim()}>
               {t('newProblem.create')}
+            </Button>
+            <Button type="button" disabled={form.processing || !form.data.title.trim()} onClick={() => submit(null, 'quick')}>
+              {t('newProblem.saveAndIdeas')}
             </Button>
           </DialogFooter>
         </form>

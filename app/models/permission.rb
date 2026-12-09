@@ -2,6 +2,9 @@
 class Permission
   attr_reader :user, :project, :role
 
+  # Projetos em que a pessoa pode criar cards (a mesma regra de can_create?).
+  def self.creatable_projects(user) = user.projects.where.not(memberships: { role: "leitor" })
+
   def initialize(user, project)
     @user = user
     @project = project

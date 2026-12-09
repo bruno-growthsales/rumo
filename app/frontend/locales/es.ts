@@ -162,7 +162,7 @@ export const es: Messages = {
   },
   newProblem: {
     title: 'Nuevo problema', subtitle: 'Empieza por lo que molesta. Las soluciones vienen después, como ideas con puntaje.', what: '¿Cuál es el problema?', whatHint: 'Ej.: Las facturas vencen sin ningún aviso',
-    impact: 'Impacto deseado', impactHint: 'Ej.: Recibir más pagos a tiempo', area: 'Área', firstIdea: 'Primera idea (opcional)', haveIdea: 'Ya tengo una idea', create: 'Crear problema',
+    impact: 'Impacto deseado', impactHint: 'Ej.: Recibir más pagos a tiempo', area: 'Área', firstIdea: 'Primera idea (opcional)', haveIdea: 'Ya tengo una idea', create: 'Crear problema', project: 'Proyecto', saveAndIdeas: 'Guardar y crear ideas',
   },
   search: { commands: 'Comandos', title: 'Buscar', description: 'Tarjetas, soluciones, comentarios y pantallas', placeholder: 'Buscar tarjeta, solución, comentario o pantalla…', cards: 'Tarjetas', solutions: 'Soluciones e ideas', comments: 'Comentarios', otherProjects: 'Otros proyectos', screens: 'Pantallas', create: 'Crear problema: {title}' },
   auth: {
