@@ -1,5 +1,8 @@
 # Dados de exemplo para conhecer o Rumo. Rode com: bin/rails db:seed
 # Login: ana@exemplo.com / senha-de-teste
+# Nunca em produção: o db:prepare do primeiro deploy roda os seeds, e estas
+# contas têm senha pública. Para uma demonstração, SEED_DEMO=1.
+return if Rails.env.production? && ENV["SEED_DEMO"] != "1"
 return if User.exists?(email_address: "ana@exemplo.com")
 
 I18n.locale = :"pt-BR"
