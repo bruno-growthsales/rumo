@@ -119,7 +119,7 @@ export const ptBR = {
   },
   card: {
     originLabel: 'Nasceu de', childrenLabel: 'Gerou', newFromHere: 'Novo problema a partir daqui', bornFrom: 'Nasce de: {title}', optional: 'Campos opcionais', histKinds: { all: 'Tudo', stages: 'Etapas', solutions: 'Soluções', fields: 'Campos' }, back: 'Voltar etapa', goTo: 'Ir pra {stage}', history: 'Histórico', prev: 'Card anterior', next: 'Próximo card', more: 'Mais ações', backTo: 'Voltar para {stage}', cancel: 'Cancelar card', reopen: 'Reabrir como Ideia',
-    whyCancel: 'Por que cancelar?', reasonHint: 'Em uma frase', canceled: 'Cancelado: {reason}', toGo: 'Para ir para {stage}, falta:', ready: 'Pronto para {stage}.', moveTo: 'Mover para {stage}',
+    cancelTitle: 'Cancelar este card?', reasonLabel: 'Motivo do cancelamento', reasonHint: 'Por que isso não será feito', confirmCancel: 'Confirmar cancelamento', canceled: 'Cancelado: {reason}', toGo: 'Para ir para {stage}, falta:', ready: 'Pronto para {stage}.', moveTo: 'Mover para {stage}',
     ideas: 'Ideias', solutions: 'Soluções', noIdeas: 'Nenhuma ideia ainda. Anote as ideias e dê as notas ICE com o time.',
     sections: { problem: 'Problema', plan: 'Plano', execution: 'Execução', result: 'Resultado' },
     fields: {
@@ -137,9 +137,9 @@ export const ptBR = {
       measure_end: 'Fim da medição', kpi: 'KPI', goal: 'Meta', pivot: 'Se não bater a meta', result_real: 'Resultado real', hit: 'Atingimento', impediments: 'Impedimentos',
       delivery: 'Entrega realizada', evidence_data: 'Evidências', learned: 'Aprendizado', cancel_reason: 'Motivo do cancelamento',
     },
-    idea: { created: 'Ideia criada', removed: 'Ideia removida' },
+    idea: { created: 'Ideia criada', removed: 'Ideia removida', restored: 'Ideia restaurada' },
     solution: {
-      created: 'Solução criada', removed: 'Solução removida', title: 'Nome', ice: 'Notas ICE', evidence: 'Evidência', assignees: 'Responsável', starts_on: 'Início', due_on: 'Prazo',
+      created: 'Solução criada', removed: 'Solução removida', restored: 'Solução restaurada', title: 'Nome', ice: 'Notas ICE', evidence: 'Evidência', assignees: 'Responsável', starts_on: 'Início', due_on: 'Prazo',
       ready_criteria: 'Pronto quando', fallback_plan: 'Se travar', steps: 'Passos', usage: 'Uso',
       in_use: { on: 'Escolhida pra usar', off: 'Saiu de uso' }, done: { on: 'Solução concluída', off: 'Solução reaberta' }, blocked: { on: 'Solução travada', off: 'Solução destravada' },
     },

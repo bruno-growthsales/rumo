@@ -23,7 +23,9 @@ class Card < ApplicationRecord
   belongs_to :area, optional: true
   belongs_to :exec_area, class_name: "Area", optional: true
   belongs_to :origin_card, class_name: "Card", optional: true
-  has_many :solutions, -> { order(:position, :id) }, dependent: :destroy
+  has_many :solutions, -> { kept.order(:position, :id) }, dependent: :destroy
+  # Removidas (ainda dá pra desfazer); saem junto quando o card é apagado.
+  has_many :discarded_solutions, -> { discarded }, class_name: "Solution", dependent: :destroy
   has_many :comments, -> { order(:created_at) }, dependent: :destroy
   has_many :activity_logs, dependent: :nullify
 
@@ -118,9 +120,15 @@ class Card < ApplicationRecord
     end
   end
 
-  def reopen!
+  # Reabre como Ideia ou, no "Desfazer", na etapa de antes do cancelamento.
+  def reopen!(to: 0)
     return unless canceled?
-    change_stage!(0)
+    change_stage!(to.to_i.clamp(0, 4))
+  end
+
+  # A etapa de antes vem do histórico (o último registro de ida para Cancelado).
+  def stage_before_cancel
+    activity_logs.where(what: "stage", to_value: self.class.stages[:canceled].to_s).reorder(seq: :desc).pick(:from_value).to_i
   end
 
   def participant?(user)

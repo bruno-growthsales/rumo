@@ -7,7 +7,7 @@ class SearchesController < ApplicationController
     like = "%#{ActiveRecord::Base.sanitize_sql_like(q)}%"
     projects = Current.user.projects.select(:id)
     cards = Card.where(project_id: projects).where("cards.title ILIKE ?", like).includes(:project).limit(10)
-    sols = Solution.joins(:card).where(cards: { project_id: projects }).where("solutions.title ILIKE ?", like).includes(card: :project).limit(10)
+    sols = Solution.kept.joins(:card).where(cards: { project_id: projects }).where("solutions.title ILIKE ?", like).includes(card: :project).limit(10)
     comments = Comment.joins(:card).where(cards: { project_id: projects }).where("comments.body ILIKE ?", like).includes(card: :project).limit(10)
 
     render json: cards.map { |c| hit("card", c, c.title) } +

@@ -43,14 +43,20 @@ class CardsController < ApplicationController
 
   def cancel
     return deny! unless permission.can_move?(@card)
+    return redirect_back_or_to(project_path(@card.project)) if @card.canceled?
     @card.cancel!(params[:reason])
-    redirect_back_or_to project_path(@card.project), notice: t("flash.card_canceled")
+    # O aviso vem com "Desfazer" no cliente (como a mudança de etapa).
+    flash.inertia[:canceled] = { cardId: @card.id, message: t("flash.card_canceled") }
+    redirect_back_or_to project_path(@card.project)
   end
 
+  # Com undo, volta para a etapa em que o card estava ao ser cancelado.
   def reopen
     return deny! unless permission.can_move?(@card)
-    @card.reopen!
-    redirect_back_or_to project_path(@card.project), notice: t("flash.card_reopened")
+    undo = params[:undo].present?
+    @card.reopen!(to: undo ? @card.stage_before_cancel : 0)
+    notice = undo ? t("flash.card_restored", stage: @card.stage_name) : t("flash.card_reopened")
+    redirect_back_or_to project_path(@card.project), notice:
   end
 
   # Ordem manual dentro de uma coluna: recebe os ids na nova ordem.

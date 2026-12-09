@@ -7,6 +7,7 @@ import { byRank, decision, nota, reqText, solScore } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -20,6 +21,11 @@ import { logText, viaText } from './log-text'
 import { areaName, peopleOf, useProject } from './context'
 
 type Queue = { pos: number; total: number; item: Pending; onNext: () => void }
+
+// Clicar no aviso (ex.: "Desfazer") não fecha o painel.
+const keepForToast = (e: { target: EventTarget | null; preventDefault: () => void }) => {
+  if (e.target instanceof Element && e.target.closest('[data-sonner-toaster]')) e.preventDefault()
+}
 type Props = { card: Card | null; history: CardHistory; siblings: Card[]; onClose: () => void; queue?: Queue }
 
 // Campo que salva ao sair (blur) ou com Enter, e só se mudou.
@@ -222,11 +228,9 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
   const { t, fmt, locale } = ctx.i18n
   const [hist, setHist] = useState(false)
   const [cancelling, setCancelling] = useState(false)
-  const [reason, setReason] = useState('')
   const [showAll, setShowAll] = useState(false)
   useEffect(() => {
     setCancelling(false)
-    setReason('')
     setShowAll(false)
   }, [card?.id])
 
@@ -277,7 +281,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" showCloseButton={false} onFocusOutside={(e) => e.preventDefault()} className={cn('w-full gap-0 overflow-hidden bg-paper p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[600px]', hist && 'data-[side=right]:lg:max-w-[1060px]')}>
+      <SheetContent side="right" showCloseButton={false} onFocusOutside={(e) => e.preventDefault()} onPointerDownOutside={keepForToast} className={cn('w-full gap-0 overflow-hidden bg-paper p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[600px]', hist && 'data-[side=right]:lg:max-w-[1060px]')}>
         <div className="flex h-full min-h-0">
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-center gap-2 border-b px-4 py-3">
@@ -358,20 +362,6 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                 </div>
               )}
 
-              {cancelling && (
-                <div className="grid gap-2 rounded-xl border border-danger-100 bg-danger-50 p-4">
-                  <Label htmlFor="motivo">{t('card.whyCancel')}</Label>
-                  <Input id="motivo" autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('card.reasonHint')} />
-                  <div className="flex gap-2">
-                    <Button variant="destructive" onClick={() => api.cancel(c.id, reason, ctx.via)}>
-                      {t('card.cancel')}
-                    </Button>
-                    <Button variant="ghost" onClick={() => setCancelling(false)}>
-                      {t('common.back')}
-                    </Button>
-                  </div>
-                </div>
-              )}
               {canceled && <p className="rounded-xl border bg-paper-2 p-4 text-sm text-ink-3">{t('card.canceled', { reason: c.cancelReason })}</p>}
 
               <section className="grid gap-2">
@@ -588,6 +578,53 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
           )}
         </div>
       </SheetContent>
+      <CancelDialog card={c} open={cancelling} onClose={() => setCancelling(false)} onDone={onClose} />
     </Sheet>
+  )
+}
+
+// Cancelar pede o motivo numa janela; sem motivo, o botão fica desligado.
+function CancelDialog({ card, open, onClose, onDone }: { card: Card; open: boolean; onClose: () => void; onDone: () => void }) {
+  const ctx = useProject()
+  const { t } = ctx.i18n
+  const [reason, setReason] = useState('')
+  useEffect(() => setReason(''), [open, card.id])
+  const why = reason.trim()
+  const confirm = () => {
+    if (!why) return
+    api.cancel(card.id, why, ctx.via, () => {
+      onClose()
+      onDone()
+    })
+  }
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="bg-paper-3 sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle>{t('card.cancelTitle')}</DialogTitle>
+          <DialogDescription className="truncate">{card.title}</DialogDescription>
+        </DialogHeader>
+        <form
+          className="grid gap-5"
+          onSubmit={(e) => {
+            e.preventDefault()
+            confirm()
+          }}
+        >
+          <div className="grid gap-1.5">
+            <Label htmlFor="motivo">{t('card.reasonLabel')}</Label>
+            <Input id="motivo" autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('card.reasonHint')} />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('common.back')}
+            </Button>
+            <Button type="submit" variant="destructive" disabled={!why}>
+              {t('card.confirmCancel')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
