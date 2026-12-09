@@ -54,3 +54,6 @@ CLAUDE.local.md
 
 # Cobertura de testes
 /coverage
+
+# Arquivos de design locais (grandes, fora do repositório)
+design
