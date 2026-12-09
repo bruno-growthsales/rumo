@@ -12,7 +12,7 @@ namespace :rumo do
   namespace :backup do
     desc "Faz o backup do banco agora: bin/rails rumo:backup:now"
     task now: :environment do
-      puts "Backup enviado: #{DatabaseBackup.new.call}"
+      puts "Backup feito: #{DatabaseBackup.new.call}"
     end
 
     desc "Lista os backups no storage: bin/rails rumo:backup:list"
