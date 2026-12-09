@@ -45,12 +45,11 @@ class AllProjectsScreenTest < ApplicationSystemTestCase
 
     # Novo problema pede o projeto; só entram aqueles em que a pessoa pode criar.
     click_on "Novo problema"
+    # Só pode criar em um projeto: ele já vem escolhido e o seletor fica travado.
     within("[role=dialog]") do
-      find("[aria-label='Projeto']").click
+      assert_selector "[aria-label='Projeto'][disabled]", text: "Financeiro"
+      assert_no_text "Produto"
     end
-    assert_selector "[role=option]", text: "Financeiro"
-    assert_no_selector "[role=option]", text: "Produto"
-    find("[role=option]", text: "Financeiro").click
     fill_in "Qual é o problema?", with: "Notas atrasam"
     click_on "Criar problema"
     assert_text "Problema criado"
