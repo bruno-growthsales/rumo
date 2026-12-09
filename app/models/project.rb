@@ -17,6 +17,9 @@ class Project < ApplicationRecord
   validates :ice_mode, inclusion: { in: ICE_MODES }
   validate :board_shape
 
+  # Nome de coluna vazio volta para a tradução padrão: não fica guardado.
+  normalizes :board, with: ->(b) { normalize_board(b) }
+
   # Áreas iniciais vêm traduzidas no idioma de quem cria o projeto.
   def self.create_from_template!(name:, template:, admin:)
     transaction do
@@ -30,16 +33,24 @@ class Project < ApplicationRecord
     end
   end
 
+  def self.normalize_board(board)
+    board = board.to_h.deep_stringify_keys
+    names = board["column_names"]
+    names.is_a?(Hash) ? board.merge("column_names" => names.transform_values { it.to_s.strip }.compact_blank) : board
+  end
+
   # Nome personalizado da etapa, se houver; senão, nil (o cliente usa a tradução).
   def custom_stage_name(n) = board.dig("stages", n, "name").presence
   def stage_name(n) = custom_stage_name(n) || I18n.t("stages.#{Card::STAGE_KEYS[n]}")
   def stage_color(n) = board.dig("stages", n, "color").presence || Card::STAGE_COLORS[n]
   def list_columns = board["list_columns"].presence || DEFAULT_LIST_COLUMNS
+  def column_names = board["column_names"].to_h.slice(*LIST_COLUMNS)
 
   def board_payload
     {
       stages: 5.times.map { |n| { name: custom_stage_name(n), color: stage_color(n) } },
-      listColumns: list_columns
+      listColumns: list_columns,
+      columnNames: column_names
     }
   end
 
@@ -60,5 +71,7 @@ class Project < ApplicationRecord
       stages = Array(board["stages"])
       errors.add(:board, :invalid) if stages.size > 5 || stages.any? { |s| !s.is_a?(Hash) || (s["color"].present? && !STAGE_COLORS.include?(s["color"])) || s["name"].to_s.size > 40 }
       errors.add(:board, :invalid) if (Array(board["list_columns"]) - LIST_COLUMNS).any?
+      names = board["column_names"]
+      errors.add(:board, :invalid) if names && (!names.is_a?(Hash) || (names.keys - LIST_COLUMNS).any? || names.values.any? { |n| n.to_s.size > 40 })
     end
 end

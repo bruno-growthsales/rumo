@@ -60,4 +60,21 @@ class ProfileTest < ApplicationSystemTestCase
     assert_text "Foto removida"
     assert_no_selector "header img"
   end
+
+  test "iniciais do avatar e área da pessoa no projeto" do
+    sign_in users(:one)
+    visit settings_path(@project, tab: "perfil")
+
+    fill_in "Iniciais do avatar", with: "xyz"
+    click_on "Salvar perfil"
+    assert_text "Perfil salvo"
+    assert_equal "XYZ", users(:one).reload.initials
+    assert_selector "header button[aria-label^='XYZ,']"
+
+    area = @project.areas.first
+    find("#p-area").click
+    find("[role=option]", text: area.name).click
+    assert_text "Salvo"
+    assert_equal area, users(:one).memberships.find_by!(project: @project).area
+  end
 end

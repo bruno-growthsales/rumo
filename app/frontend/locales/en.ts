@@ -177,7 +177,7 @@ export const en: Messages = {
   settings: {
     title: 'Settings', sections: 'Sections',
     tabs: { perfil: 'Profile', avisos: 'Notifications', usuarios: 'Users', areas: 'Areas', quadro: 'Board', projeto: 'Project', historico: 'History', sistema: 'System' },
-    profile: { addPhoto: 'Add photo', changePhoto: 'Change photo', removePhoto: 'Remove photo', photoHint: 'PNG, JPG or WebP. The photo replaces your initials.', photoError: 'Could not read this image.', password: 'Password', passwordHint: 'To change your password, confirm the current one.', confirmPassword: 'Confirm new password', changePassword: 'Change password', emailHint: 'To change your email, confirm your current password.', roleTitle: 'Account type: {role}', roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language', currentPassword: 'Current password', currentPasswordHint: 'To change your email or password, confirm your current password.' },
+    profile: { addPhoto: 'Add photo', changePhoto: 'Change photo', removePhoto: 'Remove photo', photoHint: 'PNG, JPG or WebP. The photo replaces your initials.', photoError: 'Could not read this image.', password: 'Password', passwordHint: 'To change your password, confirm the current one.', confirmPassword: 'Confirm new password', changePassword: 'Change password', emailHint: 'To change your email, confirm your current password.', roleTitle: 'Account type: {role}', roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language', currentPassword: 'Current password', currentPasswordHint: 'To change your email or password, confirm your current password.', area: 'My area', areaHint: 'Your area in {project}.', initials: 'Avatar initials', initialsHint: 'Up to 3 letters. Leave blank to use the ones from your name.' },
     leave: { title: 'Leave project', hint: 'You lose access to {project}. To come back, someone needs to invite you again.', button: 'Leave project', confirm: 'Leave {project}?', confirmBtn: 'Leave' },
     notices: { forUser: 'What reaches {name}', bell: 'In app', mail: 'By email', bellOf: '{name}: in app', mailOf: '{name}: by email' },
     users: {
@@ -189,6 +189,8 @@ export const en: Messages = {
     board: {
       stages: 'Stages', stagesHint: "Leave the name blank to use the default in each person's language.", stageName: 'Stage {n} name', stageColor: 'Stage {n} color',
       columns: 'List columns', reset: 'Reset to default', save: 'Save board',
+      columnsHint: "Check the ones to show and change the order with the arrows. A blank name uses the language's default.", showColumn: 'Show {name}', columnName: '{name} column name', columnUp: 'Move {name} up', columnDown: 'Move {name} down',
+      dialog: 'Columns and colors', dialogHint: 'Applies to the whole project: board and list.',
     },
     project: {
       name: 'Project name', ice: 'ICE score calculation', media: 'Average of the three criteria (0 to 10)', produto: 'Product I × C × E (0 to 1000)',

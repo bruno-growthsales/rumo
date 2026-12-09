@@ -30,7 +30,7 @@ Rails.application.routes.draw do
       post :reorder, on: :collection
     end
     resources :memberships, only: %i[create update destroy]
-    resource :own_membership, only: :destroy, path: "membership"
+    resource :own_membership, only: %i[update destroy], path: "membership"
     resources :areas, only: %i[create update destroy]
     resource :import, only: :create do
       get :template

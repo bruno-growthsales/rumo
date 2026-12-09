@@ -16,4 +16,14 @@ class ProjectTest < ActiveSupport::TestCase
     assert_not project.update(board: { "stages" => [ { "color" => "roxo" } ] })
     assert_not project.update(board: { "list_columns" => [ "inexistente" ] })
   end
+
+  test "nomes das colunas da lista: vazio volta ao padrão" do
+    project = Project.create_from_template!(name: "X", template: "blank", admin: users(:one))
+    project.update!(board: { "list_columns" => %w[ice etapa], "column_names" => { "ice" => " Nota ", "etapa" => "" } })
+    assert_equal({ "ice" => "Nota" }, project.column_names)
+    assert_equal %w[ice etapa], project.list_columns
+    assert_equal({ "ice" => "Nota" }, project.board_payload[:columnNames])
+    assert_not project.update(board: { "column_names" => { "inexistente" => "X" } })
+    assert_not project.update(board: { "column_names" => { "ice" => "x" * 41 } })
+  end
 end

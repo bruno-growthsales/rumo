@@ -2,8 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import type { Card, Color, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { COLORS, DECISION_COLOR, byRank, cardScore, decision, dueOf, lateSol, nota, progress, solScore } from '@/lib/rumo'
-import type { Key } from '@/lib/i18n'
+import { COLORS, DECISION_COLOR, byRank, cardScore, columnName, decision, dueOf, lateSol, nota, progress, solScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Bar, DateRange, Pill } from '../bits'
@@ -123,7 +122,7 @@ export function ListView({ cards }: { cards: Card[] }) {
       <div className="min-w-[1100px] border-t">
         <div className="grid items-center gap-3 border-b px-2 py-2 text-xs text-muted-foreground" style={grid}>
           <span>{t('list.columns.problem')}</span>
-          {cols.map((c) => <span key={c}>{t(`list.columns.${c}` as Key)}</span>)}
+          {cols.map((c) => <span key={c} className="truncate">{columnName(ctx.i18n, ctx.project, c)}</span>)}
         </div>
         {/* Ordem do design: o que está andando primeiro. */}
         {[2, 1, 0, 3, 4].map((i) => {

@@ -10,7 +10,9 @@ class ProjectsController < ApplicationController
       project: InertiaRails.live(project) { ProjectSnapshot.new(project, Current.user).to_h },
       openCardId: params[:card]&.to_i,
       history: -> { card_history(project, params[:card]) },
-      today: Date.current.iso8601
+      today: Date.current.iso8601,
+      # Opções do editor de colunas e cores (botão ao lado de Kanban/Lista)
+      boardOptions: { stageColors: Project::STAGE_COLORS, listColumns: Project::LIST_COLUMNS }
     }
   end
 
@@ -29,8 +31,10 @@ class ProjectsController < ApplicationController
     return deny! unless permission.can_admin?
     attrs = params.permit(:name, :ice_mode).to_h
     if params[:board].present?
-      board = params.require(:board).permit(list_columns: [], stages: [ %i[name color] ]).to_h
-      attrs[:board] = current_project.board.merge(board.transform_values { |v| v.is_a?(Hash) ? v.values : v })
+      board = params.require(:board).permit(list_columns: [], stages: [ %i[name color] ], column_names: Project::LIST_COLUMNS).to_h
+      # Formulário comum manda as etapas como hash indexado ("0" => {...}).
+      board[:stages] = board[:stages].values if board[:stages].is_a?(Hash)
+      attrs[:board] = current_project.board.merge(board)
     end
     current_project.update(attrs) ? redirect_back_or_to(project_path(current_project), notice: t("flash.saved")) : back_with_errors(current_project)
   end

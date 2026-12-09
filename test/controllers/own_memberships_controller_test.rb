@@ -39,4 +39,27 @@ class OwnMembershipsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_response :not_found
   end
+
+  test "membro escolhe a própria área" do
+    area = @project.areas.first
+    sign_in_as users(:two)
+    patch project_own_membership_path(@project), params: { area_id: area.id }
+    assert_equal area, users(:two).memberships.find_by!(project: @project).area
+
+    patch project_own_membership_path(@project), params: { area_id: "" }
+    assert_nil users(:two).memberships.find_by!(project: @project).area
+  end
+
+  test "área de outro projeto não entra" do
+    other = build_project(admin: users(:two))
+    sign_in_as users(:two)
+    patch project_own_membership_path(@project), params: { area_id: other.areas.first.id }
+    assert_nil users(:two).memberships.find_by!(project: @project).area_id
+  end
+
+  test "escolher a área não muda o tipo de cadastro" do
+    sign_in_as users(:two)
+    patch project_own_membership_path(@project), params: { area_id: @project.areas.first.id, role: "admin" }
+    assert_equal "leitor", users(:two).role_in(@project)
+  end
 end

@@ -59,6 +59,10 @@ export const SITUATIONS: Record<'atrasado' | 'sem' | 'travado' | 'uso' | 'fila',
 export const stageName = (i18n: I18n, project: Pick<Project, 'board'> | null, n: number) =>
   (n < 5 && project?.board.stages[n]?.name) || i18n.t(`stages.${STAGE_KEYS[n]}` as Key)
 
+// Nome da coluna da lista: o personalizado do projeto ou a tradução padrão.
+export const columnName = (i18n: I18n, project: Pick<Project, 'board'> | null, id: string) =>
+  project?.board.columnNames[id] || i18n.t(`list.columns.${id}` as Key)
+
 export const reqText = (i18n: I18n, r: Card['requirements'][number]) => i18n.t(`req.${r.key}` as Key, { date: i18n.fmt(r.params.date) })
 
 export const COLORS: Record<Color, { bg: string; fg: string; dot: string }> = {
