@@ -33,6 +33,10 @@ class ActivityLog < ApplicationRecord
     end
   end
 
+  # Quantas vezes o prazo de cada solução foi remarcado ({solution_id => n}).
+  # Só conta mudança de um prazo que já existia; definir o primeiro não é remarcar.
+  def self.due_moves = unscope(:order).where(what: "solution.due_on").where.not(from_value: nil).group(:solution_id).count
+
   def compute_digest(previous)
     payload = [ previous, seq, created_at.utc.iso8601, actor_name, card_id, kind, what, from_value, to_value, via ].join("|")
     Digest::SHA256.hexdigest(payload)

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Head, router, usePage } from '@inertiajs/react'
 import { toast } from 'sonner'
-import type { Card, CardHistory, Permission, Project, Solution, View } from '@/types'
+import type { Card, CardHistory, Color, CreatableProject, Permission, Project, Solution, View } from '@/types'
 import { AppShell, PageHeading } from '@/layouts/app-shell'
-import { ProjectContext, makeStage, type Ctx } from '@/components/rumo/context'
+import { ProjectContext, makeScopes, makeStage, type Ctx } from '@/components/rumo/context'
 import { FilterBar, type Filter } from '@/components/rumo/filter-bar'
 import { CardDrawer } from '@/components/rumo/card-drawer'
 import { SolutionEditor } from '@/components/rumo/solution-editor'
@@ -17,10 +17,11 @@ import { Execute } from '@/components/rumo/views/execute'
 import { Measure } from '@/components/rumo/views/measure'
 import { Bi } from '@/components/rumo/views/bi'
 import { Segmented } from '@/components/rumo/segmented'
+import { BoardEditorDialog } from '@/components/rumo/board-editor'
 import { api } from '@/lib/actions'
 import { passCard } from '@/lib/filtering'
 import { useI18n } from '@/lib/i18n'
-import { QUEUE_EVENT, byRank, doingSol, lateSol, nota, pendings, solScore, type Pending } from '@/lib/rumo'
+import { QUEUE_EVENT, byRankAcross, doingSol, lateSol, nota, pendings, solScore, type Pending } from '@/lib/rumo'
 
 type Props = {
   view: View
@@ -28,46 +29,71 @@ type Props = {
   project: Project
   openCardId: number | null
   history?: CardHistory
+  createIn?: CreatableProject[]
   today: string
+  boardOptions: { stageColors: Color[]; listColumns: string[] }
 }
 
 const VIA: Record<View, string> = { quadro: 'board', decidir: 'decide', fazer: 'do', medir: 'measure', bi: 'bi' }
 const stored = <T extends string>(key: string, fallback: T) => (localStorage.getItem(key) as T) || fallback
 // Filtros valem em todas as telas do projeto enquanto a aba do navegador estiver aberta.
-const filterKey = (projectId: number) => `rumo:filters:${projectId}`
-const savedFilters = (projectId: number): { filters: Filter[]; text: string } => {
+// Na visão "Todos os projetos" a chave é "todos".
+const filterKey = (projectId: number | 'todos') => `rumo:filters:${projectId}`
+const savedFilters = (projectId: number | 'todos'): { filters: Filter[]; text: string } => {
   try {
     return JSON.parse(sessionStorage.getItem(filterKey(projectId)) || '') || { filters: [], text: '' }
   } catch {
     return { filters: [], text: '' }
   }
 }
-export const VIEW_PATH = (projectId: number, v: View) => (v === 'quadro' ? `/projects/${projectId}` : `/projects/${projectId}/${v}`)
+export const VIEW_PATH = (base: string, v: View) => (v === 'quadro' ? base : `${base}/${v}`)
 
-export default function ProjectShow({ view, permission, project, openCardId, history = { logs: [], comments: [] }, today }: Props) {
+export default function ProjectShow({ view, permission, project, openCardId, history = { logs: [], comments: [] }, createIn = [], today, boardOptions }: Props) {
   const page = usePage()
   const i18n = useI18n()
   const { t, fmt } = i18n
   const meId = page.props.auth!.user.id
   const [layout, setLayout] = useState<'kanban' | 'lista'>(() => stored('rumo:layout', 'kanban'))
   const [order, setOrder] = useState<Order>(() => stored('rumo:order', 'score'))
-  const [filters, setFilters] = useState<Filter[]>(() => savedFilters(project.id).filters)
-  const [text, setText] = useState(() => savedFilters(project.id).text)
-  useEffect(() => sessionStorage.setItem(filterKey(project.id), JSON.stringify({ filters, text })), [project.id, filters, text])
+  // "Todos os projetos" reaproveita esta página com um projeto virtual (AllProjectsSnapshot):
+  // URLs das telas em /projects/todos, e Configurações vão para um projeto de verdade.
+  const all = !!project.all
+  const key = all ? 'todos' : project.id
+  const base = all ? '/projects/todos' : `/projects/${project.id}`
+  const settingsId = project.projects?.[0]?.id ?? project.id
+  const [filters, setFilters] = useState<Filter[]>(() => savedFilters(key).filters)
+  const [text, setText] = useState(() => savedFilters(key).text)
+  useEffect(() => sessionStorage.setItem(filterKey(key), JSON.stringify({ filters, text })), [key, filters, text])
   const [editing, setEditing] = useState<{ cardId: number; solutionId: number | null } | null>(null)
   const [newProblem, setNewProblem] = useState<string | null>(null)
-  const [quickId, setQuickId] = useState<number | null>(null)
+  const [quick, setQuick] = useState<{ id: number; add: boolean } | null>(null)
   const [originId, setOriginId] = useState<number | null>(null)
-  // Fila "Resolver pendências": passa card a card pelo painel lateral.
+  // Fila "Resolver pendências": passa card a card pelo modal rápido.
   const [queue, setQueue] = useState<{ items: Pending[]; i: number } | null>(null)
+  const scopes = useMemo(() => makeScopes(project, permission), [project, permission])
+  const modeOf = useCallback((c: Card) => scopes.get(c.projectId)?.iceMode ?? project.iceMode, [scopes, project.iceMode])
+  // Textos de resumo usam o modo do projeto (ou o padrão, juntando projetos).
   const mode = project.iceMode
 
-  // Desfazer a última mudança de etapa.
   useEffect(() => {
-    const moved = page.flash.moved
-    if (!moved) return
-    const stage = makeStage(i18n, project)
-    toast(t('flashMoved', { stage: stage(moved.to) }), { action: { label: t('undo'), onClick: () => api.move(moved.cardId, moved.from, 'board') } })
+    const { moved, refused, quick: created } = page.flash
+    // Desfazer a última mudança de etapa.
+    if (moved) {
+      const stage = makeStage(i18n, project)
+      toast(t('flashMoved', { stage: stage(moved.to) }), { action: { label: t('undo'), onClick: () => api.move(moved.cardId, moved.from, 'board') } })
+    }
+    // Etapa recusada por requisito: o modal rápido mostra o que falta (como no design).
+    if (refused) setQuick({ id: refused.cardId, add: false })
+    // "Salvar e criar ideias": o card novo abre direto no modal rápido.
+    if (created) setQuick({ id: created, add: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page.flash])
+
+  // Desfazer cancelamento (volta para a etapa em que estava) e remoção de solução.
+  useEffect(() => {
+    const { canceled, removed } = page.flash
+    if (canceled) toast.success(canceled.message, { duration: 8000, action: { label: t('undo'), onClick: () => api.reopen(canceled.cardId, 'card', true) } })
+    if (removed) toast.success(removed.message, { duration: 8000, action: { label: t('undo'), onClick: () => api.restoreSolution(removed.solutionId, VIA[view]) } })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page.flash])
 
@@ -78,9 +104,14 @@ export default function ProjectShow({ view, permission, project, openCardId, his
       else u.searchParams.delete('card')
       return u.pathname + u.search
     }
+    const scopeOf = (c: Card) => scopes.get(c.projectId) ?? scopes.values().next().value!
     return {
       project,
       permission,
+      all,
+      base,
+      scopeOf,
+      modeOf,
       today,
       meId,
       i18n,
@@ -90,14 +121,17 @@ export default function ProjectShow({ view, permission, project, openCardId, his
       via: VIA[view],
       openCard: (id) => router.visit(url(id), { preserveState: true, preserveScroll: true, only: ['openCardId', 'history'] }),
       editSolution: (card: Card, sol?: Solution | null) => setEditing({ cardId: card.id, solutionId: sol?.id ?? null }),
-      quickCard: (id: number) => setQuickId(id),
+      quickCard: (id: number, add = false) => {
+        setQueue(null)
+        setQuick({ id, add })
+      },
       newProblemFrom: permission.canCreate ? (id: number) => { setOriginId(id); setNewProblem('') } : undefined,
     }
     // i18n muda junto com o idioma
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project, permission, today, meId, view, i18n.locale])
+  }, [project, permission, scopes, modeOf, all, base, today, meId, view, i18n.locale])
 
-  const lookup = { areaName: (id: number | null) => (id ? ctx.areas.get(id)?.name ?? '' : ''), memberName: (id: number) => ctx.members.get(id)?.name ?? '', mode, today }
+  const lookup = { areaName: (id: number | null) => (id ? ctx.areas.get(id)?.name ?? '' : ''), memberName: (id: number) => ctx.members.get(id)?.name ?? '', modeOf, today }
   const live = project.cards.filter((c) => c.stage !== 5)
   const shown = live.filter((c) => passCard(c, filters, text, lookup))
   const canceled = project.cards.filter((c) => c.stage === 5)
@@ -106,15 +140,14 @@ export default function ProjectShow({ view, permission, project, openCardId, his
   const editCard = editing ? project.cards.find((c) => c.id === editing.cardId) ?? null : null
   const editSol = editCard && editing?.solutionId ? editCard.solutions.find((s) => s.id === editing.solutionId) ?? null : null
   const closeCard = () => {
-    setQueue(null)
     router.visit(window.location.pathname, { preserveState: true, preserveScroll: true, only: ['openCardId'] })
   }
   useEffect(() => {
     const start = () => {
-      const items = pendings(project.cards.filter((c) => c.stage !== 5), mode, today)
+      const items = pendings(project.cards.filter((c) => c.stage !== 5), modeOf, today)
       if (!items.length) return toast(t('queue.none'))
       setQueue({ items, i: 0 })
-      ctx.openCard(items[0].id)
+      setQuick({ id: items[0].id, add: false })
     }
     // Atalho "p" fora de campos de texto, como no design.
     const key = (e: KeyboardEvent) => {
@@ -130,7 +163,7 @@ export default function ProjectShow({ view, permission, project, openCardId, his
         setNewProblem('')
       } else if (/^[1-6]$/.test(e.key)) {
         const i = Number(e.key) - 1
-        router.visit(i === 5 ? `/projects/${project.id}/configuracoes` : VIEW_PATH(project.id, views[i]))
+        router.visit(i === 5 ? `/projects/${settingsId}/configuracoes` : VIEW_PATH(base, views[i]))
       }
     }
     window.addEventListener(QUEUE_EVENT, start)
@@ -139,21 +172,25 @@ export default function ProjectShow({ view, permission, project, openCardId, his
       window.removeEventListener(QUEUE_EVENT, start)
       document.removeEventListener('keydown', key)
     }
-  }, [project.cards, project.id, mode, today, ctx, t, permission.canCreate])
+  }, [project.cards, base, settingsId, modeOf, today, ctx, t, permission.canCreate])
+  const closeQuick = () => {
+    setQuick(null)
+    setQueue(null)
+  }
   const nextInQueue = () => {
     if (!queue) return
     const i = queue.i + 1
     if (i >= queue.items.length) {
-      closeCard()
+      closeQuick()
       return toast.success(t('queue.done'))
     }
     setQueue({ ...queue, i })
-    ctx.openCard(queue.items[i].id)
+    setQuick({ id: queue.items[i].id, add: false })
   }
-  const queueItem = queue && openCard?.id === queue.items[queue.i]?.id ? queue.items[queue.i] : null
+  const queueItem = queue && quick?.id === queue.items[queue.i]?.id ? queue.items[queue.i] : null
 
   const doing = live.flatMap((c) => c.solutions.filter((s) => doingSol(c, s)).map((s) => ({ c, s })))
-  const ideas = live.filter((c) => c.stage < 3).flatMap((c) => c.solutions.filter((s) => !s.inUse && !s.done)).sort(byRank(mode))
+  const ideas = live.filter((c) => c.stage < 3).flatMap((c) => c.solutions.filter((s) => !s.inUse && !s.done).map((s) => ({ c, s }))).sort(byRankAcross(modeOf))
   const next = doing.filter((x) => x.s.effectiveDue).sort((a, b) => a.s.effectiveDue!.localeCompare(b.s.effectiveDue!))[0]
   const lates = doing.filter((x) => lateSol(x.c, x.s, today))
   const done = live.filter((c) => c.stage === 4)
@@ -168,7 +205,7 @@ export default function ProjectShow({ view, permission, project, openCardId, his
   }
   const screens: Record<View, [string, string]> = {
     quadro: [t('screens.quadro.q'), open.length ? t('screens.quadro.a', { open: t('n.openProblems', { count: open.length }), doing: t('n.solutions', { count: doing.length }) }) : t('screens.quadro.empty')],
-    decidir: [t('screens.decidir.q'), ideas.length ? (solScore(ideas[0], mode) ? t('screens.decidir.a', { title: ideas[0].title }) : t('screens.decidir.noScore')) : t('screens.decidir.empty')],
+    decidir: [t('screens.decidir.q'), ideas.length ? (solScore(ideas[0].s, modeOf(ideas[0].c)) ? t('screens.decidir.a', { title: ideas[0].s.title }) : t('screens.decidir.noScore')) : t('screens.decidir.empty')],
     fazer: [t('screens.fazer.q'), next ? t('screens.fazer.a', { title: next.s.title, date: fmt(next.s.effectiveDue) }) : t('screens.fazer.empty')],
     medir: [t('screens.medir.q'), done.length ? t('screens.medir.a', { hits, done: t('n.goalsHit', { count: done.length }) }) : t('screens.medir.empty')],
     bi: [t('screens.bi.q'), doing.length ? t('screens.bi.a', { late: lates.length ? t('n.lateSolutions', { count: lates.length }) : t('screens.bi.none'), doing: doing.length }) : t('screens.bi.empty')],
@@ -176,7 +213,7 @@ export default function ProjectShow({ view, permission, project, openCardId, his
 
   return (
     <ProjectContext.Provider value={ctx}>
-      <AppShell projectId={project.id} tab={view} onNewProblem={permission.canCreate ? () => setNewProblem('') : undefined}>
+      <AppShell projectId={settingsId} all={all} tab={view} onNewProblem={permission.canCreate ? () => setNewProblem('') : undefined}>
         <Head title={project.name} />
         <PageHeading question={screens[view][0]} answer={screens[view][1]} help={HELP[view]}>
           {/* Como no design: busca na linha do título, à direita, junto dos controles da tela. */}
@@ -184,17 +221,20 @@ export default function ProjectShow({ view, permission, project, openCardId, his
             <div className="min-w-0 flex-1 lg:max-w-[560px]">
               <FilterBar filters={filters} text={text} onChange={(f, x) => { setFilters(f); setText(x) }} />
             </div>
-            {view === 'quadro' && layout === 'kanban' && (
+            {/* Ordem manual é por projeto: juntando projetos, só pela nota. */}
+            {view === 'quadro' && layout === 'kanban' && !all && (
               <Segmented<Order> value={order} label={t('board.order')} options={[['score', t('board.byScore')], ['manual', t('board.manual')]]} onChange={(v) => { setOrder(v); localStorage.setItem('rumo:order', v) }} />
             )}
             {view === 'quadro' && (
               <Segmented value={layout} label={t('board.layout')} options={[['kanban', t('board.kanban')], ['lista', t('board.list')]]} onChange={(v) => { setLayout(v); localStorage.setItem('rumo:layout', v) }} />
             )}
+            {/* Como em Configurações › Quadro: só quem administra o projeto. */}
+            {view === 'quadro' && permission.admin && !all && <BoardEditorDialog projectId={project.id} board={project.board} stageColors={boardOptions.stageColors} allColumns={boardOptions.listColumns} via={layout === 'lista' ? 'list' : 'board'} />}
           </div>
         </PageHeading>
         {(filters.length > 0 || text) && !shown.length && <p role="status" className="mb-4 text-sm text-muted-foreground">{t('filter.none')}</p>}
 
-        {view === 'quadro' && (layout === 'kanban' ? <Board cards={shown} canceled={canceled} order={order} /> : <ListView cards={shown} />)}
+        {view === 'quadro' && (layout === 'kanban' ? <Board cards={shown} canceled={canceled} order={all ? 'score' : order} /> : <ListView cards={shown} />)}
         {view === 'decidir' && <Decide cards={shown} />}
         {view === 'fazer' && <Execute cards={shown} />}
         {view === 'medir' && <Measure cards={shown} />}
@@ -205,22 +245,21 @@ export default function ProjectShow({ view, permission, project, openCardId, his
             onFilters={(f) => setFilters(f)}
             // Clicar numa linha do BI leva para a tela que mostra aquilo, já filtrada.
             onDrill={(f, to) => {
-              sessionStorage.setItem(filterKey(project.id), JSON.stringify({ filters: f, text }))
-              router.visit(VIEW_PATH(project.id, to))
+              sessionStorage.setItem(filterKey(key), JSON.stringify({ filters: f, text }))
+              router.visit(VIEW_PATH(base, to))
             }}
           />
         )}
 
-        <CardDrawer
-          card={openCard}
-          history={history}
-          siblings={siblings}
-          onClose={closeCard}
+        <CardDrawer card={openCard} history={history} siblings={siblings} onClose={closeCard} />
+        <QuickCard
+          card={quick ? (project.cards.find((c) => c.id === quick.id) ?? null) : null}
+          add={quick?.add}
+          onClose={closeQuick}
           queue={queueItem && queue ? { pos: queue.i + 1, total: queue.items.length, item: queueItem, onNext: nextInQueue } : undefined}
         />
-        <QuickCard card={quickId ? (project.cards.find((c) => c.id === quickId) ?? null) : null} onClose={() => setQuickId(null)} />
         <SolutionEditor card={editCard} solution={editSol} open={!!editing} onClose={() => setEditing(null)} />
-        {permission.canCreate && <NewProblem open={newProblem !== null} initialTitle={newProblem ?? ''} originId={originId} onClose={() => { setNewProblem(null); setOriginId(null) }} />}
+        {permission.canCreate && <NewProblem open={newProblem !== null} initialTitle={newProblem ?? ''} originId={originId} projects={createIn} onClose={() => { setNewProblem(null); setOriginId(null) }} />}
         <CommandSearch onNewProblem={permission.canCreate ? (x) => setNewProblem(x) : undefined} />
       </AppShell>
     </ProjectContext.Provider>

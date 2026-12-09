@@ -18,6 +18,44 @@ class ScreensTest < ApplicationSystemTestCase
     assert_text "Pendências revisadas"
   end
 
+  test "fila usa o modal rápido: preenche o plano e passa para a próxima" do
+    loose = @project.cards.create!(title: "Notas atrasam", impact: "Em dia", area: @project.areas.first)
+    loose.update_columns(stage: Card.stages[:planning])
+    sign_in users(:one)
+    find("body").send_keys("p")
+    within("[role=dialog]") do
+      assert_text "1 de 2 · Plano pronto pra executar"
+      assert_selector "h2", text: "Pedidos se perdem"
+      click_on "Próxima"
+      assert_text "2 de 2 · Plano incompleto"
+      assert_selector "h2", text: "Notas atrasam"
+      fill_in "KPI", with: "Notas emitidas no prazo"
+      find_field("KPI").send_keys(:tab)
+      assert_no_text "falta: escolher a solução que vai usar, responsável e prazo em cada solução em uso, responsável pelo card, área que executa, KPI,"
+      click_on "Concluir"
+    end
+    assert_text "Pendências revisadas"
+    assert_equal "Notas emitidas no prazo", loose.reload.kpi
+    assert_equal "queue", loose.activity_logs.order(:seq).last.via
+  end
+
+  test "modal rápido da medição registra o resultado e finaliza" do
+    @card.update_columns(stage: Card.stages[:measuring], measure_start: Date.current - 30, measure_end: Date.current - 1)
+    sign_in users(:one)
+    find("body").send_keys("p")
+    within("[role=dialog]") do
+      assert_text "1 de 1 · Medição encerrada, falta o resultado"
+      fill_in "Resultado real", with: "1 pedido perdido"
+      find_field("Resultado real").send_keys(:tab)
+      find("[role=radio]", text: "Atingiu").click
+      click_on "Ir pra Finalizado"
+    end
+    assert_text "Pendências revisadas"
+    @card.reload
+    assert @card.finished?
+    assert_equal [ "1 pedido perdido", "hit" ], [ @card.result_real, @card.hit ]
+  end
+
   test "BI mostra os indicadores e leva para a tela filtrada" do
     sign_in users(:one)
     visit "/projects/#{@project.id}/bi"
@@ -42,6 +80,21 @@ class ScreensTest < ApplicationSystemTestCase
     assert_selector "[role=dialog]", text: "Modelo pronto de orçamento"
     sol = idea.solutions.reload.first
     assert_equal [ 8, 8, 8 ], [ sol.impact, sol.confidence, sol.ease ]
+  end
+
+  test "fazer mostra quantas vezes o prazo foi remarcado" do
+    Current.session = users(:one).sessions.create!
+    @card.move_to!(2)
+    sol = @card.solutions.first
+    late = Date.current - 2
+    @card.log!(kind: "acao", what: "solution.due_on", from: (late - 5).iso8601, to: (late - 1).iso8601, solution: sol)
+    @card.log!(kind: "acao", what: "solution.due_on", from: (late - 1).iso8601, to: late.iso8601, solution: sol)
+    sol.update_columns(due_on: late)
+    Current.reset
+
+    sign_in users(:one)
+    visit "/projects/#{@project.id}/fazer"
+    assert_selector ".text-danger-2", text: /\Aatrasada desde #{late.day} \S+ · remarcada 2 vezes\z/
   end
 
   test "lista edita o responsável e as datas na própria linha" do

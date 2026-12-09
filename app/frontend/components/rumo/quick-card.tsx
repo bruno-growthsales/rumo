@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Info } from 'lucide-react'
+import { Info, Plus } from 'lucide-react'
 import type { Card } from '@/types'
 import { api } from '@/lib/actions'
-import { byRank, decision, iceText, nota, pendings, reqText, solScore } from '@/lib/rumo'
+import { byRank, decision, iceText, nota, pendings, reqText, solScore, type Pending } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -10,117 +10,240 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { IceSliders, type Ice } from './ice'
+import { DateRange } from './bits'
+import { PeoplePicker } from './person'
+import { TextField } from './card-drawer'
 import { useProject } from './context'
 
-const VIA = 'quick'
 const EMPTY: { title: string; ice: Ice; evidence: string } = { title: '', ice: [0, 0, 0], evidence: '' }
+const SECTIONS = ['problem', 'plan', 'execution', 'result'] as const
 
-// Abertura rápida do card (o "+" do quadro e da lista): anotar ideias com as
-// notas ICE, escolher a que vai pra frente e avançar de etapa sem abrir o card inteiro.
-export function QuickCard({ card, onClose }: { card: Card | null; onClose: () => void }) {
+export type QuickQueue = { pos: number; total: number; item: Pending; onNext: () => void }
+
+// Abertura rápida do card: anotar ideias com as notas ICE e preencher o que a
+// etapa pede (plano, entrega, resultado) sem abrir o card inteiro. Abre pelo "+"
+// do quadro e da lista, quando o servidor recusa uma mudança de etapa e na fila
+// "Resolver pendências" (com a faixa "N de M · motivo" e o botão Próxima).
+export function QuickCard({ card, add = false, queue, onClose }: { card: Card | null; add?: boolean; queue?: QuickQueue; onClose: () => void }) {
   const ctx = useProject()
   const { t, locale, fmt } = ctx.i18n
   const [draft, setDraft] = useState(EMPTY)
   const [showEvidence, setShowEvidence] = useState(false)
+  const [adding, setAdding] = useState(add)
   const [saving, setSaving] = useState(false)
+  // Campos que faltavam quando o modal abriu: continuam à vista depois de preenchidos.
+  const [asked, setAsked] = useState<Set<string>>(new Set())
+  const openKey = card ? `${card.id}:${card.stage}` : ''
   useEffect(() => {
     setDraft(EMPTY)
     setShowEvidence(false)
-  }, [card?.id])
+    setAdding(add)
+    setAsked(new Set(card ? card.requirements.filter((r) => !r.ok && r.field).map((r) => r.field!) : []))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openKey, add])
   if (!card) return <Dialog open={false} />
 
   const c = card
-  const mode = ctx.project.iceMode
+  // Na fila, o histórico registra a origem "Pendências".
+  const via = queue ? 'queue' : 'quick'
+  // Modo ICE e permissões do projeto do card.
+  const scope = ctx.scopeOf(c)
+  const mode = scope.iceMode
   const dirty = !!draft.title.trim() || draft.ice.some(Boolean) || !!draft.evidence.trim()
   const lacks = [!draft.title.trim() && t('sol.missingName'), draft.ice.some((v) => !v) && t('sol.missingScores')].filter(Boolean) as string[]
   const miss = c.requirements.filter((r) => !r.ok)
+  const missing = (field: string) => miss.some((r) => r.field === field)
   const next = ctx.stage(c.stage + 1)
-  const why = pendings([c], mode, ctx.today)[0]
+  const why = queue?.item ?? pendings([c], () => mode, ctx.today)[0]
   const sols = [...c.solutions].sort((a, b) => Number(b.inUse) - Number(a.inUse) || byRank(mode)(a, b))
   const canAdd = c.canEdit && c.stage < 3
+  const showForm = canAdd && (c.stage === 0 || adding)
+  const f = (k: string) => t(`card.fields.${k}` as Key)
+  const context = [queue && t('queue.pos', { pos: queue.pos, total: queue.total }), why ? t(`queue.why.${why.key}` as Key, { date: fmt(why.date) }) : ctx.stage(c.stage)].filter(Boolean).join(' · ')
 
   const save = () => {
     setSaving(true)
-    api.createSolution(c.id, { title: draft.title, impact: draft.ice[0], confidence: draft.ice[1], ease: draft.ice[2], evidence: draft.evidence }, VIA, () => {
+    api.createSolution(c.id, { title: draft.title, impact: draft.ice[0], confidence: draft.ice[1], ease: draft.ice[2], evidence: draft.evidence }, via, () => {
       setDraft(EMPTY)
       setShowEvidence(false)
     })
     // O retorno do servidor chega pelo Inertia; aqui só libera o botão.
     setTimeout(() => setSaving(false), 400)
   }
+  const advance = () => {
+    api.move(c.id, c.stage + 1, via)
+    if (queue) queue.onNext()
+    else onClose()
+  }
+
+  const areaField = (field: 'area_id' | 'exec_area_id', value: number | null, label: string) => (
+    <div className="grid gap-1.5">
+      <Label className={cn(missing(field) && 'text-danger-2')}>{label}</Label>
+      <Select value={value ? String(value) : ''} onValueChange={(v) => api.updateCard(c.id, { [field]: v }, via)} disabled={!c.canEdit}>
+        <SelectTrigger className="w-full bg-paper-3" aria-label={label} aria-invalid={missing(field) || undefined}>
+          <SelectValue placeholder={t('common.chooseArea')} />
+        </SelectTrigger>
+        <SelectContent>
+          {ctx.project.areas.map((a) => (
+            <SelectItem key={a.id} value={String(a.id)}>
+              {a.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+  const measure = (
+    <div className="grid gap-1.5">
+      <Label className={cn((missing('measure_start') || missing('measure_end')) && 'text-danger-2')}>{f('measure')}</Label>
+      <div className="flex h-9 items-center">
+        <DateRange name={f('measure')} start={c.measureStart} end={c.measureEnd} need={missing('measure_end')} onChange={c.canEdit ? (a, b) => api.updateCard(c.id, { measure_start: a, measure_end: b }, via) : undefined} />
+      </div>
+    </div>
+  )
+
+  // Campos de cada etapa, como no protótipo (quickFor).
+  const fields =
+    c.stage === 0 ? (
+      (asked.has('impact') || asked.has('area_id')) && (
+        <>
+          {asked.has('impact') && <TextField id="q-impact" label={f('impact')} field="impact" value={c.impact} card={c} missing={missing('impact')} via={via} />}
+          {asked.has('area_id') && areaField('area_id', c.areaId, f('area'))}
+        </>
+      )
+    ) : c.stage === 1 ? (
+      <>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-1.5">
+            <Label className={cn(missing('owner_id') && 'text-danger-2')}>{f('owner')}</Label>
+            <div className="flex h-9 items-center gap-2">
+              <PeoplePicker members={ctx.project.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={missing('owner_id')} disabled={!c.canEdit} label={f('owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, via)} />
+              <span className="text-sm text-ink-3">{c.ownerId ? ctx.members.get(c.ownerId)?.name : f('ownerHint')}</span>
+            </div>
+          </div>
+          {areaField('exec_area_id', c.execAreaId, f('exec'))}
+        </div>
+        <TextField id="q-kpi" label={f('kpi')} hint={f('kpiHint')} field="kpi" value={c.kpi} card={c} missing={missing('kpi')} via={via} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField id="q-goal" label={f('goal')} hint={f('goalHint')} field="goal" value={c.goal} card={c} missing={missing('goal')} via={via} />
+          {measure}
+        </div>
+      </>
+    ) : c.stage === 2 ? (
+      <>
+        <TextField id="q-delivery" label={f('delivery')} hint={f('deliveryHint')} field="delivery" value={c.delivery} card={c} multiline missing={missing('delivery')} via={via} />
+        {asked.has('measure_end') && measure}
+      </>
+    ) : c.stage === 3 ? (
+      <>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField id="q-real" label={f('real')} hint={c.goal ? `${f('realHint')} · ${f('goal')}: ${c.goal}` : f('realHint')} field="result_real" value={c.resultReal} card={c} missing={missing('result_real')} via={via} />
+          <div className="grid gap-1.5">
+            <span className={cn('text-sm font-medium', missing('hit') && 'text-danger-2')}>{f('hit')}</span>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={f('hit')}>
+              {(['hit', 'missed'] as const).map((h) => (
+                <Button key={h} role="radio" aria-checked={c.hit === h} variant={c.hit === h ? 'default' : 'outline'} disabled={!c.canEdit} onClick={() => api.updateCard(c.id, { hit: c.hit === h ? '' : h }, via)}>
+                  {t(`hits.${h}`)}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <TextField id="q-learned" label={f('learned')} hint={f('learnedHint')} field="learned" value={c.learned} card={c} multiline via={via} />
+      </>
+    ) : null
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto bg-paper p-0 sm:max-w-[720px]">
         <div className="px-6 pt-6 pb-4">
-          {why && <p className="mb-1 text-sm text-brand">{t(`queue.why.${why.key}` as Key, { date: fmt(why.date) })}</p>}
+          <p className={cn('mb-1 text-sm', why ? 'text-brand' : 'text-muted-foreground')} role={queue ? 'status' : undefined}>
+            {context}
+          </p>
           <DialogTitle className="text-xl leading-snug font-semibold">{c.title}</DialogTitle>
           <DialogDescription className="sr-only">{ctx.stage(c.stage)}</DialogDescription>
         </div>
 
-        <section className="px-6">
-          <h3 className="mb-3 text-base font-semibold">{c.stage === 0 ? t('card.ideas') : t('card.solutions')}</h3>
-          {canAdd && (
-            <div className="grid gap-4 rounded-xl border bg-paper-3 p-5">
-              <div className="grid gap-1.5">
-                <Label htmlFor="quick-title">{c.stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}</Label>
-                <Input id="quick-title" autoFocus placeholder={t('sol.titlePlaceholder')} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
-              </div>
-              <IceSliders value={draft.ice} onChange={(ice) => setDraft({ ...draft, ice })} mode={mode} />
-              {showEvidence ? (
-                <div className="grid gap-1.5">
-                  <Label htmlFor="quick-ev">{t('sol.evidence')}</Label>
-                  <Input id="quick-ev" placeholder={t('sol.evidenceHint')} value={draft.evidence} onChange={(e) => setDraft({ ...draft, evidence: e.target.value })} />
-                </div>
-              ) : (
-                <button type="button" className="justify-self-start text-sm text-muted-foreground hover:text-ink hover:underline" onClick={() => setShowEvidence(true)}>
-                  {t('quick.evidence')}
-                </button>
+        {c.stage < 3 && (
+          <section className="px-6">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="text-base font-semibold">{c.stage === 0 ? t('card.ideas') : t('card.solutions')}</h3>
+              {canAdd && !showForm && (
+                <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
+                  <Plus /> {t('sol.newSolution')}
+                </Button>
               )}
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="min-w-0 flex-1 text-sm text-muted-foreground">{lacks.length ? t('quick.missing', { list: lacks.join(', ') }) : ''}</span>
-                <Button variant="ghost" disabled={!dirty} onClick={() => setDraft(EMPTY)}>
-                  {t('quick.discard')}
-                </Button>
-                <Button disabled={lacks.length > 0 || saving} onClick={save}>
-                  {c.stage === 0 ? t('quick.saveIdea') : t('quick.saveSolution')}
-                </Button>
-              </div>
             </div>
-          )}
-
-          <ul className="divide-y">
-            {sols.map((s) => {
-              const sc = solScore(s, mode)
-              const d = decision(sc, mode)
-              return (
-                <li key={s.id} className="flex items-center gap-4 py-3">
-                  <span className={cn('w-14 shrink-0 font-editorial text-[32px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, mode, locale)}</span>
-                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => ctx.editSolution(c, s)}>
-                    <span className={cn('block truncate text-[15px] font-medium', s.done && 'line-through decoration-muted-2')}>{s.title}</span>
-                    <span className="block truncate text-sm text-muted-foreground">{s.inUse ? (s.done ? t('sol.done') : t('sol.inUse')) : t(`decisions.${d}`)}</span>
+            {showForm && (
+              <div className="grid gap-4 rounded-xl border bg-paper-3 p-5">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="quick-title">{c.stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}</Label>
+                  <Input id="quick-title" autoFocus={add || adding} placeholder={t('sol.titlePlaceholder')} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+                </div>
+                <IceSliders value={draft.ice} onChange={(ice) => setDraft({ ...draft, ice })} mode={mode} />
+                {showEvidence ? (
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="quick-ev">{t('sol.evidence')}</Label>
+                    <Input id="quick-ev" placeholder={t('sol.evidenceHint')} value={draft.evidence} onChange={(e) => setDraft({ ...draft, evidence: e.target.value })} />
+                  </div>
+                ) : (
+                  <button type="button" className="justify-self-start text-sm text-muted-foreground hover:text-ink hover:underline" onClick={() => setShowEvidence(true)}>
+                    {t('quick.evidence')}
                   </button>
-                  {sc > 0 && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button type="button" className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground hover:text-ink" aria-label={iceText(s.ice, mode, locale)}>
-                          <Info className="size-4" aria-hidden="true" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent>{iceText(s.ice, mode, locale)}{s.evidence ? ` · ${s.evidence}` : ''}</TooltipContent>
-                    </Tooltip>
-                  )}
-                  {c.canEdit && c.stage < 3 && !s.done && (
-                    <Button variant={s.inUse ? 'secondary' : 'outline'} size="sm" aria-pressed={s.inUse} onClick={() => api.toggle(s.id, 'in_use', VIA)}>
-                      {s.inUse ? t('sol.inUse') : t('sol.use')}
-                    </Button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
+                )}
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="min-w-0 flex-1 text-sm text-muted-foreground">{lacks.length ? t('quick.missing', { list: lacks.join(', ') }) : ''}</span>
+                  <Button variant="ghost" disabled={!dirty && c.stage === 0} onClick={() => { setDraft(EMPTY); if (c.stage > 0) setAdding(false) }}>
+                    {t('quick.discard')}
+                  </Button>
+                  <Button disabled={lacks.length > 0 || saving} onClick={save}>
+                    {c.stage === 0 ? t('quick.saveIdea') : t('quick.saveSolution')}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            <ul className="divide-y">
+              {sols.map((s) => {
+                const sc = solScore(s, mode)
+                const d = decision(sc, mode)
+                return (
+                  <li key={s.id} className="flex items-center gap-4 py-3">
+                    <span className={cn('w-14 shrink-0 font-editorial text-[32px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, mode, locale)}</span>
+                    <button type="button" className="min-w-0 flex-1 text-left" onClick={() => ctx.editSolution(c, s)}>
+                      <span className={cn('block truncate text-[15px] font-medium', s.done && 'line-through decoration-muted-2')}>{s.title}</span>
+                      <span className="block truncate text-sm text-muted-foreground">{s.inUse ? (s.done ? t('sol.done') : t('sol.inUse')) : t(`decisions.${d}`)}</span>
+                    </button>
+                    {sc > 0 && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button type="button" className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground hover:text-ink" aria-label={iceText(s.ice, mode, locale)}>
+                            <Info className="size-4" aria-hidden="true" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>{iceText(s.ice, mode, locale)}{s.evidence ? ` · ${s.evidence}` : ''}</TooltipContent>
+                      </Tooltip>
+                    )}
+                    {c.canEdit && !s.done && (
+                      <Button variant={s.inUse ? 'secondary' : 'outline'} size="sm" aria-pressed={s.inUse} onClick={() => api.toggle(s.id, 'in_use', via)}>
+                        {s.inUse ? t('sol.inUse') : t('sol.use')}
+                      </Button>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
+
+        {fields && (
+          <section className="grid gap-4 px-6 pt-4 pb-2" aria-label={t(`card.sections.${SECTIONS[c.stage]}` as Key)}>
+            <h3 className="text-base font-semibold">{t(`card.sections.${SECTIONS[c.stage]}` as Key)}</h3>
+            {fields}
+          </section>
+        )}
 
         <div className="mt-2 grid gap-3 border-t px-6 py-4">
           {(dirty || (c.stage < 4 && miss.length > 0)) && (
@@ -132,11 +255,18 @@ export function QuickCard({ card, onClose }: { card: Card | null; onClose: () =>
             <Button variant="ghost" onClick={() => { onClose(); ctx.openCard(c.id) }}>
               {t('quick.seeCard')}
             </Button>
-            {ctx.permission.canMove && c.stage < 4 && (
-              <Button disabled={dirty || miss.length > 0} onClick={() => { api.move(c.id, c.stage + 1, VIA); onClose() }}>
-                {t('card.goTo', { stage: next })}
-              </Button>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {queue && (
+                <Button variant="outline" onClick={queue.onNext}>
+                  {queue.pos < queue.total ? t('queue.next') : t('queue.finish')}
+                </Button>
+              )}
+              {scope.permission.canMove && c.stage < 4 && (
+                <Button disabled={dirty || miss.length > 0} onClick={advance}>
+                  {t('card.goTo', { stage: next })}
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </DialogContent>

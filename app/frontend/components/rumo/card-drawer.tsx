@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, History, MoreHorizontal, Plus, ShieldCheck, Trash2, X } from 'lucide-react'
-import type { Pending } from '@/lib/rumo'
 import type { Card, CardHistory } from '@/types'
 import { api } from '@/lib/actions'
 import { byRank, decision, nota, reqText, solScore } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -19,15 +19,18 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { logText, viaText } from './log-text'
 import { areaName, peopleOf, useProject } from './context'
 
-type Queue = { pos: number; total: number; item: Pending; onNext: () => void }
-type Props = { card: Card | null; history: CardHistory; siblings: Card[]; onClose: () => void; queue?: Queue }
+// Clicar no aviso (ex.: "Desfazer") não fecha o painel.
+const keepForToast = (e: { target: EventTarget | null; preventDefault: () => void }) => {
+  if (e.target instanceof Element && e.target.closest('[data-sonner-toaster]')) e.preventDefault()
+}
+type Props = { card: Card | null; history: CardHistory; siblings: Card[]; onClose: () => void }
 
 // Campo que salva ao sair (blur) ou com Enter, e só se mudou.
-function TextField({ id, label, hint, value, field, card, multiline, missing }: { id: string; label: string; hint?: string; value: string | null; field: string; card: Card; multiline?: boolean; missing?: boolean }) {
+export function TextField({ id, label, hint, value, field, card, multiline, missing, via }: { id: string; label: string; hint?: string; value: string | null; field: string; card: Card; multiline?: boolean; missing?: boolean; via?: string }) {
   const ctx = useProject()
   const [v, setV] = useState(value ?? '')
   useEffect(() => setV(value ?? ''), [value])
-  const commit = () => v !== (value ?? '') && api.updateCard(card.id, { [field]: v }, ctx.via)
+  const commit = () => v !== (value ?? '') && api.updateCard(card.id, { [field]: v }, via ?? ctx.via)
   const common = { id, value: v, disabled: !card.canEdit, placeholder: hint ?? '', onChange: (e: { target: { value: string } }) => setV(e.target.value), onBlur: commit, 'aria-invalid': missing || undefined }
   return (
     <div className="grid gap-1.5">
@@ -158,9 +161,11 @@ function Comments({ card, history }: { card: Card; history: CardHistory }) {
   const ctx = useProject()
   const { t, fmt } = ctx.i18n
   const [body, setBody] = useState('')
-  const canWrite = ctx.permission.role !== 'leitor'
+  // Papel e pessoas do projeto do card (em "Todos os projetos" cada card tem o seu).
+  const scope = ctx.scopeOf(card)
+  const canWrite = scope.permission.role !== 'leitor'
   // Só nomes de quem é do projeto viram destaque; nomes longos primeiro.
-  const names = ctx.project.members.map((m) => m.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length)
+  const names = scope.members.map((m) => m.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length)
   const mentionRe = new RegExp(`(@(?:${names.join('|') || '$^'}))`, 'giu')
   return (
     <section className="grid gap-3" aria-label={t('card.comments')}>
@@ -202,7 +207,7 @@ function Comments({ card, history }: { card: Card; history: CardHistory }) {
         >
           <Textarea rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('card.commentHint')} aria-label={t('card.comments')} />
           <div className="flex flex-wrap items-center gap-1">
-            {ctx.project.members.filter((m) => m.id !== ctx.meId).slice(0, 6).map((m) => (
+            {scope.members.filter((m) => m.id !== ctx.meId).slice(0, 6).map((m) => (
               <button key={m.id} type="button" className="h-7 rounded-md border border-line-3 px-2 text-xs text-muted-foreground hover:bg-paper-2" onClick={() => setBody((b) => `${b}${b && !b.endsWith(' ') ? ' ' : ''}@${m.name} `)}>
                 @{m.name}
               </button>
@@ -217,21 +222,21 @@ function Comments({ card, history }: { card: Card; history: CardHistory }) {
   )
 }
 
-export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
+export function CardDrawer({ card, history, siblings, onClose }: Props) {
   const ctx = useProject()
   const { t, fmt, locale } = ctx.i18n
   const [hist, setHist] = useState(false)
   const [cancelling, setCancelling] = useState(false)
-  const [reason, setReason] = useState('')
   const [showAll, setShowAll] = useState(false)
   useEffect(() => {
     setCancelling(false)
-    setReason('')
     setShowAll(false)
   }, [card?.id])
 
   if (!card) return <Sheet open={false} />
-  const mode = ctx.project.iceMode
+  // Modo ICE, permissões, pessoas e áreas vêm do projeto do card.
+  const scope = ctx.scopeOf(card)
+  const mode = scope.iceMode
   const c = card
   const stage = c.stage
   const canceled = stage === 5
@@ -243,6 +248,8 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
   const next = ctx.stage(stage + 1)
   const origin = c.originCardId ? ctx.project.cards.find((x) => x.id === c.originCardId) : null
   const children = ctx.project.cards.filter((x) => x.originCardId === c.id)
+  // O problema derivado nasce no projeto deste card: só se der para criar nele.
+  const newFrom = scope.permission.canCreate ? ctx.newProblemFrom : undefined
   // Depois da Ideia, as não escolhidas ficam recolhidas (como no design).
   const chosen = sols.filter((s) => s.inUse)
   const fold = stage > 0 && chosen.length > 0
@@ -265,7 +272,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
           <SelectValue placeholder={t('common.chooseArea')} />
         </SelectTrigger>
         <SelectContent>
-          {ctx.project.areas.map((a) => (
+          {scope.areas.map((a) => (
             <SelectItem key={a.id} value={String(a.id)}>
               {a.name}
             </SelectItem>
@@ -277,7 +284,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" showCloseButton={false} onFocusOutside={(e) => e.preventDefault()} className={cn('w-full gap-0 overflow-hidden bg-paper p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[600px]', hist && 'data-[side=right]:lg:max-w-[1060px]')}>
+      <SheetContent side="right" showCloseButton={false} onFocusOutside={(e) => e.preventDefault()} onPointerDownOutside={keepForToast} className={cn('w-full gap-0 overflow-hidden bg-paper p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[600px]', hist && 'data-[side=right]:lg:max-w-[1060px]')}>
         <div className="flex h-full min-h-0">
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-center gap-2 border-b px-4 py-3">
@@ -295,7 +302,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                   </Button>
                 </>
               )}
-              {ctx.permission.canMove && (
+              {scope.permission.canMove && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon-sm" aria-label={t('card.more')}>
@@ -326,19 +333,6 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                 <X />
               </Button>
             </div>
-            {queue && (
-              // Fila "Resolver pendências": posição, motivo e a próxima.
-              <div className="flex flex-wrap items-center gap-3 border-b bg-paper-2 px-4 py-2.5" role="status">
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="font-medium tabular-nums">{t('queue.pos', { pos: queue.pos, total: queue.total })}</span>
-                  <span className="text-ink-3"> · {t(`queue.why.${queue.item.key}` as Key, { date: fmt(queue.item.date) })}</span>
-                </span>
-                <Button size="sm" onClick={queue.onNext}>
-                  {queue.pos < queue.total ? t('queue.next') : t('queue.finish')}
-                </Button>
-              </div>
-            )}
-
             <div className="flex gap-1 px-4 pt-3" aria-hidden="true">
               {[0, 1, 2, 3, 4].map((i) => (
                 <span key={i} className={cn('h-1 flex-1 rounded-full', !canceled && i <= stage ? 'bg-ink' : 'bg-paper-4')} />
@@ -358,20 +352,6 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                 </div>
               )}
 
-              {cancelling && (
-                <div className="grid gap-2 rounded-xl border border-danger-100 bg-danger-50 p-4">
-                  <Label htmlFor="motivo">{t('card.whyCancel')}</Label>
-                  <Input id="motivo" autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('card.reasonHint')} />
-                  <div className="flex gap-2">
-                    <Button variant="destructive" onClick={() => api.cancel(c.id, reason, ctx.via)}>
-                      {t('card.cancel')}
-                    </Button>
-                    <Button variant="ghost" onClick={() => setCancelling(false)}>
-                      {t('common.back')}
-                    </Button>
-                  </div>
-                </div>
-              )}
               {canceled && <p className="rounded-xl border bg-paper-2 p-4 text-sm text-ink-3">{t('card.canceled', { reason: c.cancelReason })}</p>}
 
               <section className="grid gap-2">
@@ -400,6 +380,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                               <span className={cn('block truncate text-xs', s.blocked ? 'text-danger-2' : 'text-muted-foreground')}>
                                 {s.inUse ? (s.done ? t('sol.done') : s.blocked ? t('sol.blocked') : t('sol.inUse')) : t(`decisions.${d}`)}
                                 {s.effectiveDue ? ` · ${t('sol.until', { date: fmt(s.effectiveDue) })}` : ''}
+                                {doing && s.dueMoved ? ` · ${t('sol.dueMoved', { count: s.dueMoved })}` : ''}
                                 {s.steps.length ? ` · ${t('sol.stepsDone', { done: s.steps.filter((x) => x.done).length, count: s.steps.length })}` : ''}
                               </span>
                             </button>
@@ -467,7 +448,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                     <div className="grid gap-1.5">
                       <Label className={cn(missField.has('owner_id') && 'text-danger-2')}>{f('owner')}</Label>
                       <div className="flex h-9 items-center gap-2">
-                        <PeoplePicker members={ctx.project.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={missField.has('owner_id')} disabled={!c.canEdit} label={f('owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, ctx.via)} />
+                        <PeoplePicker members={scope.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={missField.has('owner_id')} disabled={!c.canEdit} label={f('owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, ctx.via)} />
                         <span className="text-sm text-ink-3">{c.ownerId ? ctx.members.get(c.ownerId)?.name : f('ownerHint')}</span>
                       </div>
                     </div>
@@ -513,7 +494,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
               )}
 
               {/* Ligações entre problemas: de onde este veio e o que gerou. */}
-              {(origin || children.length > 0 || ctx.newProblemFrom) && (
+              {(origin || children.length > 0 || newFrom) && (
                 <section className="grid gap-2 border-t pt-5 text-sm">
                   {origin && (
                     <p>
@@ -532,8 +513,8 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                       ))}
                     </p>
                   )}
-                  {ctx.newProblemFrom && (
-                    <button type="button" className="justify-self-start text-ink-3 hover:text-ink hover:underline" onClick={() => ctx.newProblemFrom!(c.id)}>
+                  {newFrom && (
+                    <button type="button" className="justify-self-start text-ink-3 hover:text-ink hover:underline" onClick={() => newFrom(c.id)}>
                       {t('card.newFromHere')}
                     </button>
                   )}
@@ -554,7 +535,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                     t('card.ready', { stage: next })
                   )}
                 </p>
-                {ctx.permission.canMove && (
+                {scope.permission.canMove && (
                   <div className="ml-auto flex flex-wrap gap-2">
                     {stage > 0 && (
                       <Button variant="ghost" size="sm" onClick={() => api.move(c.id, stage - 1, ctx.via)}>
@@ -588,6 +569,53 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
           )}
         </div>
       </SheetContent>
+      <CancelDialog card={c} open={cancelling} onClose={() => setCancelling(false)} onDone={onClose} />
     </Sheet>
+  )
+}
+
+// Cancelar pede o motivo numa janela; sem motivo, o botão fica desligado.
+function CancelDialog({ card, open, onClose, onDone }: { card: Card; open: boolean; onClose: () => void; onDone: () => void }) {
+  const ctx = useProject()
+  const { t } = ctx.i18n
+  const [reason, setReason] = useState('')
+  useEffect(() => setReason(''), [open, card.id])
+  const why = reason.trim()
+  const confirm = () => {
+    if (!why) return
+    api.cancel(card.id, why, ctx.via, () => {
+      onClose()
+      onDone()
+    })
+  }
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="bg-paper-3 sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle>{t('card.cancelTitle')}</DialogTitle>
+          <DialogDescription className="truncate">{card.title}</DialogDescription>
+        </DialogHeader>
+        <form
+          className="grid gap-5"
+          onSubmit={(e) => {
+            e.preventDefault()
+            confirm()
+          }}
+        >
+          <div className="grid gap-1.5">
+            <Label htmlFor="motivo">{t('card.reasonLabel')}</Label>
+            <Input id="motivo" autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('card.reasonHint')} />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('common.back')}
+            </Button>
+            <Button type="submit" variant="destructive" disabled={!why}>
+              {t('card.confirmCancel')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

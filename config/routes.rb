@@ -30,7 +30,7 @@ Rails.application.routes.draw do
       post :reorder, on: :collection
     end
     resources :memberships, only: %i[create update destroy]
-    resource :own_membership, only: :destroy, path: "membership"
+    resource :own_membership, only: %i[update destroy], path: "membership"
     resources :areas, only: %i[create update destroy]
     resource :import, only: :create do
       get :template
@@ -39,6 +39,8 @@ Rails.application.routes.draw do
   end
   patch "projects/:id", to: "projects#update"
   delete "projects/:id", to: "projects#destroy"
+  # "Todos os projetos": as mesmas telas, juntando os projetos de quem está logado. Vem antes de :id.
+  get "projects/todos(/:view)", to: "projects#index", as: :all_projects, constraints: { view: /quadro|decidir|fazer|medir|bi/ }
   get "projects/:id(/:view)", to: "projects#show", as: :project, constraints: { view: /quadro|decidir|fazer|medir|bi/ }
   get "projects/:project_id/configuracoes(/:tab)", to: "settings#show", as: :settings
 
@@ -58,6 +60,7 @@ Rails.application.routes.draw do
     member do
       post :toggle
       post :toggle_step
+      post :restore
     end
   end
 

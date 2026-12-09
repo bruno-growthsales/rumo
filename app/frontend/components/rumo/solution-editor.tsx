@@ -56,7 +56,9 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
   }, [solution, open])
   if (!card) return null
 
-  const mode = ctx.project.iceMode
+  // Modo ICE e pessoas do projeto do card (em "Todos os projetos" cada card tem o seu).
+  const scope = ctx.scopeOf(card)
+  const mode = scope.iceMode
   const isIdea = card.stage === 0 && !d.in_use
   const planned = card.stage > 0 || d.in_use
   const editable = card.canEdit && card.stage < 3
@@ -125,7 +127,7 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
             <div className="grid gap-3 rounded-lg border border-line bg-paper p-3">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-sm font-medium">{t('sol.owners')}</span>
-                <PeoplePicker members={ctx.project.members} value={d.assignee_ids} onChange={(ids) => set({ assignee_ids: ids })} need={need} disabled={!editable} />
+                <PeoplePicker members={scope.members} value={d.assignee_ids} onChange={(ids) => set({ assignee_ids: ids })} need={need} disabled={!editable} />
                 <span className="ml-auto" />
                 <DateRange start={d.starts_on} end={d.due_on} need={need && !d.steps.some((s) => s.due_on)} onChange={editable ? (a, b) => set({ starts_on: a, due_on: b }) : undefined} />
               </div>
@@ -136,7 +138,7 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
                     <div key={st.id ?? `n${i}`} className="flex flex-wrap items-center gap-2">
                       <Checkbox checked={st.done} onCheckedChange={(v) => setStep(i, { done: v === true })} aria-label={t('sol.completeStep', { title: st.title || t('sol.step') })} />
                       <Input className="h-9 min-w-[160px] flex-1" placeholder={t('sol.step')} value={st.title} onChange={(e) => setStep(i, { title: e.target.value })} aria-label={t('sol.stepN', { n: i + 1 })} />
-                      <PeoplePicker members={ctx.project.members} value={st.assignee_ids} onChange={(ids) => setStep(i, { assignee_ids: ids })} disabled={!editable} />
+                      <PeoplePicker members={scope.members} value={st.assignee_ids} onChange={(ids) => setStep(i, { assignee_ids: ids })} disabled={!editable} />
                       <DateRange start={st.starts_on} end={st.due_on} onChange={editable ? (a, b) => setStep(i, { starts_on: a, due_on: b }) : undefined} />
                       <Button type="button" variant="ghost" size="icon-sm" aria-label={t('sol.removeStep')} onClick={() => (st.id ? setStep(i, { _destroy: true }) : set({ steps: d.steps.filter((_, j) => j !== i) }))}>
                         <X />

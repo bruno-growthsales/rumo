@@ -39,7 +39,7 @@ export const en: Messages = {
     measureOver: 'Measurement over, result missing',
   },
   nav: {
-    home: 'Rumo, home', project: 'Project', newProject: 'New project…', screens: 'Screens', board: 'Board', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI',
+    home: 'Rumo, home', project: 'Project', newProject: 'New project…', allProjects: 'All projects', screens: 'Screens', board: 'Board', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI',
     settings: 'Settings', account: "{name}'s account", profile: 'Profile', notifications: 'Notifications', signOut: 'Sign out', newProblem: 'New problem',
     theme: 'Theme', light: 'Light', dark: 'Dark', system: 'System', language: 'Language', auto: 'Automatic',
   },
@@ -85,7 +85,7 @@ export const en: Messages = {
     expand: 'Expand', collapse: 'Collapse',
   },
   sol: {
-    missingScores: 'all three scores', badRange: 'the due date is before the start', badStepRange: 'a step ends before it starts', stepAfterDue: 'a step goes past the solution due date', stopUsing: 'Stop using', inUse: 'In use', queued: 'Queued', done: 'Done', blocked: 'Blocked', use: 'Use', until: 'until {date}', stepsDone: '{done}/{count} steps',
+    missingScores: 'all three scores', badRange: 'the due date is before the start', badStepRange: 'a step ends before it starts', stepAfterDue: 'a step goes past the solution due date', stopUsing: 'Stop using', inUse: 'In use', queued: 'Queued', done: 'Done', blocked: 'Blocked', use: 'Use', until: 'until {date}', stepsDone: '{done}/{count} steps', dueMoved: { one: 'rescheduled once', other: 'rescheduled {count} times' },
     newIdea: 'New idea', newSolution: 'New solution', editIdea: 'Edit idea', editSolution: 'Edit solution', idea: 'Idea', solution: 'Solution',
     titlePlaceholder: 'Start with a verb', iceScore: 'ICE score', noScore: 'No score', useThis: 'Use this idea', useThisSolution: 'Use this solution',
     owners: 'Owners', steps: 'Steps', stepsHint: '(optional: without its own dates, the solution uses the steps’ period)', step: 'Step', stepN: 'Step {n}',
@@ -99,12 +99,12 @@ export const en: Messages = {
     priority: 'Priority', due: 'Due date', today: 'Today', lateSince: 'late since {date}', until: 'until {date}', noDue: 'no due date', solutionDone: 'Solution done', noDate: 'No date', openCard: 'Open card', agendaNote: 'What is in progress or late, ordered by ICE score.', nothingToday: 'Nothing for today.', wasDue: 'Late, was due {date}', dueToday: 'Due today', note: 'The number is the ICE score. The red line marks today, {date}.', byDue: 'By due date', byScore: 'By score', mine: 'Only mine', empty: 'No solutions in use.', emptyMine: 'No solutions in use with you.', planned: 'Being planned · they start when the plan is closed',
     noSteps: 'No steps.', readyWhen: 'Done when: {text}', blockedBtn: 'Stuck', unblock: 'Unblock', finish: 'Finish', seeSteps: 'Show steps', hideSteps: 'Hide steps',
   },
-  measure: { empty: 'No cards measuring or finished yet.', noKpi: 'KPI not set', goal: 'Goal: {value}', real: 'Actual: {value}', period: 'Measuring: {value}', define: 'set it', left: '{days} left', ended: 'Ended on {date}', noHit: 'Not evaluated', record: 'Record result' },
+  measure: { empty: 'No cards measuring or finished yet.', noKpi: 'KPI not set', goal: 'Goal: {value}', real: 'Actual: {value}', period: 'Measuring: {value}', define: 'set it', left: '{days} left', ended: 'Ended on {date}', noHit: 'Not evaluated', record: 'Record result', recordFor: 'Record result of {title}', save: 'Save result' },
   quick: { evidence: 'Evidence for confidence', missing: 'Missing: {list}.', discard: 'Discard', saveIdea: 'Save idea', saveSolution: 'Save solution', saveFirst: 'Save or discard what is open to move on.', seeCard: 'See card' },
   help: {
     decide: 'Click an idea to score it.\nStart from {start}, wait from {wait}.\nOwner and dates come in planning.',
     do: 'The number is the ICE score.\nThe red line marks today, {date}.',
-    measure: 'Cards being measured and finished, with goal and result.',
+    measure: 'Cards being measured and finished, with goal and result.\nThe indigo tick marks the goal.',
     bi: 'Click a row to see it filtered on the right screen.\nShortcuts: / search, n new problem, p pending, 1 to 6 screens.',
   },
   queue: {
@@ -118,7 +118,7 @@ export const en: Messages = {
   },
   card: {
     originLabel: 'Came from', childrenLabel: 'Led to', newFromHere: 'New problem from here', bornFrom: 'Comes from: {title}', optional: 'Optional fields', histKinds: { all: 'All', stages: 'Stages', solutions: 'Solutions', fields: 'Fields' }, back: 'Back one stage', goTo: 'Go to {stage}', history: 'History', prev: 'Previous card', next: 'Next card', more: 'More actions', backTo: 'Back to {stage}', cancel: 'Cancel card', reopen: 'Reopen as Idea',
-    whyCancel: 'Why cancel?', reasonHint: 'In one sentence', canceled: 'Canceled: {reason}', toGo: 'To move to {stage}, missing:', ready: 'Ready for {stage}.', moveTo: 'Move to {stage}',
+    cancelTitle: 'Cancel this card?', reasonLabel: 'Reason for canceling', reasonHint: 'Why this will not be done', confirmCancel: 'Confirm cancellation', canceled: 'Canceled: {reason}', toGo: 'To move to {stage}, missing:', ready: 'Ready for {stage}.', moveTo: 'Move to {stage}',
     ideas: 'Ideas', solutions: 'Solutions', noIdeas: 'No ideas yet. Write down ideas and score them with the team.',
     sections: { problem: 'Problem', plan: 'Plan', execution: 'Execution', result: 'Result' },
     fields: {
@@ -136,9 +136,9 @@ export const en: Messages = {
       measure_end: 'Measurement end', kpi: 'KPI', goal: 'Goal', pivot: 'If we miss the goal', result_real: 'Actual result', hit: 'Goal hit?', impediments: 'Impediments',
       delivery: 'Delivery', evidence_data: 'Evidence', learned: 'Lesson learned', cancel_reason: 'Cancel reason',
     },
-    idea: { created: 'Idea created', removed: 'Idea removed' },
+    idea: { created: 'Idea created', removed: 'Idea removed', restored: 'Idea restored' },
     solution: {
-      created: 'Solution created', removed: 'Solution removed', title: 'Name', ice: 'ICE scores', evidence: 'Evidence', assignees: 'Owner', starts_on: 'Start', due_on: 'Due',
+      created: 'Solution created', removed: 'Solution removed', restored: 'Solution restored', title: 'Name', ice: 'ICE scores', evidence: 'Evidence', assignees: 'Owner', starts_on: 'Start', due_on: 'Due',
       ready_criteria: 'Done when', fallback_plan: 'If it gets stuck', steps: 'Steps', usage: 'Usage',
       in_use: { on: 'Chosen to use', off: 'No longer in use' }, done: { on: 'Solution done', off: 'Solution reopened' }, blocked: { on: 'Solution blocked', off: 'Solution unblocked' },
     },
@@ -149,7 +149,7 @@ export const en: Messages = {
     system: 'System',
   },
   notices: {
-    adjust: 'Notification settings', title: 'Notifications', unread: 'Notifications, {count} new', markRead: 'Mark as read', empty: "Nothing here. We'll let you know when something needs you.",
+    adjust: 'Notification settings', title: 'Notifications', unread: 'Notifications, {count} new', markRead: 'Mark as read', needsYou: 'Needs you', news: 'Updates', read: 'Read', notRead: 'Unread', empty: "Nothing here. We'll let you know when something needs you.",
     kinds: { prazo: 'Due date', falta: 'To-do', resp: 'Owner', etapa: 'Stage', trava: 'Blocked', medicao: 'Measurement', mencao: 'Mention' },
     dueToday: 'Due today', overdue: { one: '1 day overdue', other: '{count} days overdue' }, dueIn: { one: 'Due in 1 day', other: 'Due in {count} days' },
     blocked: 'Blocked', unassigned: { one: '1 solution in use without owner or due date', other: '{count} solutions in use without owner or due date' },
@@ -162,7 +162,7 @@ export const en: Messages = {
   },
   newProblem: {
     title: 'New problem', subtitle: 'Start with what bothers you. Solutions come later, as scored ideas.', what: 'What is the problem?', whatHint: 'E.g.: Invoices go overdue without any reminder',
-    impact: 'Desired impact', impactHint: 'E.g.: Get more payments on time', area: 'Area', firstIdea: 'First idea (optional)', haveIdea: 'I already have an idea', create: 'Create problem',
+    impact: 'Desired impact', impactHint: 'E.g.: Get more payments on time', area: 'Area', firstIdea: 'First idea (optional)', haveIdea: 'I already have an idea', create: 'Create problem', project: 'Project', saveAndIdeas: 'Save and add ideas',
   },
   search: { commands: 'Commands', title: 'Search', description: 'Cards, solutions, comments and screens', placeholder: 'Search a card, solution, comment or screen…', cards: 'Cards', solutions: 'Solutions and ideas', comments: 'Comments', otherProjects: 'Other projects', screens: 'Screens', create: 'Create problem: {title}' },
   auth: {
@@ -177,7 +177,7 @@ export const en: Messages = {
   settings: {
     title: 'Settings', sections: 'Sections',
     tabs: { perfil: 'Profile', avisos: 'Notifications', usuarios: 'Users', areas: 'Areas', quadro: 'Board', projeto: 'Project', historico: 'History', sistema: 'System' },
-    profile: { addPhoto: 'Add photo', changePhoto: 'Change photo', removePhoto: 'Remove photo', photoHint: 'PNG, JPG or WebP. The photo replaces your initials.', photoError: 'Could not read this image.', password: 'Password', passwordHint: 'To change your password, confirm the current one.', confirmPassword: 'Confirm new password', changePassword: 'Change password', emailHint: 'To change your email, confirm your current password.', roleTitle: 'Account type: {role}', roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language', currentPassword: 'Current password', currentPasswordHint: 'To change your email or password, confirm your current password.' },
+    profile: { addPhoto: 'Add photo', changePhoto: 'Change photo', removePhoto: 'Remove photo', photoHint: 'PNG, JPG or WebP. The photo replaces your initials.', photoError: 'Could not read this image.', password: 'Password', passwordHint: 'To change your password, confirm the current one.', confirmPassword: 'Confirm new password', changePassword: 'Change password', emailHint: 'To change your email, confirm your current password.', roleTitle: 'Account type: {role}', roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language', currentPassword: 'Current password', currentPasswordHint: 'To change your email or password, confirm your current password.', area: 'My area', areaHint: 'Your area in {project}.', initials: 'Avatar initials', initialsHint: 'Up to 3 letters. Leave blank to use the ones from your name.' },
     leave: { title: 'Leave project', hint: 'You lose access to {project}. To come back, someone needs to invite you again.', button: 'Leave project', confirm: 'Leave {project}?', confirmBtn: 'Leave' },
     notices: { forUser: 'What reaches {name}', bell: 'In app', mail: 'By email', bellOf: '{name}: in app', mailOf: '{name}: by email' },
     users: {
@@ -189,6 +189,8 @@ export const en: Messages = {
     board: {
       stages: 'Stages', stagesHint: "Leave the name blank to use the default in each person's language.", stageName: 'Stage {n} name', stageColor: 'Stage {n} color',
       columns: 'List columns', reset: 'Reset to default', save: 'Save board',
+      columnsHint: "Check the ones to show and change the order with the arrows. A blank name uses the language's default.", showColumn: 'Show {name}', columnName: '{name} column name', columnUp: 'Move {name} up', columnDown: 'Move {name} down',
+      dialog: 'Columns and colors', dialogHint: 'Applies to the whole project: board and list.',
     },
     project: {
       name: 'Project name', ice: 'ICE score calculation', media: 'Average of the three criteria (0 to 10)', produto: 'Product I × C × E (0 to 1000)',

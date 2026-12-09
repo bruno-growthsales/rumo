@@ -55,13 +55,16 @@ class SolutionsController < ApplicationController
     redirect_back_or_to project_path(@card.project)
   end
 
+  # Remove sem apagar: o cliente mostra o aviso com "Desfazer".
   def destroy
-    key = @card.idea? ? "idea.removed" : "solution.removed"
-    Solution.transaction do
-      log(key, nil, @solution.title)
-      @solution.destroy!
-    end
-    redirect_back_or_to project_path(@card.project), notice: t("flash.#{key.tr('.', '_')}")
+    @solution.discard!
+    flash.inertia[:removed] = { solutionId: @solution.id, message: t("flash.#{@solution.noun}_removed") }
+    redirect_back_or_to project_path(@card.project)
+  end
+
+  def restore
+    @solution.restore!
+    redirect_back_or_to project_path(@card.project), notice: t("flash.#{@solution.noun}_restored")
   end
 
   # Ordem manual das soluções do card.
@@ -78,8 +81,10 @@ class SolutionsController < ApplicationController
       @current_project = @card.project
     end
 
+    # Removida só aceita restaurar; as outras ações só veem as ativas.
     def set_solution
-      @solution = Solution.joins(:card).where(cards: { project_id: Current.user.projects.select(:id) }).find(params[:id])
+      scope = action_name == "restore" ? Solution.discarded : Solution.kept
+      @solution = scope.joins(:card).where(cards: { project_id: Current.user.projects.select(:id) }).find(params[:id])
       @card = @solution.card
       @current_project = @card.project
     end

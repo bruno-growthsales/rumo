@@ -30,6 +30,13 @@ export const iceText = (v: number[], mode: IceMode, locale = 'pt-BR') =>
 export const solScore = (s: Solution, mode: IceMode) => iceScore(s.ice, mode)
 export const cardScore = (c: Card, mode: IceMode) => Math.max(0, ...c.solutions.map((s) => solScore(s, mode)))
 export const byRank = (mode: IceMode) => (a: Solution, b: Solution) => solScore(b, mode) - solScore(a, mode) || b.ice[1] - a.ice[1]
+// Nota de 0 a 1, para ordenar juntos cards de projetos com modos ICE diferentes
+// ("Todos os projetos"): média vai até 10, produto até 1000.
+export const rankOf = (n: number, mode: IceMode) => n / (mode === 'media' ? 10 : 1000)
+// Ordena pares card/solução de projetos diferentes, cada um no modo do seu projeto.
+export const byRankAcross = (modeOf: (c: Card) => IceMode) => (a: { c: Card; s: Solution }, b: { c: Card; s: Solution }) =>
+  rankOf(solScore(b.s, modeOf(b.c)), modeOf(b.c)) - rankOf(solScore(a.s, modeOf(a.c)), modeOf(a.c)) || b.s.ice[1] - a.s.ice[1]
+export const byCardRank = (modeOf: (c: Card) => IceMode) => (a: Card, b: Card) => rankOf(cardScore(b, modeOf(b)), modeOf(b)) - rankOf(cardScore(a, modeOf(a)), modeOf(a))
 
 export const used = (c: Card) => c.solutions.filter((s) => s.inUse)
 export const openSols = (c: Card) => used(c).filter((s) => !s.done)
@@ -59,6 +66,10 @@ export const SITUATIONS: Record<'atrasado' | 'sem' | 'travado' | 'uso' | 'fila',
 export const stageName = (i18n: I18n, project: Pick<Project, 'board'> | null, n: number) =>
   (n < 5 && project?.board.stages[n]?.name) || i18n.t(`stages.${STAGE_KEYS[n]}` as Key)
 
+// Nome da coluna da lista: o personalizado do projeto ou a tradução padrão.
+export const columnName = (i18n: I18n, project: Pick<Project, 'board'> | null, id: string) =>
+  project?.board.columnNames[id] || i18n.t(`list.columns.${id}` as Key)
+
 export const reqText = (i18n: I18n, r: Card['requirements'][number]) => i18n.t(`req.${r.key}` as Key, { date: i18n.fmt(r.params.date) })
 
 export const COLORS: Record<Color, { bg: string; fg: string; dot: string }> = {
@@ -76,9 +87,10 @@ export const memberMap = (members: Member[]) => new Map(members.map((m) => [m.id
 // Pendências na ordem de urgência (fila "Resolver pendências"). Mesma regra do
 // protótipo: atraso e trava primeiro, depois o que falta, depois o que está pronto.
 export type Pending = { id: number; key: 'late' | 'blocked' | 'loose' | 'measureOver' | 'readyMeasure' | 'planReady' | 'planIncomplete' | 'noScore' | 'toStart'; date?: string }
-export function pendings(cards: Card[], mode: IceMode, today: string): Pending[] {
+export function pendings(cards: Card[], modeOf: (c: Card) => IceMode, today: string): Pending[] {
   const missing = (c: Card) => c.requirements.some((r) => !r.ok)
   const why = (c: Card): [number, Pending['key'], string?] | null => {
+    const mode = modeOf(c)
     const due = dueOf(c)
     if (c.stage === 2 && due && openSols(c).length && due < today) return [0, 'late', due]
     if (c.stage === 2 && openSols(c).some((x) => x.blocked)) return [0, 'blocked']
@@ -93,7 +105,7 @@ export function pendings(cards: Card[], mode: IceMode, today: string): Pending[]
   return cards
     .map((c) => ({ c, w: why(c) }))
     .filter((x): x is { c: Card; w: [number, Pending['key'], string?] } => !!x.w)
-    .sort((a, b) => a.w[0] - b.w[0] || cardScore(b.c, mode) - cardScore(a.c, mode))
+    .sort((a, b) => a.w[0] - b.w[0] || byCardRank(modeOf)(a.c, b.c))
     .map(({ c, w }) => ({ id: c.id, key: w[1], date: w[2] }))
 }
 

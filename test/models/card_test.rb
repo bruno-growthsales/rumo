@@ -65,6 +65,16 @@ class CardTest < ActiveSupport::TestCase
     assert card.reload.idea?
   end
 
+  test "desfazer o cancelamento volta para a etapa de antes, pelo histórico" do
+    card = planned_card(@project)
+    card.cancel!("Sem verba")
+    assert_equal 1, card.stage_before_cancel
+    card.reopen!(to: card.stage_before_cancel)
+    assert card.reload.planning?
+    assert_equal [ "5", "1" ], card.activity_logs.reorder(:seq).last.then { [ _1.from_value, _1.to_value ] }
+    assert @project.activity_intact?
+  end
+
   test "mudanças de campo vão para o histórico com chave e valores neutros" do
     card = @project.cards.create!(title: "Atender 24h", area: @area)
     other = @project.areas.second

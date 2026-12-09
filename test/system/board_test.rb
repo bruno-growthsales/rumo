@@ -50,6 +50,63 @@ class BoardTest < ApplicationSystemTestCase
     assert_equal 1, @project.cards.find_by(title: "Boletos vencem sem aviso").solutions.count
   end
 
+  test "cria o problema em outro projeto e já abre o modal rápido pra anotar ideias" do
+    other = build_project(admin: users(:two), gestor: users(:one))
+    other.update!(name: "Financeiro")
+    sign_in users(:one)
+    click_on "Novo problema"
+    within("[role=dialog]") do
+      fill_in "Qual é o problema?", with: "Notas fiscais atrasam"
+      find("[aria-label='Projeto']").click
+    end
+    find("[role=option]", text: "Financeiro").click
+    within("[role=dialog]") { find("[aria-label='Área']").click }
+    find("[role=option]", text: other.areas.first.name).click
+    click_on "Salvar e criar ideias"
+    assert_selector "[role=dialog] h2", text: "Notas fiscais atrasam"
+    card = other.cards.find_by!(title: "Notas fiscais atrasam")
+    assert_equal other.areas.first, card.area
+    assert_equal "/projects/#{other.id}", page.current_path
+
+    # O modal rápido já está pronto pra primeira ideia.
+    fill_in "Nova ideia", with: "Emitir na hora da venda"
+    all("[role=dialog] [role=slider]").each { |s| 7.times { s.send_keys(:right) } }
+    click_on "Salvar ideia"
+    assert_selector "[role=dialog]", text: "Emitir na hora da venda"
+    assert_equal [ "Emitir na hora da venda" ], card.solutions.reload.map(&:title)
+  end
+
+  test "mudança de etapa recusada abre o modal rápido com o que falta" do
+    idea = @project.cards.create!(title: "Orçamentos demoram", area: @project.areas.first)
+    sign_in users(:one)
+    find_button("Mover Orçamentos demoram", visible: :all).send_keys(:enter)
+    find("[role=menuitem]", text: "Mover para Planejamento").send_keys(:enter)
+    within("[role=dialog]") do
+      assert_selector "h2", text: "Orçamentos demoram"
+      assert_text "Para ir para Planejamento, falta: impacto desejado, uma ideia com nota ICE."
+      fill_in "Impacto desejado", with: "Resposta no mesmo dia"
+      find_field("Impacto desejado").send_keys(:tab)
+      assert_text "Para ir para Planejamento, falta: uma ideia com nota ICE."
+    end
+    assert_no_text "Falta: impacto"
+    assert idea.reload.idea?
+    assert_equal "Resposta no mesmo dia", idea.impact
+    assert_equal "quick", idea.activity_logs.order(:seq).last.via
+  end
+
+  test "modal rápido de um card em execução pede a entrega" do
+    @card.move_to!(2)
+    sign_in users(:one)
+    find("button[aria-label='Nova solução em Pedidos se perdem']").click
+    within("[role=dialog]") do
+      assert_field "Nova solução"
+      fill_in "Entrega realizada", with: "Canal único no ar"
+      click_on "Descartar"
+      assert_no_field "Nova solução"
+    end
+    assert_equal "Canal único no ar", @card.reload.delivery
+  end
+
   test "edita a nota ICE de uma ideia" do
     idea = @project.cards.create!(title: "Orçamentos demoram", area: @project.areas.first)
     idea.solutions.create!(title: "Modelo pronto", impact: 5, confidence: 5, ease: 5)

@@ -64,6 +64,19 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Current password is incorrect", inertia_error(:password_challenge)
   end
 
+  test "iniciais do avatar: até 3 caracteres, vazio volta às automáticas" do
+    patch profile_path, params: { avatar_initials: "bz" }
+    assert_equal "BZ", @user.reload.initials
+
+    patch profile_path, params: { avatar_initials: "ABCD" }
+    assert_equal "BZ", @user.reload.avatar_initials
+    assert inertia_error(:avatar_initials)
+
+    patch profile_path, params: { avatar_initials: "" }
+    assert_nil @user.reload.avatar_initials
+    assert_equal @user.auto_initials, @user.initials
+  end
+
   private
     def inertia_error(key) = session[:inertia_errors]&.with_indifferent_access&.dig(key)
 end

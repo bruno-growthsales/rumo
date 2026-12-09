@@ -1,7 +1,7 @@
 class ProfilesController < ApplicationController
   def update
     user = Current.user
-    attrs = params.permit(:name, :job, :color, :email_address, :password, :password_confirmation, :locale)
+    attrs = params.permit(:name, :job, :color, :email_address, :password, :password_confirmation, :locale, :avatar_initials)
     attrs = attrs.except(:password, :password_confirmation) if attrs[:password].blank?
     attrs[:locale] = nil if attrs.key?(:locale) && attrs[:locale].blank?
     if user.update_profile(attrs, params[:password_challenge])

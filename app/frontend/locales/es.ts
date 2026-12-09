@@ -39,7 +39,7 @@ export const es: Messages = {
     measureOver: 'Medición terminada, falta el resultado',
   },
   nav: {
-    home: 'Rumo, inicio', project: 'Proyecto', newProject: 'Nuevo proyecto…', screens: 'Pantallas', board: 'Tablero', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI',
+    home: 'Rumo, inicio', project: 'Proyecto', newProject: 'Nuevo proyecto…', allProjects: 'Todos los proyectos', screens: 'Pantallas', board: 'Tablero', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI',
     settings: 'Configuración', account: 'Cuenta de {name}', profile: 'Perfil', notifications: 'Notificaciones', signOut: 'Salir', newProblem: 'Nuevo problema',
     theme: 'Tema', light: 'Claro', dark: 'Oscuro', system: 'Del sistema', language: 'Idioma', auto: 'Automático',
   },
@@ -85,7 +85,7 @@ export const es: Messages = {
     expand: 'Expandir', collapse: 'Contraer',
   },
   sol: {
-    missingScores: 'las tres notas', badRange: 'el plazo es antes del inicio', badStepRange: 'un paso termina antes de empezar', stepAfterDue: 'un paso pasa del plazo de la solución', stopUsing: 'Dejar de usar', inUse: 'En uso', queued: 'En la fila', done: 'Terminada', blocked: 'Trabada', use: 'Usar', until: 'hasta el {date}', stepsDone: '{done}/{count} pasos',
+    missingScores: 'las tres notas', badRange: 'el plazo es antes del inicio', badStepRange: 'un paso termina antes de empezar', stepAfterDue: 'un paso pasa del plazo de la solución', stopUsing: 'Dejar de usar', inUse: 'En uso', queued: 'En la fila', done: 'Terminada', blocked: 'Trabada', use: 'Usar', until: 'hasta el {date}', stepsDone: '{done}/{count} pasos', dueMoved: { one: 'reprogramada 1 vez', other: 'reprogramada {count} veces' },
     newIdea: 'Nueva idea', newSolution: 'Nueva solución', editIdea: 'Editar idea', editSolution: 'Editar solución', idea: 'Idea', solution: 'Solución',
     titlePlaceholder: 'Empieza con un verbo', iceScore: 'Puntaje ICE', noScore: 'Sin puntaje', useThis: 'Usar esta idea', useThisSolution: 'Usar esta solución',
     owners: 'Responsables', steps: 'Pasos', stepsHint: '(opcional: sin fechas propias, la solución usa el período de los pasos)', step: 'Paso', stepN: 'Paso {n}',
@@ -99,12 +99,12 @@ export const es: Messages = {
     priority: 'Prioridad', due: 'Plazo', today: 'Hoy', lateSince: 'atrasada desde {date}', until: 'hasta {date}', noDue: 'sin plazo', solutionDone: 'Solución terminada', noDate: 'Sin fecha', openCard: 'Abrir tarjeta', agendaNote: 'Lo que está en curso o atrasado, por nota ICE.', nothingToday: 'Nada para hoy.', wasDue: 'Atrasada, vencía {date}', dueToday: 'Vence hoy', note: 'El número es la nota ICE. La línea roja marca hoy, {date}.', byDue: 'Por plazo', byScore: 'Por puntaje', mine: 'Solo las mías', empty: 'Ninguna solución en uso.', emptyMine: 'Ninguna solución en uso contigo.', planned: 'En planificación · empiezan cuando se cierre el plan',
     noSteps: 'Sin pasos.', readyWhen: 'Listo cuando: {text}', blockedBtn: 'Se trabó', unblock: 'Destrabar', finish: 'Terminar', seeSteps: 'Ver pasos', hideSteps: 'Ocultar pasos',
   },
-  measure: { empty: 'Ninguna tarjeta en medición o finalizada todavía.', noKpi: 'KPI no definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medición: {value}', define: 'definir', left: 'Faltan {days}', ended: 'Terminó el {date}', noHit: 'Sin evaluar', record: 'Registrar resultado' },
+  measure: { empty: 'Ninguna tarjeta en medición o finalizada todavía.', noKpi: 'KPI no definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medición: {value}', define: 'definir', left: 'Faltan {days}', ended: 'Terminó el {date}', noHit: 'Sin evaluar', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Guardar resultado' },
   quick: { evidence: 'Evidencia de la confianza', missing: 'Falta: {list}.', discard: 'Descartar', saveIdea: 'Guardar idea', saveSolution: 'Guardar solución', saveFirst: 'Guarda o descarta lo que está abierto para avanzar.', seeCard: 'Ver tarjeta' },
   help: {
     decide: 'Haz clic en la idea para darle notas.\nIniciar desde {start}, esperar desde {wait}.\nResponsable y fechas entran en la planificación.',
     do: 'El número es la nota ICE.\nLa línea roja marca hoy, {date}.',
-    measure: 'Tarjetas en medición y finalizadas, con meta y resultado.',
+    measure: 'Tarjetas en medición y finalizadas, con meta y resultado.\nLa marca añil indica la meta.',
     bi: 'Haz clic en una fila para verla filtrada en la pantalla correcta.\nAtajos: / buscar, n nuevo problema, p pendientes, 1 a 6 pantallas.',
   },
   queue: {
@@ -118,7 +118,7 @@ export const es: Messages = {
   },
   card: {
     originLabel: 'Nació de', childrenLabel: 'Generó', newFromHere: 'Nuevo problema a partir de aquí', bornFrom: 'Nace de: {title}', optional: 'Campos opcionales', histKinds: { all: 'Todo', stages: 'Etapas', solutions: 'Soluciones', fields: 'Campos' }, back: 'Volver etapa', goTo: 'Ir a {stage}', history: 'Historial', prev: 'Tarjeta anterior', next: 'Tarjeta siguiente', more: 'Más acciones', backTo: 'Volver a {stage}', cancel: 'Cancelar tarjeta', reopen: 'Reabrir como Idea',
-    whyCancel: '¿Por qué cancelar?', reasonHint: 'En una frase', canceled: 'Cancelada: {reason}', toGo: 'Para pasar a {stage}, falta:', ready: 'Lista para {stage}.', moveTo: 'Mover a {stage}',
+    cancelTitle: '¿Cancelar esta tarjeta?', reasonLabel: 'Motivo de la cancelación', reasonHint: 'Por qué no se hará', confirmCancel: 'Confirmar cancelación', canceled: 'Cancelada: {reason}', toGo: 'Para pasar a {stage}, falta:', ready: 'Lista para {stage}.', moveTo: 'Mover a {stage}',
     ideas: 'Ideas', solutions: 'Soluciones', noIdeas: 'Ninguna idea todavía. Anota ideas y pónganles puntaje ICE en equipo.',
     sections: { problem: 'Problema', plan: 'Plan', execution: 'Ejecución', result: 'Resultado' },
     fields: {
@@ -136,9 +136,9 @@ export const es: Messages = {
       measure_end: 'Fin de la medición', kpi: 'KPI', goal: 'Meta', pivot: 'Si no se cumple la meta', result_real: 'Resultado real', hit: '¿Se cumplió?', impediments: 'Impedimentos',
       delivery: 'Entrega realizada', evidence_data: 'Evidencias', learned: 'Aprendizaje', cancel_reason: 'Motivo de cancelación',
     },
-    idea: { created: 'Idea creada', removed: 'Idea eliminada' },
+    idea: { created: 'Idea creada', removed: 'Idea eliminada', restored: 'Idea restaurada' },
     solution: {
-      created: 'Solución creada', removed: 'Solución eliminada', title: 'Nombre', ice: 'Puntajes ICE', evidence: 'Evidencia', assignees: 'Responsable', starts_on: 'Inicio', due_on: 'Plazo',
+      created: 'Solución creada', removed: 'Solución eliminada', restored: 'Solución restaurada', title: 'Nombre', ice: 'Puntajes ICE', evidence: 'Evidencia', assignees: 'Responsable', starts_on: 'Inicio', due_on: 'Plazo',
       ready_criteria: 'Listo cuando', fallback_plan: 'Si se traba', steps: 'Pasos', usage: 'Uso',
       in_use: { on: 'Elegida para usar', off: 'Dejó de usarse' }, done: { on: 'Solución terminada', off: 'Solución reabierta' }, blocked: { on: 'Solución trabada', off: 'Solución destrabada' },
     },
@@ -149,7 +149,7 @@ export const es: Messages = {
     system: 'Sistema',
   },
   notices: {
-    adjust: 'Ajustar avisos', title: 'Notificaciones', unread: 'Notificaciones, {count} nuevas', markRead: 'Marcar como leídas', empty: 'Nada por aquí. Te avisamos cuando algo necesite tu atención.',
+    adjust: 'Ajustar avisos', title: 'Notificaciones', unread: 'Notificaciones, {count} nuevas', markRead: 'Marcar como leídas', needsYou: 'Necesita tu atención', news: 'Novedades', read: 'Leída', notRead: 'No leída', empty: 'Nada por aquí. Te avisamos cuando algo necesite tu atención.',
     kinds: { prazo: 'Plazo', falta: 'Pendiente', resp: 'Responsable', etapa: 'Etapa', trava: 'Trabada', medicao: 'Medición', mencao: 'Mención' },
     dueToday: 'Vence hoy', overdue: { one: 'Atrasado hace 1 día', other: 'Atrasado hace {count} días' }, dueIn: { one: 'Vence en 1 día', other: 'Vence en {count} días' },
     blocked: 'Trabada', unassigned: { one: '1 solución en uso sin responsable o plazo', other: '{count} soluciones en uso sin responsable o plazo' },
@@ -162,7 +162,7 @@ export const es: Messages = {
   },
   newProblem: {
     title: 'Nuevo problema', subtitle: 'Empieza por lo que molesta. Las soluciones vienen después, como ideas con puntaje.', what: '¿Cuál es el problema?', whatHint: 'Ej.: Las facturas vencen sin ningún aviso',
-    impact: 'Impacto deseado', impactHint: 'Ej.: Recibir más pagos a tiempo', area: 'Área', firstIdea: 'Primera idea (opcional)', haveIdea: 'Ya tengo una idea', create: 'Crear problema',
+    impact: 'Impacto deseado', impactHint: 'Ej.: Recibir más pagos a tiempo', area: 'Área', firstIdea: 'Primera idea (opcional)', haveIdea: 'Ya tengo una idea', create: 'Crear problema', project: 'Proyecto', saveAndIdeas: 'Guardar y crear ideas',
   },
   search: { commands: 'Comandos', title: 'Buscar', description: 'Tarjetas, soluciones, comentarios y pantallas', placeholder: 'Buscar tarjeta, solución, comentario o pantalla…', cards: 'Tarjetas', solutions: 'Soluciones e ideas', comments: 'Comentarios', otherProjects: 'Otros proyectos', screens: 'Pantallas', create: 'Crear problema: {title}' },
   auth: {
@@ -177,7 +177,7 @@ export const es: Messages = {
   settings: {
     title: 'Configuración', sections: 'Secciones',
     tabs: { perfil: 'Perfil', avisos: 'Notificaciones', usuarios: 'Usuarios', areas: 'Áreas', quadro: 'Tablero', projeto: 'Proyecto', historico: 'Historial', sistema: 'Sistema' },
-    profile: { addPhoto: 'Agregar foto', changePhoto: 'Cambiar foto', removePhoto: 'Quitar foto', photoHint: 'PNG, JPG o WebP. La foto reemplaza tus iniciales.', photoError: 'No se pudo leer esta imagen.', password: 'Contraseña', passwordHint: 'Para cambiar la contraseña, confirma la actual.', confirmPassword: 'Confirmar nueva contraseña', changePassword: 'Cambiar contraseña', emailHint: 'Para cambiar el correo, confirma tu contraseña actual.', roleTitle: 'Tipo de cuenta: {role}', roleIn: '{role} en {project}', job: 'Cargo', newPassword: 'Nueva contraseña', keepPassword: 'Déjala en blanco para mantenerla', color: 'Color de las iniciales', save: 'Guardar perfil', language: 'Idioma de la interfaz', currentPassword: 'Contraseña actual', currentPasswordHint: 'Para cambiar el correo o la contraseña, confirma tu contraseña actual.' },
+    profile: { addPhoto: 'Agregar foto', changePhoto: 'Cambiar foto', removePhoto: 'Quitar foto', photoHint: 'PNG, JPG o WebP. La foto reemplaza tus iniciales.', photoError: 'No se pudo leer esta imagen.', password: 'Contraseña', passwordHint: 'Para cambiar la contraseña, confirma la actual.', confirmPassword: 'Confirmar nueva contraseña', changePassword: 'Cambiar contraseña', emailHint: 'Para cambiar el correo, confirma tu contraseña actual.', roleTitle: 'Tipo de cuenta: {role}', roleIn: '{role} en {project}', job: 'Cargo', newPassword: 'Nueva contraseña', keepPassword: 'Déjala en blanco para mantenerla', color: 'Color de las iniciales', save: 'Guardar perfil', language: 'Idioma de la interfaz', currentPassword: 'Contraseña actual', currentPasswordHint: 'Para cambiar el correo o la contraseña, confirma tu contraseña actual.', area: 'Mi área', areaHint: 'Tu área en {project}.', initials: 'Iniciales del avatar', initialsHint: 'Hasta 3 letras. En blanco, usa las de tu nombre.' },
     leave: { title: 'Salir del proyecto', hint: 'Pierdes el acceso a {project}. Para volver, alguien tiene que invitarte de nuevo.', button: 'Salir del proyecto', confirm: '¿Salir de {project}?', confirmBtn: 'Salir' },
     notices: { forUser: 'Lo que le llega a {name}', bell: 'En la app', mail: 'Por correo', bellOf: '{name}: en la app', mailOf: '{name}: por correo' },
     users: {
@@ -189,6 +189,8 @@ export const es: Messages = {
     board: {
       stages: 'Etapas', stagesHint: 'Deja el nombre en blanco para usar el predeterminado en el idioma de cada persona.', stageName: 'Nombre de la etapa {n}', stageColor: 'Color de la etapa {n}',
       columns: 'Columnas de la lista', reset: 'Volver a lo predeterminado', save: 'Guardar tablero',
+      columnsHint: 'Marca las que se muestran y cambia el orden con las flechas. Un nombre en blanco usa el predeterminado del idioma.', showColumn: 'Mostrar {name}', columnName: 'Nombre de la columna {name}', columnUp: 'Subir {name}', columnDown: 'Bajar {name}',
+      dialog: 'Columnas y colores', dialogHint: 'Vale para todo el proyecto: tablero y lista.',
     },
     project: {
       name: 'Nombre del proyecto', ice: 'Cálculo del puntaje ICE', media: 'Promedio de los tres criterios (0 a 10)', produto: 'Producto I × C × F (0 a 1000)',

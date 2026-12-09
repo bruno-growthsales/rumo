@@ -40,7 +40,7 @@ export const ptBR = {
     measureOver: 'Medição encerrada, falta o resultado',
   },
   nav: {
-    home: 'Rumo, início', project: 'Projeto', newProject: 'Novo projeto…', screens: 'Telas', board: 'Quadro', decide: 'Decidir', do: 'Fazer', measure: 'Medir', bi: 'BI',
+    home: 'Rumo, início', project: 'Projeto', newProject: 'Novo projeto…', allProjects: 'Todos os projetos', screens: 'Telas', board: 'Quadro', decide: 'Decidir', do: 'Fazer', measure: 'Medir', bi: 'BI',
     settings: 'Configurações', account: 'Conta de {name}', profile: 'Perfil', notifications: 'Notificações', signOut: 'Sair', newProblem: 'Novo problema',
     theme: 'Tema', light: 'Claro', dark: 'Escuro', system: 'Do sistema', language: 'Idioma', auto: 'Automático',
   },
@@ -86,7 +86,7 @@ export const ptBR = {
     expand: 'Expandir', collapse: 'Recolher',
   },
   sol: {
-    missingScores: 'as três notas', badRange: 'o prazo vem antes do início', badStepRange: 'um passo termina antes de começar', stepAfterDue: 'um passo passa do prazo da solução', stopUsing: 'Tirar de uso', inUse: 'Em uso', queued: 'Na fila', done: 'Concluída', blocked: 'Travada', use: 'Usar', until: 'até {date}', stepsDone: '{done}/{count} passos',
+    missingScores: 'as três notas', badRange: 'o prazo vem antes do início', badStepRange: 'um passo termina antes de começar', stepAfterDue: 'um passo passa do prazo da solução', stopUsing: 'Tirar de uso', inUse: 'Em uso', queued: 'Na fila', done: 'Concluída', blocked: 'Travada', use: 'Usar', until: 'até {date}', stepsDone: '{done}/{count} passos', dueMoved: { one: 'remarcada 1 vez', other: 'remarcada {count} vezes' },
     newIdea: 'Nova ideia', newSolution: 'Nova solução', editIdea: 'Editar ideia', editSolution: 'Editar solução', idea: 'Ideia', solution: 'Solução',
     titlePlaceholder: 'Comece com um verbo', iceScore: 'Nota ICE', noScore: 'Sem nota', useThis: 'Usar esta ideia', useThisSolution: 'Usar esta solução',
     owners: 'Responsáveis', steps: 'Passos', stepsHint: '(opcional: sem data própria, a solução usa o período dos passos)', step: 'Passo', stepN: 'Passo {n}',
@@ -100,12 +100,12 @@ export const ptBR = {
     priority: 'Prioridade', due: 'Prazo', today: 'Hoje', lateSince: 'atrasada desde {date}', until: 'até {date}', noDue: 'sem prazo', solutionDone: 'Solução concluída', noDate: 'Sem data', openCard: 'Abrir card', agendaNote: 'O que está em andamento ou atrasado, na ordem da nota ICE.', nothingToday: 'Nada pra hoje.', wasDue: 'Atrasada, era {date}', dueToday: 'Vence hoje', note: 'O número é a nota ICE. A linha vermelha marca hoje, {date}.', byDue: 'Por prazo', byScore: 'Por nota', mine: 'Só as minhas', empty: 'Nenhuma solução em uso.', emptyMine: 'Nenhuma solução em uso com você.', planned: 'Em planejamento · começam quando o plano fechar',
     noSteps: 'Sem passos.', readyWhen: 'Pronto quando: {text}', blockedBtn: 'Travou', unblock: 'Destravar', finish: 'Concluir', seeSteps: 'Ver passos', hideSteps: 'Recolher passos',
   },
-  measure: { empty: 'Nenhum card em medição ou finalizado ainda.', noKpi: 'KPI não definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medição: {value}', define: 'definir', left: 'Faltam {days}', ended: 'Encerrada em {date}', noHit: 'Sem atingimento', record: 'Registrar resultado' },
+  measure: { empty: 'Nenhum card em medição ou finalizado ainda.', noKpi: 'KPI não definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medição: {value}', define: 'definir', left: 'Faltam {days}', ended: 'Encerrada em {date}', noHit: 'Sem atingimento', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Salvar resultado' },
   quick: { evidence: 'Evidência da confiança', missing: 'Falta: {list}.', discard: 'Descartar', saveIdea: 'Salvar ideia', saveSolution: 'Salvar solução', saveFirst: 'Salve ou descarte o que está aberto pra avançar.', seeCard: 'Ver card' },
   help: {
     decide: 'Clique na ideia pra dar notas.\nIniciar a partir de {start}, aguardar a partir de {wait}.\nResponsável e datas entram no planejamento.',
     do: 'O número é a nota ICE.\nA linha vermelha marca hoje, {date}.',
-    measure: 'Cards em medição e finalizados, com a meta e o resultado.',
+    measure: 'Cards em medição e finalizados, com a meta e o resultado.\nO traço anil marca a meta.',
     bi: 'Clique numa linha pra ver aquilo filtrado na tela certa.\nAtalhos: / busca, n novo problema, p pendências, 1 a 6 telas.',
   },
   queue: {
@@ -119,7 +119,7 @@ export const ptBR = {
   },
   card: {
     originLabel: 'Nasceu de', childrenLabel: 'Gerou', newFromHere: 'Novo problema a partir daqui', bornFrom: 'Nasce de: {title}', optional: 'Campos opcionais', histKinds: { all: 'Tudo', stages: 'Etapas', solutions: 'Soluções', fields: 'Campos' }, back: 'Voltar etapa', goTo: 'Ir pra {stage}', history: 'Histórico', prev: 'Card anterior', next: 'Próximo card', more: 'Mais ações', backTo: 'Voltar para {stage}', cancel: 'Cancelar card', reopen: 'Reabrir como Ideia',
-    whyCancel: 'Por que cancelar?', reasonHint: 'Em uma frase', canceled: 'Cancelado: {reason}', toGo: 'Para ir para {stage}, falta:', ready: 'Pronto para {stage}.', moveTo: 'Mover para {stage}',
+    cancelTitle: 'Cancelar este card?', reasonLabel: 'Motivo do cancelamento', reasonHint: 'Por que isso não será feito', confirmCancel: 'Confirmar cancelamento', canceled: 'Cancelado: {reason}', toGo: 'Para ir para {stage}, falta:', ready: 'Pronto para {stage}.', moveTo: 'Mover para {stage}',
     ideas: 'Ideias', solutions: 'Soluções', noIdeas: 'Nenhuma ideia ainda. Anote as ideias e dê as notas ICE com o time.',
     sections: { problem: 'Problema', plan: 'Plano', execution: 'Execução', result: 'Resultado' },
     fields: {
@@ -137,9 +137,9 @@ export const ptBR = {
       measure_end: 'Fim da medição', kpi: 'KPI', goal: 'Meta', pivot: 'Se não bater a meta', result_real: 'Resultado real', hit: 'Atingimento', impediments: 'Impedimentos',
       delivery: 'Entrega realizada', evidence_data: 'Evidências', learned: 'Aprendizado', cancel_reason: 'Motivo do cancelamento',
     },
-    idea: { created: 'Ideia criada', removed: 'Ideia removida' },
+    idea: { created: 'Ideia criada', removed: 'Ideia removida', restored: 'Ideia restaurada' },
     solution: {
-      created: 'Solução criada', removed: 'Solução removida', title: 'Nome', ice: 'Notas ICE', evidence: 'Evidência', assignees: 'Responsável', starts_on: 'Início', due_on: 'Prazo',
+      created: 'Solução criada', removed: 'Solução removida', restored: 'Solução restaurada', title: 'Nome', ice: 'Notas ICE', evidence: 'Evidência', assignees: 'Responsável', starts_on: 'Início', due_on: 'Prazo',
       ready_criteria: 'Pronto quando', fallback_plan: 'Se travar', steps: 'Passos', usage: 'Uso',
       in_use: { on: 'Escolhida pra usar', off: 'Saiu de uso' }, done: { on: 'Solução concluída', off: 'Solução reaberta' }, blocked: { on: 'Solução travada', off: 'Solução destravada' },
     },
@@ -150,7 +150,7 @@ export const ptBR = {
     system: 'Sistema',
   },
   notices: {
-    adjust: 'Ajustar avisos', title: 'Notificações', unread: 'Notificações, {count} novas', markRead: 'Marcar como lidas', empty: 'Nada por aqui. Avisamos quando algo pedir sua atenção.',
+    adjust: 'Ajustar avisos', title: 'Notificações', unread: 'Notificações, {count} novas', markRead: 'Marcar como lidas', needsYou: 'Precisa de você', news: 'Novidades', read: 'Lida', notRead: 'Não lida', empty: 'Nada por aqui. Avisamos quando algo pedir sua atenção.',
     kinds: { prazo: 'Prazo', falta: 'Pendência', resp: 'Responsável', etapa: 'Etapa', trava: 'Travada', medicao: 'Medição', mencao: 'Menção' },
     dueToday: 'Vence hoje', overdue: { one: 'Atrasado há 1 dia', other: 'Atrasado há {count} dias' }, dueIn: { one: 'Vence em 1 dia', other: 'Vence em {count} dias' },
     blocked: 'Travada', unassigned: { one: '1 solução em uso sem responsável ou prazo', other: '{count} soluções em uso sem responsável ou prazo' },
@@ -163,7 +163,7 @@ export const ptBR = {
   },
   newProblem: {
     title: 'Novo problema', subtitle: 'Comece pelo que incomoda. As soluções vêm depois, como ideias com nota.', what: 'Qual é o problema?', whatHint: 'Ex.: Boletos vencem sem nenhum aviso',
-    impact: 'Impacto desejado', impactHint: 'Ex.: Receber mais pagamentos em dia', area: 'Área', firstIdea: 'Primeira ideia (opcional)', haveIdea: 'Já tenho uma ideia', create: 'Criar problema',
+    impact: 'Impacto desejado', impactHint: 'Ex.: Receber mais pagamentos em dia', area: 'Área', firstIdea: 'Primeira ideia (opcional)', haveIdea: 'Já tenho uma ideia', create: 'Criar problema', project: 'Projeto', saveAndIdeas: 'Salvar e criar ideias',
   },
   search: { commands: 'Comandos', title: 'Buscar', description: 'Cards, soluções, comentários e telas', placeholder: 'Buscar card, solução, comentário ou tela…', cards: 'Cards', solutions: 'Soluções e ideias', comments: 'Comentários', otherProjects: 'Outros projetos', screens: 'Telas', create: 'Criar problema: {title}' },
   auth: {
@@ -178,7 +178,7 @@ export const ptBR = {
   settings: {
     title: 'Configurações', sections: 'Seções',
     tabs: { perfil: 'Perfil', avisos: 'Notificações', usuarios: 'Usuários', areas: 'Áreas', quadro: 'Quadro', projeto: 'Projeto', historico: 'Histórico', sistema: 'Sistema' },
-    profile: { addPhoto: 'Adicionar foto', changePhoto: 'Trocar foto', removePhoto: 'Remover foto', photoHint: 'PNG, JPG ou WebP. A foto aparece no lugar das iniciais.', photoError: 'Não deu pra ler essa imagem.', password: 'Senha', passwordHint: 'Para trocar a senha, confirme a atual.', confirmPassword: 'Confirmar nova senha', changePassword: 'Alterar senha', emailHint: 'Para trocar o e-mail, confirme a senha atual.', roleTitle: 'Tipo de cadastro: {role}', roleIn: '{role} em {project}', job: 'Cargo', newPassword: 'Nova senha', keepPassword: 'Deixe em branco para manter', color: 'Cor das iniciais', save: 'Salvar perfil', language: 'Idioma da interface', currentPassword: 'Senha atual', currentPasswordHint: 'Para trocar o e-mail ou a senha, confirme a senha atual.' },
+    profile: { addPhoto: 'Adicionar foto', changePhoto: 'Trocar foto', removePhoto: 'Remover foto', photoHint: 'PNG, JPG ou WebP. A foto aparece no lugar das iniciais.', photoError: 'Não deu pra ler essa imagem.', password: 'Senha', passwordHint: 'Para trocar a senha, confirme a atual.', confirmPassword: 'Confirmar nova senha', changePassword: 'Alterar senha', emailHint: 'Para trocar o e-mail, confirme a senha atual.', roleTitle: 'Tipo de cadastro: {role}', roleIn: '{role} em {project}', job: 'Cargo', newPassword: 'Nova senha', keepPassword: 'Deixe em branco para manter', color: 'Cor das iniciais', save: 'Salvar perfil', language: 'Idioma da interface', currentPassword: 'Senha atual', currentPasswordHint: 'Para trocar o e-mail ou a senha, confirme a senha atual.', area: 'Minha área', areaHint: 'Sua área em {project}.', initials: 'Iniciais do avatar', initialsHint: 'Até 3 letras. Em branco, usa as do nome.' },
     leave: { title: 'Sair do projeto', hint: 'Você perde o acesso a {project}. Para voltar, alguém precisa convidar você de novo.', button: 'Sair do projeto', confirm: 'Sair de {project}?', confirmBtn: 'Sair' },
     notices: { forUser: 'O que chega pra {name}', bell: 'No sino', mail: 'Por e-mail', bellOf: '{name}: no sino', mailOf: '{name}: por e-mail' },
     users: {
@@ -190,6 +190,8 @@ export const ptBR = {
     board: {
       stages: 'Etapas', stagesHint: 'Deixe o nome em branco para usar o padrão do idioma de cada pessoa.', stageName: 'Nome da etapa {n}', stageColor: 'Cor da etapa {n}',
       columns: 'Colunas da lista', reset: 'Voltar ao padrão', save: 'Salvar quadro',
+      columnsHint: 'Marque as que aparecem, mude a ordem com as setas. Nome em branco usa o padrão do idioma.', showColumn: 'Mostrar {name}', columnName: 'Nome da coluna {name}', columnUp: 'Subir {name}', columnDown: 'Descer {name}',
+      dialog: 'Colunas e cores', dialogHint: 'Vale para todo o projeto: quadro e lista.',
     },
     project: {
       name: 'Nome do projeto', ice: 'Cálculo da nota ICE', media: 'Média dos três critérios (0 a 10)', produto: 'Produto I × C × F (0 a 1000)',

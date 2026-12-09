@@ -12,6 +12,29 @@ class Solution < ApplicationRecord
   validates :title, presence: true
   validates :impact, :confidence, :ease, numericality: { in: 0..10, only_integer: true }
 
+  scope :kept, -> { where(discarded_at: nil) }
+  scope :discarded, -> { where.not(discarded_at: nil) }
+
+  def discarded? = discarded_at.present?
+
+  # Remover só marca: passos e responsáveis ficam para o "Desfazer".
+  def discard!
+    transaction do
+      card.log!(kind: "acao", what: "#{noun}.removed", to: title, solution: self)
+      update!(discarded_at: Time.current)
+    end
+  end
+
+  def restore!
+    transaction do
+      update!(discarded_at: nil)
+      card.log!(kind: "acao", what: "#{noun}.restored", to: title, solution: self)
+    end
+  end
+
+  # Na etapa Ideia o histórico fala em ideia; depois, em solução.
+  def noun = card.idea? ? "idea" : "solution"
+
   def ice = [ impact, confidence, ease ]
   def score(mode = card.ice_mode) = Ice.score(ice, mode)
   def decision(mode = card.ice_mode) = Ice.decision(score(mode), mode)

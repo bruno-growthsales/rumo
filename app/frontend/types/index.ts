@@ -2,6 +2,12 @@ export type FlashData = {
   notice?: string
   alert?: string
   moved?: { cardId: number; from: number; to: number }
+  canceled?: { cardId: number; message: string }
+  removed?: { solutionId: number; message: string }
+  // Mudança de etapa recusada por requisito: abre o modal rápido do card.
+  refused?: { cardId: number; to: number }
+  // Card criado com "Salvar e criar ideias": abre o modal rápido dele.
+  quick?: number
 }
 
 export type Color = 'cinza' | 'azul' | 'dourado' | 'verde' | 'terracota' | 'preto'
@@ -10,7 +16,7 @@ export type Role = 'admin' | 'gestor' | 'colaborador' | 'leitor'
 export type Decision = 'start' | 'wait' | 'skip' | 'none'
 export type NoticeKind = 'prazo' | 'falta' | 'resp' | 'etapa' | 'trava' | 'medicao' | 'mencao'
 
-export type AuthUser = { id: number; name: string; email: string; initials: string; avatarUrl: string | null; color: Color; job: string | null; locale: string | null }
+export type AuthUser = { id: number; name: string; email: string; initials: string; avatarInitials: string | null; autoInitials: string; avatarUrl: string | null; color: Color; job: string | null; locale: string | null }
 
 export type Notice = {
   kind: NoticeKind
@@ -25,6 +31,7 @@ export type Notice = {
   hot: boolean
   rank: number
   seen: boolean
+  group: 'need' | 'news'
 }
 
 export type SharedProps = {
@@ -42,7 +49,9 @@ export type Invitation = { id: number; projectName: string; inviterName: string 
 export type PendingInvitation = { id: number; email: string; role: Role }
 
 export type Member = { id: number; name: string; initials: string; avatarUrl: string | null; color: Color; job: string | null; email: string; role: Role; areaId: number | null; membershipId: number }
-export type Area = { id: number; name: string }
+export type Area = { id: number; name: string; projectId?: number }
+// Projeto onde a pessoa pode criar problema (seletor do Novo problema).
+export type CreatableProject = { id: number; name: string; areas: Area[] }
 
 export type Step = { id: number; title: string; done: boolean; startsOn: string | null; dueOn: string | null; assigneeIds: number[] }
 
@@ -59,6 +68,7 @@ export type Solution = {
   dueOn: string | null
   effectiveStart: string | null
   effectiveDue: string | null
+  dueMoved: number
   readyCriteria: string | null
   fallbackPlan: string | null
   assigneeIds: number[]
@@ -72,6 +82,7 @@ export type Requirement = { key: ReqKey; ok: boolean; field: string | null; para
 
 export type Card = {
   id: number
+  projectId: number
   stage: number
   position: number
   title: string
@@ -100,11 +111,25 @@ export type Card = {
   solutions: Solution[]
 }
 
-export type Board = { stages: { name: string | null; color: Color }[]; listColumns: string[] }
+export type Board = { stages: { name: string | null; color: Color }[]; listColumns: string[]; columnNames: Record<string, string> }
 
-export type Project = { id: number; name: string; iceMode: IceMode; board: Board; areas: Area[]; members: Member[]; cards: Card[] }
+export type Project = {
+  id: number
+  name: string
+  iceMode: IceMode
+  board: Board
+  areas: Area[]
+  members: Member[]
+  cards: Card[]
+  // Só na visão "Todos os projetos": o escopo de cada projeto juntado.
+  all?: boolean
+  projects?: ProjectScope[]
+}
 
 export type Permission = { role: Role | null; admin: boolean; manager: boolean; canCreate: boolean; canMove: boolean }
+
+// O projeto de um card: modo ICE, permissões e quem pode ser responsável nele.
+export type ProjectScope = { id: number; name: string; iceMode: IceMode; permission: Permission; memberIds: number[] }
 
 export type LogEntry = {
   seq: number

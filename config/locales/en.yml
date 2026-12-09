@@ -1,6 +1,8 @@
 en:
   pwa:
     description: "Problems, ideas and solutions, in stages"
+  projects:
+    all: All projects
   stages:
     idea: Idea
     planning: Planning
@@ -66,11 +68,12 @@ en:
     card_created: Problem created
     card_canceled: Card canceled
     card_reopened: Card reopened as an Idea
-    missing: "Missing: %{list}"
-    stopped: "Stopped at %{stage}. Missing: %{list}"
+    card_restored: "Card back in %{stage}"
     moved: "Moved to %{stage}"
     idea_removed: Idea removed
     solution_removed: Solution removed
+    idea_restored: Idea restored
+    solution_restored: Solution restored
     profile_saved: Profile saved
     avatar_saved: Photo saved
     avatar_removed: Photo removed
@@ -123,6 +126,7 @@ en:
     attributes:
       user:
         password_challenge: Current password
+        avatar_initials: Avatar initials
       smtp_setting:
         address: Server
         port: Port

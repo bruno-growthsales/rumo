@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, MessageSquare, MoveHorizontal, Plus } from 'lucide-react'
 import type { Card } from '@/types'
 import { api } from '@/lib/actions'
-import { COLORS, byRank, day, cardScore, dueOf, lateSol, nota, openSols, progress, solScore, used } from '@/lib/rumo'
+import { COLORS, byCardRank, byRank, day, dueOf, lateSol, nota, openSols, progress, solScore, used } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -23,15 +23,15 @@ export function Board({ cards, canceled, order }: { cards: Card[]; canceled: Car
   const [expanded, setExpanded] = useState<Record<number, boolean>>({})
   const [showCanceled, setShowCanceled] = useState(false)
   // Card movido pelo menu: quando os dados voltam, o foco volta para ele e o
-  // leitor de tela anuncia onde ficou. Se o servidor recusou, o aviso de erro
-  // já sai pelo toast.
+  // leitor de tela anuncia onde ficou. Se o servidor recusou por requisito,
+  // a página abre o modal rápido do card mostrando o que falta.
   const moving = useRef<{ id: number; stage: number } | null>(null)
   const [said, setSaid] = useState('')
-  const mode = ctx.project.iceMode
   const manual = order === 'manual'
+  const rank = byCardRank(ctx.modeOf)
 
   const columnCards = (i: number) =>
-    cards.filter((c) => c.stage === i).sort((a, b) => (manual ? a.position - b.position || a.id - b.id : i < 3 ? cardScore(b, mode) - cardScore(a, mode) : 0))
+    cards.filter((c) => c.stage === i).sort((a, b) => (manual ? a.position - b.position || a.id - b.id : i < 3 ? rank(a, b) : 0))
 
   const drop = (col: number, before: number | null, id: number) => {
     const card = cards.find((c) => c.id === id)
@@ -41,7 +41,7 @@ export function Board({ cards, canceled, order }: { cards: Card[]; canceled: Car
     const ids = columnCards(col).map((c) => c.id).filter((x) => x !== id)
     const at = before === null ? ids.length : ids.indexOf(before)
     ids.splice(at < 0 ? ids.length : at, 0, id)
-    api.reorderCards(ctx.project.id, ids, 'board')
+    api.reorderCards(card.projectId, ids, 'board')
   }
 
   const moveTo = (c: Card, col: number) => {
@@ -150,7 +150,9 @@ export function Board({ cards, canceled, order }: { cards: Card[]; canceled: Car
 function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMove: (col: number) => void; onShift?: (dir: -1 | 1) => void; first: boolean; last: boolean }) {
   const ctx = useProject()
   const { t, fmt, locale } = ctx.i18n
-  const mode = ctx.project.iceMode
+  // Modo ICE, permissões e pessoas vêm do projeto do card (na visão "Todos os projetos" variam).
+  const scope = ctx.scopeOf(c)
+  const mode = scope.iceMode
   const sols = (used(c).length ? used(c) : [...c.solutions].sort(byRank(mode))).slice(0, 2)
   const more = (used(c).length ? used(c).length : c.solutions.length) - sols.length
   const [done, total] = progress(c)
@@ -176,7 +178,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
 
   return (
     <article
-      draggable={ctx.permission.canMove}
+      draggable={scope.permission.canMove}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', String(c.id))
         e.dataTransfer.effectAllowed = 'move'
@@ -186,6 +188,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
       <button type="button" onClick={() => ctx.openCard(c.id)} className="block w-full text-left text-[13.5px] leading-snug font-medium text-ink">
         {c.title}
       </button>
+      {ctx.all && <p className="mt-0.5 truncate text-xs text-muted-foreground">{scope.name}</p>}
       {sols.length > 0 && (
         <ul className="mt-2 space-y-1">
           {sols.map((s) => (
@@ -201,14 +204,14 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
       )}
       <div className="mt-2.5 flex items-center gap-2">
         {c.stage > 0 && c.stage < 5 && (
-          <PeoplePicker members={ctx.project.members} value={owner.map((m) => m.id)} multiple={false} need={c.stage === 1 && !owner.length} disabled={!c.canEdit || c.stage > 2} label={t('card.fields.owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, 'board')} />
+          <PeoplePicker members={scope.members} value={owner.map((m) => m.id)} multiple={false} need={c.stage === 1 && !owner.length} disabled={!c.canEdit || c.stage > 2} label={t('card.fields.owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, 'board')} />
         )}
         <span className={cn('flex min-w-0 flex-1 items-center gap-2 text-xs', tone)}>
           {bar && bar[1] > 0 && <Bar value={Math.max(0, Math.min(bar[0], bar[1]))} total={bar[1]} late={late} className="w-14" />}
           <span className="truncate">{footer}</span>
         </span>
         {c.commentCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" aria-label={t('n.comments', { count: c.commentCount })}><MessageSquare className="size-3.5" aria-hidden="true" />{c.commentCount}</span>}
-        {ctx.permission.canMove && (
+        {scope.permission.canMove && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
@@ -246,7 +249,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
         {c.canEdit && c.stage < 3 && (
           <button
             type="button"
-            onClick={() => ctx.quickCard(c.id)}
+            onClick={() => ctx.quickCard(c.id, true)}
             className="inline-flex size-7 items-center justify-center rounded-md text-brand hover:bg-brand-50"
             aria-label={c.stage === 0 ? t('board.newIdeaIn', { title: c.title }) : t('board.newSolutionIn', { title: c.title })}
           >
