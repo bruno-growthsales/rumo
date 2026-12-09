@@ -23,4 +23,28 @@ class CspTest < ApplicationSystemTestCase
     assert_text "Movido pra Executando"
     assert_equal [], page.evaluate_script("window.__csp")
   end
+
+  test "login, cadastro e esqueci a senha com o Turnstile da Cloudflare não violam a CSP" do
+    # Chave de teste da Cloudflare: o widget carrega de verdade no navegador e
+    # passa sozinho; no servidor o verificador é falso (sem chamada externa).
+    ENV["TURNSTILE_SITE_KEY"] = "1x00000000000000000000AA"
+    ENV["TURNSTILE_SECRET_KEY"] = "1x0000000000000000000000000000000AA"
+    Turnstile.verifier = ->(token) { token.present? }
+
+    # O desafio fica num shadow DOM fechado; o sinal de que carregou e passou é
+    # o token de teste no campo escondido que vai junto com o formulário.
+    [ new_registration_path, new_password_path, new_session_path ].each do |path|
+      visit path
+      assert_selector "[data-turnstile] input[name='cf-turnstile-response'][value='XXXX.DUMMY.TOKEN.XXXX']", visible: :all, wait: 15
+    end
+    fill_in "email_address", with: users(:one).email_address
+    fill_in "password", with: "password"
+    click_on "Entrar"
+    assert_selector "header nav a[aria-current=page]"
+    assert_equal [], page.evaluate_script("window.__csp")
+  ensure
+    ENV.delete("TURNSTILE_SITE_KEY")
+    ENV.delete("TURNSTILE_SECRET_KEY")
+    Turnstile.verifier = ->(token) { Turnstile.siteverify(token) }
+  end
 end

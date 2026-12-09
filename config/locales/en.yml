@@ -81,6 +81,8 @@ en:
     left_project: "You left %{project}"
     area_in_use: "Area in use: change it on the cards before removing"
     rate_limited: Too many attempts. Try again in a few minutes.
+    signup_closed: Sign-up is closed. Ask whoever runs Rumo for an invitation.
+    turnstile_failed: We couldn't confirm it's you. Please try again.
     invites_limited: Too many invitations in a short time. Try again later.
     bad_login: Email or password don't match.
     account_created: Account created. Now create your first project.

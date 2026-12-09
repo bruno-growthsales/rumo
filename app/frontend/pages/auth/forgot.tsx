@@ -4,6 +4,7 @@ import { useI18n } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Turnstile } from '@/components/rumo/turnstile'
 
 export default function Forgot() {
   const { t } = useI18n()
@@ -16,6 +17,7 @@ export default function Forgot() {
               <Label htmlFor="email">{t('auth.email')}</Label>
               <Input id="email" name="email_address" type="email" autoComplete="email" required autoFocus />
             </div>
+            <Turnstile processing={processing} />
             <Button type="submit" className="h-10" disabled={processing}>
               {t('auth.sendLink')}
             </Button>
