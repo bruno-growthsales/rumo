@@ -30,23 +30,27 @@ test:
   <<: *local
   database: rumo_test<%= worktree %>
 
+# Produção: DATABASE_URL (ou DB_HOST/DB_USER/DB_PASSWORD). Cache, fila e cabo
+# ficam em bancos próprios no mesmo servidor; sem URL específica, a URL deles
+# sai da DATABASE_URL trocando só o nome do banco.
+<% sibling = ->(name) { ENV["DATABASE_URL"].presence&.sub(%r{\A([^?]*/)[^/?]*}, "\\1#{name}") } %>
 production:
   primary: &primary_production
     <<: *default
-    url: <%= ENV["DATABASE_URL"] %>
+    url: <%= ENV["DATABASE_URL"].presence %>
     database: rumo_production
   cache:
     <<: *primary_production
-    url: <%= ENV["CACHE_DATABASE_URL"] %>
+    url: <%= ENV["CACHE_DATABASE_URL"].presence || sibling.("rumo_production_cache") %>
     database: rumo_production_cache
     migrations_paths: db/cache_migrate
   queue:
     <<: *primary_production
-    url: <%= ENV["QUEUE_DATABASE_URL"] %>
+    url: <%= ENV["QUEUE_DATABASE_URL"].presence || sibling.("rumo_production_queue") %>
     database: rumo_production_queue
     migrations_paths: db/queue_migrate
   cable:
     <<: *primary_production
-    url: <%= ENV["CABLE_DATABASE_URL"] %>
+    url: <%= ENV["CABLE_DATABASE_URL"].presence || sibling.("rumo_production_cable") %>
     database: rumo_production_cable
     migrations_paths: db/cable_migrate

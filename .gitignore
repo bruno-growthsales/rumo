@@ -40,6 +40,7 @@
 # Segredos: nada de credenciais ou chaves no repositório.
 # A configuração vem de variáveis de ambiente (ver .env.example).
 !/.env.example
+!/.env.production.example
 /config/credentials.yml.enc
 /config/credentials/
 *.pem

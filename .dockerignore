@@ -49,3 +49,9 @@
 # Ignore Docker-related files
 /.dockerignore
 /Dockerfile*
+
+# Frontend compilado localmente e arquivos de sessões locais
+/public/vite*
+/.beads
+/.claude
+/CLAUDE.local.md
