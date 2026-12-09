@@ -6,6 +6,8 @@ class ApplicationController < ActionController::Base
 
   around_action :switch_locale
   before_action :set_via
+  # Erro reportado ao Sentry leva só o id de quem usava (sem e-mail nem nome).
+  before_action { Sentry.set_user(id: Current.user.id) if authenticated? }
 
   inertia_share do
     shared = { locale: I18n.locale.to_s, locales: User::LOCALES }
