@@ -3,6 +3,11 @@ require_relative "../config/environment"
 require "rails/test_help"
 require_relative "test_helpers/session_test_helper"
 
+# Compila o frontend uma vez antes de dividir os testes em processos. Sem
+# isso, cada processo tenta compilar ao mesmo tempo e o Vite recusa (só na
+# primeira rodada de uma pasta nova; depois o build está em dia e é pulado).
+ViteRuby.commands.build || abort("Falha ao compilar o frontend para os testes")
+
 module ActiveSupport
   class TestCase
     parallelize(workers: :number_of_processors)
