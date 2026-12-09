@@ -100,12 +100,12 @@ export const ptBR = {
     priority: 'Prioridade', due: 'Prazo', today: 'Hoje', lateSince: 'atrasada desde {date}', until: 'até {date}', noDue: 'sem prazo', solutionDone: 'Solução concluída', noDate: 'Sem data', openCard: 'Abrir card', agendaNote: 'O que está em andamento ou atrasado, na ordem da nota ICE.', nothingToday: 'Nada pra hoje.', wasDue: 'Atrasada, era {date}', dueToday: 'Vence hoje', note: 'O número é a nota ICE. A linha vermelha marca hoje, {date}.', byDue: 'Por prazo', byScore: 'Por nota', mine: 'Só as minhas', empty: 'Nenhuma solução em uso.', emptyMine: 'Nenhuma solução em uso com você.', planned: 'Em planejamento · começam quando o plano fechar',
     noSteps: 'Sem passos.', readyWhen: 'Pronto quando: {text}', blockedBtn: 'Travou', unblock: 'Destravar', finish: 'Concluir', seeSteps: 'Ver passos', hideSteps: 'Recolher passos',
   },
-  measure: { empty: 'Nenhum card em medição ou finalizado ainda.', noKpi: 'KPI não definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medição: {value}', define: 'definir', left: 'Faltam {days}', ended: 'Encerrada em {date}', noHit: 'Sem atingimento', record: 'Registrar resultado' },
+  measure: { empty: 'Nenhum card em medição ou finalizado ainda.', noKpi: 'KPI não definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medição: {value}', define: 'definir', left: 'Faltam {days}', ended: 'Encerrada em {date}', noHit: 'Sem atingimento', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Salvar resultado' },
   quick: { evidence: 'Evidência da confiança', missing: 'Falta: {list}.', discard: 'Descartar', saveIdea: 'Salvar ideia', saveSolution: 'Salvar solução', saveFirst: 'Salve ou descarte o que está aberto pra avançar.', seeCard: 'Ver card' },
   help: {
     decide: 'Clique na ideia pra dar notas.\nIniciar a partir de {start}, aguardar a partir de {wait}.\nResponsável e datas entram no planejamento.',
     do: 'O número é a nota ICE.\nA linha vermelha marca hoje, {date}.',
-    measure: 'Cards em medição e finalizados, com a meta e o resultado.',
+    measure: 'Cards em medição e finalizados, com a meta e o resultado.\nO traço anil marca a meta.',
     bi: 'Clique numa linha pra ver aquilo filtrado na tela certa.\nAtalhos: / busca, n novo problema, p pendências, 1 a 6 telas.',
   },
   queue: {
@@ -150,7 +150,7 @@ export const ptBR = {
     system: 'Sistema',
   },
   notices: {
-    adjust: 'Ajustar avisos', title: 'Notificações', unread: 'Notificações, {count} novas', markRead: 'Marcar como lidas', empty: 'Nada por aqui. Avisamos quando algo pedir sua atenção.',
+    adjust: 'Ajustar avisos', title: 'Notificações', unread: 'Notificações, {count} novas', markRead: 'Marcar como lidas', needsYou: 'Precisa de você', news: 'Novidades', read: 'Lida', notRead: 'Não lida', empty: 'Nada por aqui. Avisamos quando algo pedir sua atenção.',
     kinds: { prazo: 'Prazo', falta: 'Pendência', resp: 'Responsável', etapa: 'Etapa', trava: 'Travada', medicao: 'Medição', mencao: 'Menção' },
     dueToday: 'Vence hoje', overdue: { one: 'Atrasado há 1 dia', other: 'Atrasado há {count} dias' }, dueIn: { one: 'Vence em 1 dia', other: 'Vence em {count} dias' },
     blocked: 'Travada', unassigned: { one: '1 solução em uso sem responsável ou prazo', other: '{count} soluções em uso sem responsável ou prazo' },

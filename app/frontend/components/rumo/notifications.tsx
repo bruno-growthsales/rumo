@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { Bell } from 'lucide-react'
 import type { Notice } from '@/types'
@@ -28,23 +29,41 @@ export function NotificationsBell() {
   const i18n = useI18n()
   const { t, fmt } = i18n
   const page = usePage()
-  const { notifications = [], projects = [] } = page.props
+  const { notifications = [], projects = [], auth } = page.props
+  const [open, setOpen] = useState(false)
   // A fila só existe dentro de um projeto (precisa dos cards na tela).
   const onProject = /^\/projects\/\d+(\/(decidir|fazer|medir|bi))?$/.test(page.url.split('?')[0])
   const projectId = Number(page.url.match(/^\/projects\/(\d+)/)?.[1]) || projects[0]?.id
   const unread = notifications.filter((n) => !n.seen)
   const stage = (i: number) => t(`stages.${['idea', 'planning', 'executing', 'measuring', 'finished', 'canceled'][i]}` as Key)
+  // Como no design: pendências primeiro, depois as 20 novidades mais recentes.
+  const groups = [
+    { name: t('notices.needsYou'), items: notifications.filter((n) => n.group === 'need') },
+    { name: t('notices.news'), items: notifications.filter((n) => n.group === 'news').slice(0, 20) },
+  ].filter((g) => g.items.length)
+
+  // Abrir um aviso marca só ele como lido; a visita ao card espera a marcação.
+  const openNotice = (n: Notice) => {
+    setOpen(false)
+    const go = () => router.visit(`/projects/${n.project_id}?card=${n.card_id}`)
+    if (n.seen) go()
+    else api.markRead([n.key], go)
+  }
+
   return (
-    <Popover onOpenChange={(open) => !open && unread.length && api.markRead(unread.map((n) => n.key))}>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="relative size-10" aria-label={unread.length ? t('notices.unread', { count: unread.length }) : t('notices.title')}>
           <Bell className="size-5" aria-hidden="true" />
-          {unread.length > 0 && <span className="absolute top-1.5 right-1.5 min-w-4 rounded-full bg-danger px-1 text-[10px] leading-4 font-semibold text-white">{unread.length}</span>}
+          {unread.length > 0 && <span className="absolute top-1.5 right-1.5 min-w-4 rounded-full bg-danger px-1 text-[10px] leading-4 font-semibold text-white">{unread.length > 99 ? '99+' : unread.length}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(400px,calc(100vw-16px))] p-0">
-        <div className="flex items-center justify-between border-b px-4 py-3">
-          <h2 className="text-sm font-semibold">{t('notices.title')}</h2>
+        <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+          <h2 className="text-sm font-semibold">
+            {t('notices.title')}
+            {auth?.user && <span className="block text-xs font-normal text-muted-foreground">{auth.user.name}</span>}
+          </h2>
           {unread.length > 0 && (
             <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => api.markRead(unread.map((n) => n.key))}>
               {t('notices.markRead')}
@@ -54,22 +73,29 @@ export function NotificationsBell() {
         {notifications.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted-foreground">{t('notices.empty')}</p>
         ) : (
-          <ul className="max-h-[60vh] divide-y overflow-y-auto">
-            {notifications.map((n) => (
-              <li key={n.key}>
-                <button type="button" onClick={() => router.visit(`/projects/${n.project_id}?card=${n.card_id}`)} className={cn('flex w-full gap-3 px-4 py-2.5 text-left hover:bg-paper-2')}>
-                  <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', n.hot ? 'bg-danger' : n.seen ? 'bg-transparent' : 'bg-brand')} aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{n.title}</span>
-                    <span className={cn('block text-xs', n.hot ? 'text-danger-2' : 'text-ink-3')}>{noticeText(i18n, n, stage)}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {t(`notices.kinds.${n.kind}` as Key)} · {n.actor ? `${n.actor} · ${fmt(n.at)} · ` : ''}{n.sub}
-                    </span>
-                  </span>
-                </button>
-              </li>
+          <div className="max-h-[60vh] overflow-y-auto pb-2">
+            {groups.map((g) => (
+              <section key={g.name} aria-label={g.name}>
+                <h3 className="px-4 pt-3 pb-1 text-xs font-semibold text-muted-foreground">{g.name}</h3>
+                <ul className="divide-y">
+                  {g.items.map((n) => (
+                    <li key={n.key}>
+                      <button type="button" onClick={() => openNotice(n)} className="flex w-full gap-3 px-4 py-2.5 text-left hover:bg-paper-2">
+                        <span role="img" aria-label={n.seen ? t('notices.read') : t('notices.notRead')} className={cn('mt-1.5 size-2 shrink-0 rounded-full', n.seen ? 'bg-transparent' : n.hot ? 'bg-danger' : 'bg-brand')} />
+                        <span className="min-w-0 flex-1">
+                          <span className={cn('block truncate text-sm', n.seen ? 'font-normal' : 'font-semibold')}>{n.title}</span>
+                          <span className={cn('block text-xs', n.hot ? 'text-danger-2' : 'text-ink-3')}>{noticeText(i18n, n, stage)}</span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {t(`notices.kinds.${n.kind}` as Key)} · {n.actor ? `${n.actor} · ${fmt(n.at)} · ` : ''}{n.sub}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         )}
         {/* Rodapé do design: ajustar avisos e abrir a fila de pendências. */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3">
@@ -77,7 +103,7 @@ export function NotificationsBell() {
             {t('notices.adjust')}
           </Button>
           {onProject && (
-            <Button variant="outline" size="sm" onClick={openQueue}>
+            <Button variant="outline" size="sm" onClick={() => { setOpen(false); openQueue() }}>
               {t('queue.open')}
             </Button>
           )}

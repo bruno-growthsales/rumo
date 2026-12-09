@@ -99,12 +99,12 @@ export const en: Messages = {
     priority: 'Priority', due: 'Due date', today: 'Today', lateSince: 'late since {date}', until: 'until {date}', noDue: 'no due date', solutionDone: 'Solution done', noDate: 'No date', openCard: 'Open card', agendaNote: 'What is in progress or late, ordered by ICE score.', nothingToday: 'Nothing for today.', wasDue: 'Late, was due {date}', dueToday: 'Due today', note: 'The number is the ICE score. The red line marks today, {date}.', byDue: 'By due date', byScore: 'By score', mine: 'Only mine', empty: 'No solutions in use.', emptyMine: 'No solutions in use with you.', planned: 'Being planned · they start when the plan is closed',
     noSteps: 'No steps.', readyWhen: 'Done when: {text}', blockedBtn: 'Stuck', unblock: 'Unblock', finish: 'Finish', seeSteps: 'Show steps', hideSteps: 'Hide steps',
   },
-  measure: { empty: 'No cards measuring or finished yet.', noKpi: 'KPI not set', goal: 'Goal: {value}', real: 'Actual: {value}', period: 'Measuring: {value}', define: 'set it', left: '{days} left', ended: 'Ended on {date}', noHit: 'Not evaluated', record: 'Record result' },
+  measure: { empty: 'No cards measuring or finished yet.', noKpi: 'KPI not set', goal: 'Goal: {value}', real: 'Actual: {value}', period: 'Measuring: {value}', define: 'set it', left: '{days} left', ended: 'Ended on {date}', noHit: 'Not evaluated', record: 'Record result', recordFor: 'Record result of {title}', save: 'Save result' },
   quick: { evidence: 'Evidence for confidence', missing: 'Missing: {list}.', discard: 'Discard', saveIdea: 'Save idea', saveSolution: 'Save solution', saveFirst: 'Save or discard what is open to move on.', seeCard: 'See card' },
   help: {
     decide: 'Click an idea to score it.\nStart from {start}, wait from {wait}.\nOwner and dates come in planning.',
     do: 'The number is the ICE score.\nThe red line marks today, {date}.',
-    measure: 'Cards being measured and finished, with goal and result.',
+    measure: 'Cards being measured and finished, with goal and result.\nThe indigo tick marks the goal.',
     bi: 'Click a row to see it filtered on the right screen.\nShortcuts: / search, n new problem, p pending, 1 to 6 screens.',
   },
   queue: {
@@ -149,7 +149,7 @@ export const en: Messages = {
     system: 'System',
   },
   notices: {
-    adjust: 'Notification settings', title: 'Notifications', unread: 'Notifications, {count} new', markRead: 'Mark as read', empty: "Nothing here. We'll let you know when something needs you.",
+    adjust: 'Notification settings', title: 'Notifications', unread: 'Notifications, {count} new', markRead: 'Mark as read', needsYou: 'Needs you', news: 'Updates', read: 'Read', notRead: 'Unread', empty: "Nothing here. We'll let you know when something needs you.",
     kinds: { prazo: 'Due date', falta: 'To-do', resp: 'Owner', etapa: 'Stage', trava: 'Blocked', medicao: 'Measurement', mencao: 'Mention' },
     dueToday: 'Due today', overdue: { one: '1 day overdue', other: '{count} days overdue' }, dueIn: { one: 'Due in 1 day', other: 'Due in {count} days' },
     blocked: 'Blocked', unassigned: { one: '1 solution in use without owner or due date', other: '{count} solutions in use without owner or due date' },

@@ -2,6 +2,8 @@
 # Cada aviso traz uma chave (kind) e parâmetros; o texto é montado na tradução.
 class Notifications
   Item = Struct.new(:kind, :key, :project_id, :card_id, :title, :sub, :params, :at, :actor, :hot, :rank, keyword_init: true)
+  # Pendências que pedem ação ficam em "Precisa de você"; o resto é novidade.
+  NEEDS = %w[prazo trava falta medicao].freeze
 
   def initialize(user, projects, today: Date.current)
     @user = user
@@ -13,7 +15,7 @@ class Notifications
     items = @projects.flat_map { |p| for_project(p) }
     items.select! { |n| @user.preference(n.kind).bell }
     read = @user.notification_reads.where(key: items.map(&:key)).pluck(:key).to_set
-    items.sort_by { |n| [ n.at.to_s, -n.rank.to_i ] }.reverse.map { |n| n.to_h.merge(seen: read.include?(n.key)) }
+    items.sort_by { |n| [ n.at.to_s, -n.rank.to_i ] }.reverse.map { |n| n.to_h.merge(seen: read.include?(n.key), group: NEEDS.include?(n.kind) ? "need" : "news") }
   end
 
   def deadlines = @projects.flat_map { |p| for_project(p) }.select { |n| n.kind == "prazo" }
