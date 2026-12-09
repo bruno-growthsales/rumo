@@ -103,6 +103,13 @@ es:
           attributes:
             role:
               last_admin: necesita al menos un administrador
+        user:
+          attributes:
+            password_challenge:
+              invalid: es incorrecta
+    attributes:
+      user:
+        password_challenge: Contraseña actual
   mailer:
     hello: "Hola, %{name}."
     open: Abrir Rumo

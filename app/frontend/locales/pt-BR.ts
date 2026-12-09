@@ -161,7 +161,7 @@ export const ptBR = {
   settings: {
     title: 'Configurações', sections: 'Seções',
     tabs: { perfil: 'Perfil', avisos: 'Notificações', usuarios: 'Usuários', areas: 'Áreas', quadro: 'Quadro', projeto: 'Projeto', historico: 'Histórico' },
-    profile: { roleIn: '{role} em {project}', job: 'Cargo', newPassword: 'Nova senha', keepPassword: 'Deixe em branco para manter', color: 'Cor das iniciais', save: 'Salvar perfil', language: 'Idioma da interface' },
+    profile: { roleIn: '{role} em {project}', job: 'Cargo', newPassword: 'Nova senha', keepPassword: 'Deixe em branco para manter', color: 'Cor das iniciais', save: 'Salvar perfil', language: 'Idioma da interface', currentPassword: 'Senha atual', currentPasswordHint: 'Para trocar o e-mail ou a senha, confirme a senha atual.' },
     notices: { forUser: 'O que chega pra {name}', bell: 'No sino', mail: 'Por e-mail', bellOf: '{name}: no sino', mailOf: '{name}: por e-mail' },
     users: {
       name: 'Nome', email: 'E-mail', area: 'Área', role: 'Tipo de cadastro', areaOf: 'Área de {name}', roleOf: 'Tipo de cadastro de {name}', removeFrom: 'Remover {name} do projeto',

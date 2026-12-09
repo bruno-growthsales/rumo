@@ -160,7 +160,7 @@ export const en: Messages = {
   settings: {
     title: 'Settings', sections: 'Sections',
     tabs: { perfil: 'Profile', avisos: 'Notifications', usuarios: 'Users', areas: 'Areas', quadro: 'Board', projeto: 'Project', historico: 'History' },
-    profile: { roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language' },
+    profile: { roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language', currentPassword: 'Current password', currentPasswordHint: 'To change your email or password, confirm your current password.' },
     notices: { forUser: 'What reaches {name}', bell: 'In app', mail: 'By email', bellOf: '{name}: in app', mailOf: '{name}: by email' },
     users: {
       name: 'Name', email: 'Email', area: 'Area', role: 'Role', areaOf: "{name}'s area", roleOf: "{name}'s role", removeFrom: 'Remove {name} from the project',

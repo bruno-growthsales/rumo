@@ -103,6 +103,13 @@ pt-BR:
           attributes:
             role:
               last_admin: precisa de pelo menos um administrador
+        user:
+          attributes:
+            password_challenge:
+              invalid: não confere
+    attributes:
+      user:
+        password_challenge: Senha atual
   mailer:
     hello: "Olá, %{name}."
     open: Abrir o Rumo

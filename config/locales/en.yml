@@ -103,6 +103,13 @@ en:
           attributes:
             role:
               last_admin: needs at least one admin
+        user:
+          attributes:
+            password_challenge:
+              invalid: is incorrect
+    attributes:
+      user:
+        password_challenge: Current password
   mailer:
     hello: "Hi, %{name}."
     open: Open Rumo
