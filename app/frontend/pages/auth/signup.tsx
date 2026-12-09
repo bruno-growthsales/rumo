@@ -4,6 +4,7 @@ import { useI18n } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Turnstile } from '@/components/rumo/turnstile'
 
 export default function Signup() {
   const { t } = useI18n()
@@ -27,6 +28,7 @@ export default function Signup() {
               <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required aria-invalid={!!errors.password} aria-describedby="pw-hint" />
               <p id="pw-hint" className={errors.password ? 'text-xs text-danger-2' : 'text-xs text-muted-foreground'}>{errors.password || t('auth.minPassword')}</p>
             </div>
+            <Turnstile processing={processing} />
             <Button type="submit" className="h-10" disabled={processing}>
               {t('auth.createAccount')}
             </Button>

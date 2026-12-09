@@ -14,7 +14,9 @@ class SecurityHeadersTest < ActionDispatch::IntegrationTest
     assert_match %r{connect-src 'self' ws://www\.example\.com(;|$)}, csp
     assert_no_match(/unsafe-eval/, csp)
 
-    nonce = csp[/script-src 'self' 'nonce-([^']+)'/, 1]
+    # Além do próprio site, só o Turnstile da Cloudflare (script e iframe do desafio).
+    nonce = csp[%r{script-src 'self' https://challenges\.cloudflare\.com 'nonce-([^']+)'(;|$)}, 1]
+    assert_includes csp, "frame-src https://challenges.cloudflare.com;"
     assert nonce, "script-src sem nonce: #{csp}"
     # Tema inline e página inicial do Inertia levam o mesmo nonce.
     assert_includes response.body, %(<script nonce="#{nonce}">)

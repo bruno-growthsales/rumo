@@ -11,7 +11,7 @@ class ApplicationController < ActionController::Base
 
   inertia_share do
     shared = { locale: I18n.locale.to_s, locales: User::LOCALES }
-    next shared unless authenticated?
+    next shared.merge(signupOpen: Signup.open?, turnstileSiteKey: Turnstile.site_key) unless authenticated?
 
     user = Current.user
     projects = user.projects.order(:name)

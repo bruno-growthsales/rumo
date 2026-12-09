@@ -19,7 +19,10 @@ Rails.application.configure do
     policy.img_src(*[ :self, :data, vite ].compact)
     policy.font_src(*[ :self, :data, vite ].compact)
     # Scripts só do próprio site ou com o nonce da requisição (tema, preâmbulo do React Refresh).
-    policy.script_src(*[ :self, vite ].compact)
+    # Cloudflare Turnstile (login, cadastro, esqueci a senha): script e iframe do desafio.
+    turnstile = "https://challenges.cloudflare.com"
+    policy.script_src(*[ :self, turnstile, vite ].compact)
+    policy.frame_src turnstile
     # Estilo inline liberado de propósito: sonner, react-remove-scroll (Radix) e o Vite
     # em dev injetam <style> sem nonce, e o Radix posiciona menus por style. O risco de
     # CSS injetado é bem menor que o de script, que segue estrito.
