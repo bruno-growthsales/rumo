@@ -99,12 +99,12 @@ export const es: Messages = {
     priority: 'Prioridad', due: 'Plazo', today: 'Hoy', lateSince: 'atrasada desde {date}', until: 'hasta {date}', noDue: 'sin plazo', solutionDone: 'Solución terminada', noDate: 'Sin fecha', openCard: 'Abrir tarjeta', agendaNote: 'Lo que está en curso o atrasado, por nota ICE.', nothingToday: 'Nada para hoy.', wasDue: 'Atrasada, vencía {date}', dueToday: 'Vence hoy', note: 'El número es la nota ICE. La línea roja marca hoy, {date}.', byDue: 'Por plazo', byScore: 'Por puntaje', mine: 'Solo las mías', empty: 'Ninguna solución en uso.', emptyMine: 'Ninguna solución en uso contigo.', planned: 'En planificación · empiezan cuando se cierre el plan',
     noSteps: 'Sin pasos.', readyWhen: 'Listo cuando: {text}', blockedBtn: 'Se trabó', unblock: 'Destrabar', finish: 'Terminar', seeSteps: 'Ver pasos', hideSteps: 'Ocultar pasos',
   },
-  measure: { empty: 'Ninguna tarjeta en medición o finalizada todavía.', noKpi: 'KPI no definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medición: {value}', define: 'definir', left: 'Faltan {days}', ended: 'Terminó el {date}', noHit: 'Sin evaluar', record: 'Registrar resultado' },
+  measure: { empty: 'Ninguna tarjeta en medición o finalizada todavía.', noKpi: 'KPI no definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medición: {value}', define: 'definir', left: 'Faltan {days}', ended: 'Terminó el {date}', noHit: 'Sin evaluar', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Guardar resultado' },
   quick: { evidence: 'Evidencia de la confianza', missing: 'Falta: {list}.', discard: 'Descartar', saveIdea: 'Guardar idea', saveSolution: 'Guardar solución', saveFirst: 'Guarda o descarta lo que está abierto para avanzar.', seeCard: 'Ver tarjeta' },
   help: {
     decide: 'Haz clic en la idea para darle notas.\nIniciar desde {start}, esperar desde {wait}.\nResponsable y fechas entran en la planificación.',
     do: 'El número es la nota ICE.\nLa línea roja marca hoy, {date}.',
-    measure: 'Tarjetas en medición y finalizadas, con meta y resultado.',
+    measure: 'Tarjetas en medición y finalizadas, con meta y resultado.\nLa marca añil indica la meta.',
     bi: 'Haz clic en una fila para verla filtrada en la pantalla correcta.\nAtajos: / buscar, n nuevo problema, p pendientes, 1 a 6 pantallas.',
   },
   queue: {
@@ -149,7 +149,7 @@ export const es: Messages = {
     system: 'Sistema',
   },
   notices: {
-    adjust: 'Ajustar avisos', title: 'Notificaciones', unread: 'Notificaciones, {count} nuevas', markRead: 'Marcar como leídas', empty: 'Nada por aquí. Te avisamos cuando algo necesite tu atención.',
+    adjust: 'Ajustar avisos', title: 'Notificaciones', unread: 'Notificaciones, {count} nuevas', markRead: 'Marcar como leídas', needsYou: 'Necesita tu atención', news: 'Novedades', read: 'Leída', notRead: 'No leída', empty: 'Nada por aquí. Te avisamos cuando algo necesite tu atención.',
     kinds: { prazo: 'Plazo', falta: 'Pendiente', resp: 'Responsable', etapa: 'Etapa', trava: 'Trabada', medicao: 'Medición', mencao: 'Mención' },
     dueToday: 'Vence hoy', overdue: { one: 'Atrasado hace 1 día', other: 'Atrasado hace {count} días' }, dueIn: { one: 'Vence en 1 día', other: 'Vence en {count} días' },
     blocked: 'Trabada', unassigned: { one: '1 solución en uso sin responsable o plazo', other: '{count} soluciones en uso sin responsable o plazo' },

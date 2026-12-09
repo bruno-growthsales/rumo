@@ -30,7 +30,7 @@ export const api = {
   toggle: (id: number, field: 'in_use' | 'done' | 'blocked', via?: string) => send('post', `/solutions/${id}/toggle`, { field }, { via }),
   toggleStep: (id: number, stepId: number, via?: string) => send('post', `/solutions/${id}/toggle_step`, { step_id: stepId }, { via }),
   removeSolution: (id: number, via?: string) => send('delete', `/solutions/${id}`, {}, { via }),
-  markRead: (keys: string[]) => send('post', '/notification_reads', { keys }),
+  markRead: (keys: string[], onFinish?: () => void) => send('post', '/notification_reads', { keys }, { onFinish }),
   reorderCards: (projectId: number, ids: number[], via?: string) => send('post', `/projects/${projectId}/cards/reorder`, { ids }, { via }),
   reorderSolutions: (cardId: number, ids: number[], via?: string) => send('post', `/cards/${cardId}/solutions/reorder`, { ids }, { via }),
   comment: (cardId: number, body: string, onSuccess?: () => void) => send('post', `/cards/${cardId}/comments`, { body }, { onSuccess }),

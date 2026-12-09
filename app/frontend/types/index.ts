@@ -25,6 +25,7 @@ export type Notice = {
   hot: boolean
   rank: number
   seen: boolean
+  group: 'need' | 'news'
 }
 
 export type SharedProps = {
