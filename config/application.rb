@@ -21,6 +21,9 @@ module Rumo
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
     #
+    # Sem anexos (Active Storage sem uso): nada de variantes de imagem.
+    config.active_storage.variant_processor = :disabled
+
     config.time_zone = "Brasilia"
     config.i18n.default_locale = :"pt-BR"
     config.i18n.available_locales = [ :"pt-BR", :en, :es ]

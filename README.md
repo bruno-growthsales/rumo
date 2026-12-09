@@ -101,7 +101,7 @@ bin/rails "rumo:verify[rumo-history.json]"
 
 ## Configuration
 
-Everything is configured through environment variables, and no secrets live in the repository (`config/credentials.yml.enc` and `*.key` are ignored). See [`.env.example`](.env.example): in production you need at least `SECRET_KEY_BASE` (`bin/rails secret`) and `DATABASE_URL`; `APP_HOST` and `SMTP_*` enable email. Deploy with Docker or [Kamal](https://kamal-deploy.org) (`config/deploy.yml`).
+Everything is configured through environment variables, and no secrets live in the repository (`config/credentials.yml.enc` and `*.key` are ignored). See [`.env.example`](.env.example): in production you need at least `SECRET_KEY_BASE` (`bin/rails secret`) and `DATABASE_URL`; `APP_HOST` and `SMTP_*` enable email. Deploy with Docker or [Kamal](https://kamal-deploy.org): see [docs/deploy.md](docs/deploy.md).
 
 ## Stack
 

@@ -101,7 +101,7 @@ bin/rails "rumo:verify[rumo-historial.json]"
 
 ## Configuración
 
-Todo se configura con variables de entorno, sin secretos en el repositorio (`config/credentials.yml.enc` y `*.key` se ignoran). Consulta [`.env.example`](.env.example): en producción necesitas como mínimo `SECRET_KEY_BASE` (`bin/rails secret`) y `DATABASE_URL`; `APP_HOST` y `SMTP_*` activan los correos. Deploy con Docker o [Kamal](https://kamal-deploy.org) (`config/deploy.yml`).
+Todo se configura con variables de entorno, sin secretos en el repositorio (`config/credentials.yml.enc` y `*.key` se ignoran). Consulta [`.env.example`](.env.example): en producción necesitas como mínimo `SECRET_KEY_BASE` (`bin/rails secret`) y `DATABASE_URL`; `APP_HOST` y `SMTP_*` activan los correos. Deploy con Docker o [Kamal](https://kamal-deploy.org): consulta [docs/deploy.md](docs/deploy.md) (en inglés).
 
 ## Stack
 

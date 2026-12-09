@@ -1,121 +1,90 @@
-# Name of your application. Used to uniquely configure containers.
+# Deploy com Kamal 2 num servidor com Docker e SSH. Nada específico de uma
+# instalação fica aqui: os valores vêm de .env.production (fora do git; modelo
+# em .env.production.example). Passo a passo em docs/deploy.md.
+<% require "dotenv"; Dotenv.load(".env.production") %>
+<% env = ->(key) { ENV.fetch(key) { raise "Defina #{key} em .env.production (veja docs/deploy.md)" } } %>
 service: rumo
+image: <%= ENV.fetch("KAMAL_IMAGE", "rumo") %>
 
-# Name of the container image (use your-user/app-name on external registries).
-image: rumo
-
-# Deploy to these servers.
 servers:
   web:
-    - 192.168.0.1
-  # job:
-  #   hosts:
-  #     - 192.168.0.1
-  #   cmd: bin/jobs
+    - <%= env.("KAMAL_SERVER") %>
 
-# Enable SSL auto certification via Let's Encrypt and allow for multiple apps on a single web server.
-# If used with Cloudflare, set encryption mode in SSL/TLS setting to "Full" to enable CF-to-app encryption.
-#
-# Using an SSL proxy like this requires turning on config.assume_ssl and config.force_ssl in production.rb!
-#
-# Don't use this when deploying to multiple web servers (then you have to terminate SSL at your load balancer).
-#
-# proxy:
-#   ssl: true
-#   host: app.example.com
+# HTTPS automático (Let's Encrypt) pelo kamal-proxy. Com Cloudflare na frente,
+# use o modo SSL "Full".
+proxy:
+  ssl: true
+  host: <%= env.("APP_HOST") %>
+  healthcheck:
+    path: /up
 
-# Where you keep your container images.
+# Sem registry externo, o Kamal usa um registry local e envia a imagem pelo
+# SSH. Para usar um (ghcr.io, Docker Hub), defina KAMAL_REGISTRY e
+# KAMAL_REGISTRY_USER, e KAMAL_REGISTRY_PASSWORD em .env.production.
 registry:
-  # Alternatives: hub.docker.com / registry.digitalocean.com / ghcr.io / ...
+<% if ENV["KAMAL_REGISTRY"].present? %>
+  server: <%= ENV["KAMAL_REGISTRY"] %>
+  username: <%= env.("KAMAL_REGISTRY_USER") %>
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+<% else %>
   server: localhost:5555
+<% end %>
 
-  # Needed for authenticated registries.
-  # username: your-user
+ssh:
+  user: <%= ENV.fetch("KAMAL_SSH_USER", "root") %>
 
-  # Always use an access token rather than real password when possible.
-  # password:
-  #   - KAMAL_REGISTRY_PASSWORD
-
-# Inject ENV variables into containers (secrets come from .kamal/secrets).
 env:
   secret:
     - SECRET_KEY_BASE
+<% if ENV["DATABASE_URL"].present? %>
     - DATABASE_URL
+<% else %>
+    - DB_PASSWORD
+<% end %>
+<% if ENV["SMTP_PASSWORD"].present? %>
     - SMTP_PASSWORD
+<% end %>
   clear:
-    # Run the Solid Queue Supervisor inside the web server's Puma process to do jobs.
-    # When you start using multiple servers, you should split out job processing to a dedicated machine.
+    APP_HOST: <%= env.("APP_HOST") %>
+    APP_PROTOCOL: https
+    MAIL_FROM: <%= ENV.fetch("MAIL_FROM") { "Rumo <no-reply@#{ENV['APP_HOST']}>" }.to_json %>
     SOLID_QUEUE_IN_PUMA: true
+<% if ENV["DATABASE_URL"].blank? %>
+    DB_HOST: rumo-db
+    DB_USER: rumo
+<% end %>
+<% %w[SMTP_ADDRESS SMTP_PORT SMTP_USERNAME].each do |key| %>
+<% if ENV[key].present? %>
+    <%= key %>: <%= ENV[key].to_json %>
+<% end %>
+<% end %>
 
-    # Set number of processes dedicated to Solid Queue (default: 1)
-    # JOB_CONCURRENCY: 3
-
-    # Set number of cores available to the application on each server (default: 1).
-    # WEB_CONCURRENCY: 2
-
-    # Match this to any external database server to configure Active Record correctly
-    # Use rumo-db for a db accessory server on same machine via local kamal docker network.
-    # DB_HOST: 192.168.0.2
-
-    # Log everything from Rails
-    # RAILS_LOG_LEVEL: debug
-
-# Aliases are triggered with "bin/kamal <alias>". You can overwrite arguments on invocation:
-# "bin/kamal logs -r job" will tail logs from the first server in the job section.
 aliases:
   console: app exec --interactive --reuse "bin/rails console"
   shell: app exec --interactive --reuse "bash"
   logs: app logs -f
   dbc: app exec --interactive --reuse "bin/rails dbconsole --include-password"
 
-# Use a persistent storage volume for sqlite database files and local Active Storage files.
-# Recommended to change this to a mounted volume path that is backed up off server.
-volumes:
-  - "rumo_storage:/rails/storage"
+# Entre deploys, os arquivos do frontend da versão anterior continuam
+# disponíveis para quem está com a página aberta.
+asset_path: /rails/public/vite
 
-# Bridge fingerprinted assets, like JS and CSS, between versions to avoid
-# hitting 404 on in-flight requests. Combines all files from new and old
-# version inside the asset_path.
-asset_path: /rails/public/assets
-
-# Configure the image builder.
 builder:
-  arch: amd64
+  arch: <%= ENV.fetch("KAMAL_ARCH", "amd64") %>
 
-  # # Build image via remote server (useful for faster amd64 builds on arm64 computers)
-  # remote: ssh://docker@docker-builder-server
-  #
-  # # Pass arguments and secrets to the Docker build process
-  # args:
-  #   RUBY_VERSION: ruby-4.0.10
-  # secrets:
-  #   - GITHUB_TOKEN
-  #   - RAILS_MASTER_KEY
-
-# Use a different ssh user than root
-# ssh:
-#   user: app
-
-# Use accessory services (secrets come from .kamal/secrets).
-# accessories:
-#   db:
-#     image: mysql:8.0
-#     host: 192.168.0.2
-#     # Change to 3306 to expose port to the world instead of just local network.
-#     port: "127.0.0.1:3306:3306"
-#     env:
-#       clear:
-#         MYSQL_ROOT_HOST: '%'
-#       secret:
-#         - MYSQL_ROOT_PASSWORD
-#     files:
-#       - config/mysql/production.cnf:/etc/mysql/my.cnf
-#       - db/production.sql:/docker-entrypoint-initdb.d/setup.sql
-#     directories:
-#       - data:/var/lib/mysql
-#   redis:
-#     image: valkey/valkey:8
-#     host: 192.168.0.2
-#     port: 6379
-#     directories:
-#       - data:/data
+# Postgres no mesmo servidor, a menos que DATABASE_URL aponte para um banco
+# gerenciado. Os dados ficam em ~/rumo-db/data no servidor (faça backup).
+<% if ENV["DATABASE_URL"].blank? %>
+accessories:
+  db:
+    image: postgres:17-alpine
+    host: <%= env.("KAMAL_SERVER") %>
+    env:
+      clear:
+        POSTGRES_USER: rumo
+      secret:
+        - POSTGRES_PASSWORD
+    directories:
+      - data:/var/lib/postgresql/data
+<% end %>
