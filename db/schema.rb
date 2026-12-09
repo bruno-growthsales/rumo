@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_140100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -158,6 +158,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_130000) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
+  create_table "smtp_settings", force: :cascade do |t|
+    t.string "address"
+    t.integer "port", default: 587, null: false
+    t.string "username"
+    t.text "password"
+    t.string "authentication", default: "plain", null: false
+    t.boolean "enable_starttls", default: true, null: false
+    t.string "from_address"
+    t.bigint "updated_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["updated_by_id"], name: "index_smtp_settings_on_updated_by_id"
+    t.check_constraint "id = 1", name: "smtp_settings_singleton"
+  end
+
   create_table "solutions", force: :cascade do |t|
     t.bigint "card_id", null: false
     t.string "title", null: false
@@ -200,6 +215,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "locale"
+    t.boolean "system_admin", default: false, null: false
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
@@ -224,6 +240,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_130000) do
   add_foreign_key "notification_preferences", "users"
   add_foreign_key "notification_reads", "users"
   add_foreign_key "sessions", "users"
+  add_foreign_key "smtp_settings", "users", column: "updated_by_id", on_delete: :nullify
   add_foreign_key "solutions", "cards"
   add_foreign_key "steps", "solutions"
 end

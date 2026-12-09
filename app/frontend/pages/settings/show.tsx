@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Deferred, Form, Head, Link, router, usePage } from '@inertiajs/react'
-import { Download, LogOut, ShieldAlert, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
+import { Download, LogOut, Mail, ShieldAlert, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
 import type { Board, Color, IceMode, LogEntry, Member, PendingInvitation, Permission, Role } from '@/types'
 import { AppShell, PageHeading } from '@/layouts/app-shell'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,13 @@ import { COLORS, stageName } from '@/lib/rumo'
 import { useI18n, type I18n, type Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
-type Tab = 'perfil' | 'avisos' | 'usuarios' | 'areas' | 'quadro' | 'projeto' | 'historico'
+type Tab = 'perfil' | 'avisos' | 'usuarios' | 'areas' | 'quadro' | 'projeto' | 'historico' | 'sistema'
+type SmtpAuth = 'plain' | 'login' | 'cram_md5'
+type Smtp = {
+  source: 'interface' | 'env' | 'none'
+  setting: { address: string; port: number; username: string | null; authentication: SmtpAuth; enableStarttls: boolean; fromAddress: string | null; passwordSet: boolean; updatedAt: string | null; updatedBy: string | null } | null
+  authentications: SmtpAuth[]
+}
 type Props = {
   tab: Tab
   permission: Permission
@@ -31,12 +37,14 @@ type Props = {
   audit?: { intact: boolean; count: number; head: string | null }
   log?: { entries: LogEntry[]; page: number; pages: number; total: number } | null
   templates: string[]
+  systemAdmin: boolean
+  smtp?: Smtp
 }
 
 export default function Settings(props: Props) {
   const { t } = useI18n()
   const { tab, permission, project } = props
-  const tabs: Tab[] = ['perfil', 'avisos', ...(permission.admin ? (['usuarios', 'areas', 'quadro', 'projeto', 'historico'] as Tab[]) : [])]
+  const tabs: Tab[] = ['perfil', 'avisos', ...(permission.admin ? (['usuarios', 'areas', 'quadro', 'projeto', 'historico'] as Tab[]) : []), ...(props.systemAdmin ? (['sistema'] as Tab[]) : [])]
   return (
     <AppShell projectId={project.id} tab="ajustes">
       <Head title={t('settings.title')} />
@@ -56,6 +64,7 @@ export default function Settings(props: Props) {
         {tab === 'quadro' && <BoardTab {...props} />}
         {tab === 'projeto' && <ProjectTab {...props} />}
         {tab === 'historico' && <HistoryTab {...props} />}
+        {tab === 'sistema' && props.smtp && <SystemTab smtp={props.smtp} />}
       </div>
     </AppShell>
   )
@@ -593,6 +602,136 @@ function Audit() {
         </p>
       )}
       {audit.head && <p className="font-mono text-xs break-all text-muted-foreground">{t('settings.history.head', { hash: audit.head })}</p>}
+    </div>
+  )
+}
+
+// SMTP da instância (só admin do sistema). A senha nunca vem do servidor: em branco mantém a salva.
+function SystemTab({ smtp }: { smtp: Smtp }) {
+  const { t, fmt } = useI18n()
+  const email = usePage().props.auth!.user.email
+  const s = smtp.setting
+  const [auth, setAuth] = useState<SmtpAuth>(s?.authentication ?? 'plain')
+  const [starttls, setStarttls] = useState(s?.enableStarttls ?? true)
+  const [removePassword, setRemovePassword] = useState(false)
+  return (
+    <div className="grid gap-6">
+      <Form action="/smtp_setting" method="patch" options={{ preserveScroll: true }} resetOnSuccess={['password']} onSuccess={() => setRemovePassword(false)} className="grid gap-5 rounded-xl border bg-paper-3 p-5">
+        {({ processing, errors }) => (
+          <>
+            <div>
+              <h2 className="font-semibold">{t('settings.system.smtp')}</h2>
+              <p className="mt-1 text-sm text-ink-3">{t('settings.system.smtpHint')}</p>
+              <p className="mt-2 text-sm" data-testid="smtp-source">
+                {t('settings.system.source')} <span className="font-medium">{t(`settings.system.sources.${smtp.source}`)}</span>
+              </p>
+              {s?.updatedAt && <p className="text-xs text-muted-foreground">{t('settings.system.updated', { name: s.updatedBy ?? '–', date: fmt(s.updatedAt) })}</p>}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
+              <div className="grid gap-1.5">
+                <Label htmlFor="smtp-address">{t('settings.system.address')}</Label>
+                <Input id="smtp-address" name="address" defaultValue={s?.address ?? ''} placeholder={t('settings.system.addressHint')} required />
+                {errors.address && <p className="text-xs text-danger-2">{errors.address}</p>}
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="smtp-port">{t('settings.system.port')}</Label>
+                <Input id="smtp-port" name="port" type="number" min={1} max={65535} defaultValue={s?.port ?? 587} required />
+                {errors.port && <p className="text-xs text-danger-2">{errors.port}</p>}
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <Label htmlFor="smtp-username">{t('settings.system.username')}</Label>
+                <Input id="smtp-username" name="username" autoComplete="off" defaultValue={s?.username ?? ''} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="smtp-password">{t('settings.system.password')}</Label>
+                <Input id="smtp-password" name="password" type="password" autoComplete="new-password" disabled={removePassword} placeholder={s?.passwordSet ? t('settings.system.keepPassword') : t('settings.system.noPassword')} />
+                {s?.passwordSet && (
+                  <label className="flex min-h-9 items-center gap-2 text-sm">
+                    <Checkbox checked={removePassword} onCheckedChange={(v) => setRemovePassword(v === true)} />
+                    {t('settings.system.removePassword')}
+                  </label>
+                )}
+                <input type="hidden" name="remove_password" value={removePassword ? '1' : '0'} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label>{t('settings.system.authentication')}</Label>
+                <input type="hidden" name="authentication" value={auth} />
+                <Select value={auth} onValueChange={(v) => setAuth(v as SmtpAuth)}>
+                  <SelectTrigger className="w-full bg-paper" aria-label={t('settings.system.authentication')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {smtp.authentications.map((a) => (
+                      <SelectItem key={a} value={a}>
+                        {t(`settings.system.auths.${a}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="smtp-from">{t('settings.system.from')}</Label>
+                <Input id="smtp-from" name="from_address" defaultValue={s?.fromAddress ?? ''} aria-describedby="smtp-from-hint" />
+                <p id="smtp-from-hint" className="text-xs text-muted-foreground">{t('settings.system.fromHint')}</p>
+                {errors.from_address && <p className="text-xs text-danger-2">{errors.from_address}</p>}
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <input type="hidden" name="enable_starttls" value={starttls ? '1' : '0'} />
+              <Switch id="smtp-starttls" checked={starttls} onCheckedChange={setStarttls} aria-describedby="smtp-starttls-hint" />
+              <div>
+                <Label htmlFor="smtp-starttls">{t('settings.system.starttls')}</Label>
+                <p id="smtp-starttls-hint" className="text-xs text-muted-foreground">{t('settings.system.starttlsHint')}</p>
+              </div>
+            </div>
+            <div>
+              <Button type="submit" disabled={processing}>
+                {t('settings.system.save')}
+              </Button>
+            </div>
+          </>
+        )}
+      </Form>
+
+      <section className="rounded-xl border bg-paper-3 p-5">
+        <h2 className="font-semibold">{t('settings.system.test')}</h2>
+        <p className="mt-1 mb-3 text-sm text-ink-3">{t('settings.system.testHint', { email })}</p>
+        <Button variant="outline" disabled={smtp.source === 'none'} onClick={() => send('post', '/smtp_setting/test')}>
+          <Mail /> {t('settings.system.test')}
+        </Button>
+      </section>
+
+      {smtp.source === 'interface' && (
+        <section className="rounded-xl border bg-paper-3 p-5">
+          <h2 className="font-semibold">{t('settings.system.remove')}</h2>
+          <p className="mt-1 mb-3 text-sm text-ink-3">{t('settings.system.removeHint')}</p>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <Trash2 /> {t('settings.system.remove')}
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="bg-paper-3 sm:max-w-[440px]">
+              <DialogHeader>
+                <DialogTitle>{t('settings.system.removeConfirm')}</DialogTitle>
+                <DialogDescription>{t('settings.system.removeHint')}</DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="ghost">{t('common.cancel')}</Button>
+                </DialogClose>
+                <DialogClose asChild>
+                  <Button variant="destructive" onClick={() => send('delete', '/smtp_setting')}>
+                    {t('settings.system.remove')}
+                  </Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </section>
+      )}
     </div>
   )
 }

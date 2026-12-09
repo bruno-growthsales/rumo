@@ -161,7 +161,7 @@ export const ptBR = {
   templates: { company: 'Empresa', digital_product: 'Produto digital', event: 'Evento', campaign: 'Campanha', blank: 'Em branco' },
   settings: {
     title: 'Configurações', sections: 'Seções',
-    tabs: { perfil: 'Perfil', avisos: 'Notificações', usuarios: 'Usuários', areas: 'Áreas', quadro: 'Quadro', projeto: 'Projeto', historico: 'Histórico' },
+    tabs: { perfil: 'Perfil', avisos: 'Notificações', usuarios: 'Usuários', areas: 'Áreas', quadro: 'Quadro', projeto: 'Projeto', historico: 'Histórico', sistema: 'Sistema' },
     profile: { roleIn: '{role} em {project}', job: 'Cargo', newPassword: 'Nova senha', keepPassword: 'Deixe em branco para manter', color: 'Cor das iniciais', save: 'Salvar perfil', language: 'Idioma da interface', currentPassword: 'Senha atual', currentPasswordHint: 'Para trocar o e-mail ou a senha, confirme a senha atual.' },
     leave: { title: 'Sair do projeto', hint: 'Você perde o acesso a {project}. Para voltar, alguém precisa convidar você de novo.', button: 'Sair do projeto', confirm: 'Sair de {project}?', confirmBtn: 'Sair' },
     notices: { forUser: 'O que chega pra {name}', bell: 'No sino', mail: 'Por e-mail', bellOf: '{name}: no sino', mailOf: '{name}: por e-mail' },
@@ -184,6 +184,16 @@ export const ptBR = {
       title: 'Histórico do projeto', checking: 'Conferindo a sequência…', intact: 'Sequência íntegra. {count} registros, nenhum alterado.', broken: 'Atenção: há registro fora da sequência.',
       export: 'Exportar histórico (JSON)', exportHint: 'O arquivo traz a cadeia de hashes e a assinatura do último registro. Confira com: bin/rails "rumo:verify[arquivo.json]"', head: 'Último hash: {hash}',
       card: 'Card', empty: 'Sem registros.',
+    },
+    system: {
+      smtp: 'E-mail (SMTP)', smtpHint: 'Servidor usado em todos os e-mails do Rumo: convites, senhas e avisos. Vale para a instância inteira, não só para este projeto.',
+      source: 'Configuração em uso:', sources: { interface: 'salva aqui na interface', env: 'variáveis de ambiente (SMTP_*)', none: 'nenhuma, os e-mails não saem' },
+      updated: 'Salva por {name} em {date}.', address: 'Servidor', addressHint: 'smtp.seuprovedor.com', port: 'Porta', username: 'Usuário', password: 'Senha',
+      keepPassword: 'Deixe em branco para manter a senha salva', noPassword: 'Nenhuma senha salva', removePassword: 'Remover a senha salva',
+      authentication: 'Autenticação', auths: { plain: 'PLAIN', login: 'LOGIN', cram_md5: 'CRAM-MD5' }, starttls: 'Usar STARTTLS',
+      starttlsHint: 'Recomendado na porta 587. Na porta 465 a conexão já usa TLS direto.', from: 'Remetente', fromHint: 'Ex.: Rumo <no-reply@seudominio.com>. Em branco, usa MAIL_FROM.',
+      save: 'Salvar e-mail', test: 'Enviar e-mail de teste', testHint: 'Usa a configuração salva e envia para {email}. Salve antes de testar.',
+      remove: 'Remover configuração', removeConfirm: 'Remover a configuração de e-mail?', removeHint: 'O Rumo volta a usar as variáveis de ambiente SMTP_*, se existirem. A senha salva é apagada.',
     },
   },
 } as const

@@ -160,7 +160,7 @@ export const en: Messages = {
   templates: { company: 'Company', digital_product: 'Digital product', event: 'Event', campaign: 'Campaign', blank: 'Blank' },
   settings: {
     title: 'Settings', sections: 'Sections',
-    tabs: { perfil: 'Profile', avisos: 'Notifications', usuarios: 'Users', areas: 'Areas', quadro: 'Board', projeto: 'Project', historico: 'History' },
+    tabs: { perfil: 'Profile', avisos: 'Notifications', usuarios: 'Users', areas: 'Areas', quadro: 'Board', projeto: 'Project', historico: 'History', sistema: 'System' },
     profile: { roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language', currentPassword: 'Current password', currentPasswordHint: 'To change your email or password, confirm your current password.' },
     leave: { title: 'Leave project', hint: 'You lose access to {project}. To come back, someone needs to invite you again.', button: 'Leave project', confirm: 'Leave {project}?', confirmBtn: 'Leave' },
     notices: { forUser: 'What reaches {name}', bell: 'In app', mail: 'By email', bellOf: '{name}: in app', mailOf: '{name}: by email' },
@@ -183,6 +183,16 @@ export const en: Messages = {
       title: 'Project history', checking: 'Checking the sequence…', intact: 'Sequence intact. {count} records, none changed.', broken: 'Warning: there is a record out of sequence.',
       export: 'Export history (JSON)', exportHint: 'The file has the hash chain and the signature of the last record. Check it with: bin/rails "rumo:verify[file.json]"', head: 'Last hash: {hash}',
       card: 'Card', empty: 'No records.',
+    },
+    system: {
+      smtp: 'Email (SMTP)', smtpHint: 'Server used for every email Rumo sends: invitations, passwords and notifications. It applies to the whole instance, not just this project.',
+      source: 'Settings in use:', sources: { interface: 'saved here in the interface', env: 'environment variables (SMTP_*)', none: 'none, emails are not sent' },
+      updated: 'Saved by {name} on {date}.', address: 'Server', addressHint: 'smtp.yourprovider.com', port: 'Port', username: 'User', password: 'Password',
+      keepPassword: 'Leave blank to keep the saved password', noPassword: 'No password saved', removePassword: 'Remove the saved password',
+      authentication: 'Authentication', auths: { plain: 'PLAIN', login: 'LOGIN', cram_md5: 'CRAM-MD5' }, starttls: 'Use STARTTLS',
+      starttlsHint: 'Recommended on port 587. On port 465 the connection already uses direct TLS.', from: 'Sender', fromHint: 'E.g. Rumo <no-reply@yourdomain.com>. Blank uses MAIL_FROM.',
+      save: 'Save email', test: 'Send test email', testHint: 'Uses the saved settings and sends to {email}. Save before testing.',
+      remove: 'Remove settings', removeConfirm: 'Remove the email settings?', removeHint: 'Rumo goes back to the SMTP_* environment variables, if there are any. The saved password is deleted.',
     },
   },
 }
