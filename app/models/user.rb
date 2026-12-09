@@ -17,6 +17,7 @@ class User < ApplicationRecord
   has_many :notification_preferences, dependent: :destroy
   has_many :notification_reads, dependent: :delete_all
   has_many :comments, dependent: :destroy
+  has_one :avatar, dependent: :delete
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   normalizes :name, with: ->(n) { n.squish }
@@ -26,6 +27,21 @@ class User < ApplicationRecord
   validates :color, inclusion: { in: COLORS }
   validates :password, length: { minimum: 8 }, allow_nil: true
   validates :locale, inclusion: { in: LOCALES }, allow_blank: true
+
+  def avatar_url = ("/avatars/#{id}?v=#{avatar_version}" if avatar_version)
+
+  # Troca a foto; nil apaga. A versão nova invalida o cache do navegador.
+  def replace_avatar!(file)
+    transaction do
+      if file
+        (avatar || build_avatar).update!(content_type: file.content_type, data: file.read)
+        update_column(:avatar_version, SecureRandom.hex(4))
+      else
+        avatar&.destroy!
+        update_column(:avatar_version, nil)
+      end
+    end
+  end
 
   # "Ana Paula de Souza" -> "AP"; "Bruno" -> "BR"
   def initials

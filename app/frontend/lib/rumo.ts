@@ -72,3 +72,31 @@ export const COLORS: Record<Color, { bg: string; fg: string; dot: string }> = {
 export const DECISION_COLOR: Record<Decision, Color> = { start: 'verde', wait: 'dourado', skip: 'terracota', none: 'cinza' }
 
 export const memberMap = (members: Member[]) => new Map(members.map((m) => [m.id, m]))
+
+// Pendências na ordem de urgência (fila "Resolver pendências"). Mesma regra do
+// protótipo: atraso e trava primeiro, depois o que falta, depois o que está pronto.
+export type Pending = { id: number; key: 'late' | 'blocked' | 'loose' | 'measureOver' | 'readyMeasure' | 'planReady' | 'planIncomplete' | 'noScore' | 'toStart'; date?: string }
+export function pendings(cards: Card[], mode: IceMode, today: string): Pending[] {
+  const missing = (c: Card) => c.requirements.some((r) => !r.ok)
+  const why = (c: Card): [number, Pending['key'], string?] | null => {
+    const due = dueOf(c)
+    if (c.stage === 2 && due && openSols(c).length && due < today) return [0, 'late', due]
+    if (c.stage === 2 && openSols(c).some((x) => x.blocked)) return [0, 'blocked']
+    if (c.stage === 2 && openSols(c).some((x) => !x.assigneeIds.length || !x.effectiveDue)) return [1, 'loose']
+    if (c.stage === 3 && c.measureEnd && c.measureEnd <= today) return [1, 'measureOver']
+    if (c.stage === 2 && !missing(c)) return [2, 'readyMeasure']
+    if (c.stage === 1) return missing(c) ? [3, 'planIncomplete'] : [2, 'planReady']
+    if (c.stage === 0 && !cardScore(c, mode)) return [4, 'noScore']
+    if (c.stage === 0 && decision(cardScore(c, mode), mode) === 'start') return [5, 'toStart']
+    return null
+  }
+  return cards
+    .map((c) => ({ c, w: why(c) }))
+    .filter((x): x is { c: Card; w: [number, Pending['key'], string?] } => !!x.w)
+    .sort((a, b) => a.w[0] - b.w[0] || cardScore(b.c, mode) - cardScore(a.c, mode))
+    .map(({ c, w }) => ({ id: c.id, key: w[1], date: w[2] }))
+}
+
+// Abre a fila de pendências de qualquer lugar (sino, busca, atalho).
+export const QUEUE_EVENT = 'rumo:queue'
+export const openQueue = () => window.dispatchEvent(new Event(QUEUE_EVENT))

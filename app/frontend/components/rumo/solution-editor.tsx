@@ -2,9 +2,6 @@ import { useEffect, useState } from 'react'
 import { Plus, Trash2, X } from 'lucide-react'
 import type { Card, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { decision, iceScore, nota } from '@/lib/rumo'
-import type { Key } from '@/lib/i18n'
-import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { DateRange } from './bits'
 import { PeoplePicker } from './person'
 import { useProject } from './context'
+import { IceSliders } from './ice'
 
 type StepDraft = { id?: number; title: string; done: boolean; starts_on: string | null; due_on: string | null; assignee_ids: number[]; _destroy?: boolean }
 
@@ -42,14 +40,12 @@ const fromSolution = (s?: Solution | null): Draft => ({
   steps: (s?.steps ?? []).map((st) => ({ id: st.id, title: st.title, done: st.done, starts_on: st.startsOn, due_on: st.dueOn, assignee_ids: st.assigneeIds })),
 })
 
-const meaningIdx = (v: number) => (v <= 3 ? 0 : v <= 7 ? 1 : 2)
-
 type Props = { card: Card | null; solution: Solution | null; open: boolean; onClose: () => void }
 
 // Criar e editar ideias (etapa Ideia) e soluções (Planejamento em diante).
 export function SolutionEditor({ card, solution, open, onClose }: Props) {
   const ctx = useProject()
-  const { t, locale, list } = ctx.i18n
+  const { t } = ctx.i18n
   const [d, setD] = useState<Draft>(fromSolution(solution))
   const [more, setMore] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -64,9 +60,19 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
   const isIdea = card.stage === 0 && !d.in_use
   const planned = card.stage > 0 || d.in_use
   const editable = card.canEdit && card.stage < 3
-  const score = iceScore(d.ice, mode)
   const need = card.stage === 2 && d.in_use
-  const lacks = [!d.title.trim() && t('sol.missingName'), need && !d.assignee_ids.length && t('sol.missingOwner'), need && !d.due_on && !d.steps.some((s) => s.due_on) && t('sol.missingDue')].filter(Boolean) as string[]
+  const live = d.steps.filter((x) => !x._destroy)
+  const lacks = [
+    !d.title.trim() && t('sol.missingName'),
+    d.ice.some((v) => !v) && t('sol.missingScores'),
+    need && !d.assignee_ids.length && t('sol.missingOwner'),
+    need && !d.due_on && !live.some((x) => x.due_on) && t('sol.missingDue'),
+    d.starts_on && d.due_on && d.due_on < d.starts_on && t('sol.badRange'),
+    live.some((x) => x.starts_on && x.due_on && x.due_on < x.starts_on) && t('sol.badStepRange'),
+    d.due_on && live.some((x) => x.due_on && x.due_on > d.due_on!) && t('sol.stepAfterDue'),
+  ].filter(Boolean) as string[]
+  // Erro de datas impede salvar; o resto só avisa (a nota pode vir depois, com o time).
+  const blocking = !d.title.trim() || lacks.some((x) => [t('sol.badRange'), t('sol.badStepRange'), t('sol.stepAfterDue')].includes(x))
   const set = (patch: Partial<Draft>) => setD({ ...d, ...patch })
   const setStep = (i: number, patch: Partial<StepDraft>) => set({ steps: d.steps.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
 
@@ -103,44 +109,9 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
             <Input id="sol-title" autoFocus placeholder={t('sol.titlePlaceholder')} value={d.title} onChange={(e) => set({ title: e.target.value })} />
           </div>
 
-          <div className="grid gap-3">
-            <div className="flex items-baseline justify-between">
-              <span className="text-sm font-medium">{t('sol.iceScore')}</span>
-              <span className="text-sm">
-                <span className="font-semibold tabular-nums">{nota(score, mode, locale)}</span>
-                <span className="ml-2 text-muted-foreground">{t(`decisions.${decision(score, mode)}`)}</span>
-              </span>
-            </div>
-            {(['impact', 'confidence', 'ease'] as const).map((key, i) => {
-              const [name, ...meanings] = list(`criteria.${key}` as Key)
-              return (
-              <div key={name} className="grid gap-1.5" role="radiogroup" aria-label={name}>
-                <div className="flex items-baseline justify-between gap-2 text-xs">
-                  <span className="font-medium text-ink-3">{name}</span>
-                  <span className="truncate text-muted-foreground">{d.ice[i] ? meanings[meaningIdx(d.ice[i])] : t('sol.noScore')}</span>
-                </div>
-                <div className="grid grid-cols-10 gap-1">
-                  {Array.from({ length: 10 }, (_, k) => k + 1).map((v) => (
-                    <button
-                      key={v}
-                      type="button"
-                      role="radio"
-                      aria-checked={d.ice[i] === v}
-                      aria-label={`${name} ${v}`}
-                      onClick={() => {
-                        const ice = [...d.ice] as Draft['ice']
-                        ice[i] = ice[i] === v ? 0 : v
-                        set({ ice })
-                      }}
-                      className={cn('h-9 rounded-md border text-xs tabular-nums', d.ice[i] === v ? 'border-ink bg-ink text-paper' : d.ice[i] > v ? 'border-paper-4 bg-paper-4' : 'border-line-3 bg-paper hover:bg-paper-2')}
-                    >
-                      {v}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              )
-            })}
+          <div className="grid gap-2">
+            <span className="text-sm font-medium">{t('sol.iceScore')}</span>
+            <IceSliders value={d.ice} onChange={(ice) => set({ ice })} mode={mode} disabled={!editable} />
           </div>
 
           {card.stage < 3 && (
@@ -229,7 +200,7 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
               <Button variant="ghost" onClick={onClose}>
                 {t('common.cancel')}
               </Button>
-              <Button onClick={save} disabled={!d.title.trim()}>
+              <Button onClick={save} disabled={blocking}>
                 {t('common.save')}
               </Button>
             </div>

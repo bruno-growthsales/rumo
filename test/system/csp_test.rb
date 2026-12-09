@@ -19,7 +19,7 @@ class CspTest < ApplicationSystemTestCase
     assert_text "Qual problema estamos resolvendo?"
     within("section[aria-label='Planejamento']") { click_on "Pedidos se perdem" }
     assert_text "Pronto para Executando."
-    click_on "Mover para Executando"
+    click_on "Ir pra Executando"
     assert_text "Movido pra Executando"
     assert_equal [], page.evaluate_script("window.__csp")
   end

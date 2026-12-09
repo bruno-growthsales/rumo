@@ -1,105 +1,227 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, Lock, LockOpen } from 'lucide-react'
-import type { Card, Solution } from '@/types'
+import { router } from '@inertiajs/react'
+import { ChevronDown, Lock, LockOpen } from 'lucide-react'
+import type { Card, Solution, Step } from '@/types'
 import { api } from '@/lib/actions'
-import { byRank, doingSol, involves, lateSol } from '@/lib/rumo'
+import { byRank, day, decision, doingSol, involves, lateSol, nota, pc, solScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { Segmented } from '../segmented'
-import { Bar, DateRange, Empty } from '../bits'
+import { Empty } from '../bits'
 import { Faces } from '../person'
 import { peopleOf, useProject } from '../context'
 
 type Item = { c: Card; s: Solution }
+type Order = 'prioridade' | 'prazo' | 'hoje'
+// Parte da agenda: um passo, ou a própria solução quando ela não tem passos.
+type Part = Item & { st: Step | null; due: string | null; who: number[] }
 
 // Quem faz o quê, e até quando.
 export function Execute({ cards }: { cards: Card[] }) {
   const ctx = useProject()
-  const { t, fmt, range } = ctx.i18n
-  const [order, setOrder] = useState<'nota' | 'prazo'>('prazo')
+  const { t, fmt, range, locale } = ctx.i18n
+  const [order, setOrder] = useState<Order>('prioridade')
   const [mine, setMine] = useState(false)
   const [open, setOpen] = useState<Record<number, boolean>>({})
+  const [showPlanned, setShowPlanned] = useState(false)
   const mode = ctx.project.iceMode
+  const today = ctx.today
   const all: Item[] = cards.flatMap((c) => c.solutions.filter((s) => doingSol(c, s)).map((s) => ({ c, s })))
   const filtered = all.filter(({ s }) => !mine || involves(s, ctx.meId))
-  const sorter = order === 'prazo' ? (a: Item, b: Item) => (a.s.effectiveDue || '9999').localeCompare(b.s.effectiveDue || '9999') : (a: Item, b: Item) => byRank(mode)(a.s, b.s)
-  const running = filtered.filter(({ c }) => c.stage === 2).sort(sorter)
-  const planned = filtered.filter(({ c }) => c.stage === 1).sort(sorter)
+  const rank = (a: Item, b: Item) => byRank(mode)(a.s, b.s)
+  const byDue = (a: Item, b: Item) => (a.s.effectiveDue || '9999').localeCompare(b.s.effectiveDue || '9999')
+  const sorted = [...filtered].sort(order === 'prazo' ? byDue : rank)
+  const running = sorted.filter(({ c }) => c.stage === 2)
+  const planned = sorted.filter(({ c }) => c.stage === 1)
+  const weak = filtered.filter(({ s }) => decision(solScore(s, mode), mode) !== 'start')
 
-  const Group = ({ c, s }: Item) => {
-    const shown = open[s.id] ?? s.steps.length > 0
-    const late = lateSol(c, s, ctx.today)
+  // Hoje: o que já começou e não terminou, na ordem da nota.
+  const agenda: Part[] = running
+    .slice()
+    .sort(rank)
+    .flatMap(({ c, s }): Part[] => (s.steps.length ? s.steps.map((st) => ({ c, s, st, due: st.dueOn || s.effectiveDue, who: st.assigneeIds.length ? st.assigneeIds : s.assigneeIds })) : [{ c, s, st: null, due: s.effectiveDue, who: s.assigneeIds }]))
+    .filter((p) => !(p.st ? p.st.done : p.s.done) && ((p.st?.startsOn || p.s.effectiveStart || '') <= today))
+
+  // Régua de semanas para os passos (mesma conta do protótipo).
+  const spans: [number, number][] = []
+  filtered.forEach(({ s }) =>
+    (s.steps.length ? s.steps : [null]).forEach((st) => {
+      const b = st?.dueOn || s.effectiveDue
+      const a = st?.startsOn || st?.dueOn || s.effectiveStart
+      if (a && b) spans.push([day(a), day(b)])
+    }),
+  )
+  const now = day(today)
+  let d0 = Math.min(now, ...spans.map((x) => x[0]))
+  d0 -= (d0 + 3) % 7
+  const weeks = Math.max(4, Math.ceil((Math.max(now, ...spans.map((x) => x[1])) + 1 - d0) / 7))
+  const len = weeks * 7
+  const todayX = pc(((now + 0.5 - d0) / len) * 100)
+
+  const status = (c: Card, s: Solution) => {
+    const late = lateSol(c, s, today)
+    const text = s.effectiveDue ? t(late ? 'execute.lateSince' : 'execute.until', { date: fmt(s.effectiveDue) }) : t('execute.noDue')
+    return { text, hot: late || !s.effectiveDue || !s.assigneeIds.length }
+  }
+
+  const Row = ({ c, s }: Item) => {
+    const shown = open[s.id] ?? false
     const done = s.steps.filter((x) => x.done).length
+    const st = status(c, s)
+    const parts = s.steps.length ? s.steps : [null]
     return (
-      <section className={cn('rounded-xl border bg-paper-3', s.blocked && 'border-danger-100')}>
-        <div className="flex flex-wrap items-center gap-3 px-3 py-3 sm:px-4">
-          <button type="button" className="inline-flex size-7 items-center justify-center rounded-md hover:bg-paper-2" onClick={() => setOpen({ ...open, [s.id]: !shown })} aria-expanded={shown} aria-label={shown ? t('execute.hideSteps') : t('execute.seeSteps')}>
-            {shown ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+      <section className={cn('border-b', s.blocked && 'bg-danger-50/40')}>
+        <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_3rem_minmax(9rem,auto)_2rem]">
+          <span className="font-editorial text-2xl leading-none text-ink-3 tabular-nums">{nota(solScore(s, mode), mode, locale)}</span>
+          <button type="button" onClick={() => ctx.editSolution(c, s)} className="min-w-0 text-left">
+            <span className="block truncate text-[15px] font-medium">{s.title}</span>
+            <span className="block truncate text-sm text-muted-foreground">{c.title}</span>
           </button>
-          <button type="button" onClick={() => ctx.editSolution(c, s)} className="min-w-0 flex-1 text-left">
-            <span className="block truncate text-sm font-medium">{s.title}</span>
-            <span className="block truncate text-xs text-muted-foreground">{c.title}</span>
+          <span className="hidden sm:block"><Faces people={peopleOf(ctx, s.assigneeIds)} need size="md" /></span>
+          <span className="hidden text-sm text-ink-3 tabular-nums sm:block">{s.steps.length ? `${done}/${s.steps.length}` : ''}</span>
+          <span className={cn('col-start-2 text-sm sm:col-start-auto', st.hot ? 'text-danger-2' : 'text-ink-3')}>
+            {s.blocked ? t('sol.blocked') : st.text}
+          </span>
+          <button
+            type="button"
+            className="row-start-1 inline-flex size-8 items-center justify-center rounded-md hover:bg-paper-2 sm:col-start-6 sm:row-start-auto"
+            onClick={() => setOpen({ ...open, [s.id]: !shown })}
+            aria-expanded={shown}
+            aria-label={shown ? t('execute.hideSteps') : t('execute.seeSteps')}
+          >
+            <ChevronDown className={cn('size-4 transition-transform', shown && 'rotate-180')} />
           </button>
-          <Faces people={peopleOf(ctx, s.assigneeIds)} need />
-          {s.steps.length > 0 && <span className="flex items-center gap-2 text-xs text-muted-foreground"><Bar value={done} total={s.steps.length} late={late} /> {done}/{s.steps.length}</span>}
-          <DateRange start={s.effectiveStart} end={s.effectiveDue} late={late} need />
-          {s.blocked && <span className="rounded-full bg-danger-100 px-2 py-0.5 text-xs text-danger-2">{t('sol.blocked')}</span>}
         </div>
         {shown && (
-          <div className="border-t px-3 py-2 sm:px-4">
-            {s.steps.length === 0 && <p className="py-2 pl-10 text-xs text-muted-foreground">{t('execute.noSteps')} {s.readyCriteria ? t('execute.readyWhen', { text: s.readyCriteria }) : ''}</p>}
-            {s.steps.map((st) => (
-              <div key={st.id} className="flex min-h-11 items-center gap-3 pl-2">
-                <Checkbox id={`st-${st.id}`} checked={st.done} disabled={!c.canEdit} onCheckedChange={() => api.toggleStep(s.id, st.id, 'do')} />
-                <label htmlFor={`st-${st.id}`} className={cn('flex-1 text-sm', st.done && 'text-muted-foreground line-through decoration-muted-2')}>
-                  {st.title}
-                </label>
-                <Faces people={peopleOf(ctx, st.assigneeIds)} />
-                <span className={cn('w-24 text-right text-xs', !st.done && st.dueOn && st.dueOn < ctx.today ? 'text-danger-2' : 'text-muted-foreground')}>{range(st.startsOn, st.dueOn)}</span>
-              </div>
-            ))}
-            {c.canEdit && (
-              <div className="flex flex-wrap gap-2 py-2 pl-10">
+          <div className="pb-4 sm:pl-16">
+            {parts.map((stp) => {
+              const b = stp?.dueOn || s.effectiveDue
+              const a = stp?.startsOn || (stp?.dueOn ? stp.dueOn : s.effectiveStart)
+              const ok = a && b && b >= a
+              const isDone = stp ? stp.done : s.done
+              const late = !isDone && !!b && b < today
+              const toggle = () => (stp ? api.toggleStep(s.id, stp.id, 'do') : api.toggle(s.id, 'done', 'do'))
+              const id = `st-${s.id}-${stp?.id ?? 'sol'}`
+              return (
+                <div key={id} className="grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[1.25rem_minmax(0,1fr)_2rem_7.5rem_minmax(0,1.2fr)]">
+                  <Checkbox id={id} checked={isDone} disabled={!c.canEdit || c.stage !== 2} onCheckedChange={toggle} />
+                  <label htmlFor={id} className={cn('truncate text-sm', isDone && 'text-muted-foreground line-through decoration-muted-2')}>
+                    {stp ? stp.title : t('execute.solutionDone')}
+                  </label>
+                  <span className="hidden md:block"><Faces people={peopleOf(ctx, stp?.assigneeIds.length ? stp.assigneeIds : s.assigneeIds)} /></span>
+                  <span className={cn('text-sm whitespace-nowrap', late ? 'text-danger-2' : 'text-muted-foreground')}>{ok ? range(a, b) : t('execute.noDate')}</span>
+                  {/* Mini Gantt: barra do passo e a linha de hoje. */}
+                  <span className="relative hidden h-4 md:block" aria-hidden="true">
+                    {ok && (
+                      <span
+                        className={cn('absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full', isDone ? 'bg-muted-2' : late ? 'bg-danger' : 'bg-ink')}
+                        style={{ left: pc(((day(a!) - d0) / len) * 100), width: `max(6px, ${pc(((day(b!) - day(a!) + 1) / len) * 100)})` }}
+                      />
+                    )}
+                    <span className="absolute inset-y-0 w-0.5 bg-danger" style={{ left: todayX }} />
+                  </span>
+                </div>
+              )
+            })}
+            {s.readyCriteria && <p className="pt-1 text-xs text-muted-foreground">{t('execute.readyWhen', { text: s.readyCriteria })}</p>}
+            <div className="flex flex-wrap items-center gap-2 pt-3">
+              {c.canEdit && (
                 <Button variant="outline" size="sm" onClick={() => ctx.editSolution(c, s)}>
                   {t('common.edit')}
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => api.toggle(s.id, 'blocked', 'do')}>
+              )}
+              <Button variant="ghost" size="sm" onClick={() => ctx.openCard(c.id)}>
+                {t('execute.openCard')}
+              </Button>
+              {c.canEdit && (
+                <Button variant="ghost" size="sm" onClick={() => api.toggle(s.id, 'blocked', 'do')}>
                   {s.blocked ? <><LockOpen /> {t('execute.unblock')}</> : <><Lock /> {t('execute.blockedBtn')}</>}
                 </Button>
-                {!s.steps.length && (
-                  <Button size="sm" onClick={() => api.toggle(s.id, 'done', 'do')}>
-                    {t('execute.finish')}
-                  </Button>
-                )}
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
       </section>
     )
   }
 
+  const empty = !running.length && !planned.length
+
   return (
-    <div className="max-w-[1000px] space-y-4">
-      <div className="flex flex-wrap items-center gap-4">
-        <Segmented value={order} label={t('board.order')} options={[['prazo', t('execute.byDue')], ['nota', t('execute.byScore')]]} onChange={setOrder} />
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Segmented<Order>
+          value={order}
+          label={t('board.order')}
+          options={[['prioridade', t('execute.priority')], ['prazo', t('execute.due')], ['hoje', `${t('execute.today')} ${agenda.length}`]]}
+          onChange={setOrder}
+        />
         <div className="flex items-center gap-2">
           <Switch id="so-minhas" checked={mine} onCheckedChange={setMine} />
           <Label htmlFor="so-minhas">{t('execute.mine')}</Label>
         </div>
+        {weak.length > 0 && order !== 'hoje' && (
+          <button type="button" className="ml-auto text-sm text-danger-2 hover:underline" onClick={() => router.visit(`/projects/${ctx.project.id}/decidir`)}>
+            {t('n.weak', { count: weak.length })}
+          </button>
+        )}
       </div>
-      {!running.length && !planned.length && <Empty>{mine ? t('execute.emptyMine') : t('execute.empty')}</Empty>}
-      {running.length > 0 && <div className="space-y-2">{running.map((x) => <Group key={x.s.id} {...x} />)}</div>}
-      {planned.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="pt-2 text-sm font-semibold text-ink-3">{t('execute.planned')}</h2>
-          {planned.map((x) => <Group key={x.s.id} {...x} />)}
-        </div>
+
+      {order === 'hoje' ? (
+        <>
+          <p className="text-sm text-muted-foreground">{agenda.length ? t('execute.agendaNote') : t('execute.nothingToday')}</p>
+          <ul className="border-t">
+            {agenda.map((p) => {
+              const isLate = !!p.due && p.due < today
+              const txt = p.s.blocked ? t('sol.blocked') : !p.due ? t('execute.noDue') : isLate ? t('execute.wasDue', { date: fmt(p.due) }) : p.due === today ? t('execute.dueToday') : t('execute.until', { date: fmt(p.due) })
+              const hot = p.s.blocked || !p.due || p.due <= today
+              const id = `ag-${p.s.id}-${p.st?.id ?? 'sol'}`
+              return (
+                <li key={id} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b py-3 sm:grid-cols-[1.25rem_minmax(0,1fr)_2rem_minmax(9rem,auto)_auto]">
+                  <Checkbox id={id} disabled={!p.c.canEdit} onCheckedChange={() => (p.st ? api.toggleStep(p.s.id, p.st.id, 'do') : api.toggle(p.s.id, 'done', 'do'))} />
+                  <label htmlFor={id} className="min-w-0">
+                    <span className="block truncate text-[15px]">{p.st ? p.st.title : p.s.title}</span>
+                    <span className="block truncate text-sm text-muted-foreground">{p.st ? p.s.title : p.c.title}</span>
+                  </label>
+                  <span className="hidden sm:block"><Faces people={peopleOf(ctx, p.who)} need /></span>
+                  <span className={cn('col-start-2 text-sm sm:col-start-auto', hot ? 'text-danger-2' : 'text-muted-foreground')}>{txt}</span>
+                  <span className="col-start-2 flex gap-1 sm:col-start-auto">
+                    {p.c.canEdit && (
+                      <Button variant="ghost" size="sm" onClick={() => api.toggle(p.s.id, 'blocked', 'do')}>
+                        {p.s.blocked ? t('execute.unblock') : t('execute.blockedBtn')}
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="sm" onClick={() => ctx.openCard(p.c.id)}>
+                      {t('execute.openCard')}
+                    </Button>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      ) : (
+        <>
+          {empty && <Empty>{mine ? t('execute.emptyMine') : t('execute.empty')}</Empty>}
+          {running.length > 0 && (
+            <div className="border-t">
+              {running.map((x) => <Row key={x.s.id} {...x} />)}
+            </div>
+          )}
+          {planned.length > 0 && (
+            <div>
+              <Button variant="ghost" size="sm" onClick={() => setShowPlanned(!showPlanned)} aria-expanded={showPlanned}>
+                <ChevronDown className={cn('transition-transform', showPlanned && 'rotate-180')} /> {t('n.inPlanning', { count: planned.length })}
+              </Button>
+              {showPlanned && <div className="mt-2 border-t">{planned.map((x) => <Row key={x.s.id} {...x} />)}</div>}
+            </div>
+          )}
+          <p className="text-xs text-muted-foreground">{t('execute.note', { date: fmt(today) })}</p>
+        </>
       )}
-      <p className="text-xs text-muted-foreground">{t('common.today', { date: fmt(ctx.today) })}</p>
     </div>
   )
 }

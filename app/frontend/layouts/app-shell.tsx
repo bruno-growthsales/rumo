@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, router, usePage } from '@inertiajs/react'
 import { toast } from 'sonner'
-import { Check, Globe, LogOut, Monitor, Moon, Plus, Settings, Sun, UserRound } from 'lucide-react'
+import { Check, Globe, Info, LogOut, Monitor, Moon, Plus, Settings, Sun, UserRound } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
-import { TooltipProvider } from '@/components/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
@@ -13,7 +13,7 @@ import { NotificationsBell } from '@/components/rumo/notifications'
 import { InvitationsPanel } from '@/components/rumo/invitations'
 import { Logo } from '@/components/rumo/logo'
 import { send } from '@/lib/actions'
-import { COLORS } from '@/lib/rumo'
+import { Avatar } from '@/components/rumo/person'
 import { useI18n, type Key } from '@/lib/i18n'
 import { getTheme, setTheme, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
@@ -113,7 +113,7 @@ export function AppShell({ projectId, tab, onNewProblem, children }: Props) {
                 <SelectItem value="novo">{t('nav.newProject')}</SelectItem>
               </SelectContent>
             </Select>
-            <nav aria-label={t('nav.screens')} className="order-last -mx-1 flex w-full gap-1 overflow-x-auto md:order-none md:w-auto">
+            <nav aria-label={t('nav.screens')} className="order-last flex w-full gap-1 overflow-x-auto rounded-lg bg-paper-2 p-1 md:order-none md:w-auto">
               {TABS.map((x) => (
                 <Link
                   key={x.value}
@@ -121,8 +121,8 @@ export function AppShell({ projectId, tab, onNewProblem, children }: Props) {
                   preserveScroll
                   aria-current={tab === x.value ? 'page' : undefined}
                   className={cn(
-                    'inline-flex h-9 items-center rounded-md px-3 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-paper-2 hover:text-ink',
-                    tab === x.value && 'bg-ink text-paper hover:bg-ink hover:text-paper',
+                    'inline-flex h-8 shrink-0 items-center rounded-md px-3 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-ink',
+                    tab === x.value && 'bg-paper-3 font-medium text-ink shadow-sm',
                   )}
                 >
                   {t(x.label)}
@@ -136,9 +136,7 @@ export function AppShell({ projectId, tab, onNewProblem, children }: Props) {
                   <DropdownMenuTrigger asChild>
                     {/* O nome começa pelas iniciais visíveis: quem usa controle por voz fala o que vê. */}
                     <button type="button" className="inline-flex size-10 items-center justify-center rounded-full" aria-label={`${user.initials}, ${t('nav.account', { name: user.name })}`}>
-                      <span className="inline-flex size-8 items-center justify-center rounded-full text-xs font-semibold" style={{ background: COLORS[user.color].bg, color: COLORS[user.color].fg }}>
-                        {user.initials}
-                      </span>
+                      <Avatar person={user} className="size-8 text-xs" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-60">
@@ -179,12 +177,24 @@ export function AppShell({ projectId, tab, onNewProblem, children }: Props) {
   )
 }
 
-export function PageHeading({ question, answer, children }: { question: string; answer: string; children?: ReactNode }) {
+export function PageHeading({ question, answer, help, children }: { question: string; answer: string; help?: string; children?: ReactNode }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <h1 className="text-[26px] leading-tight font-bold tracking-[-0.03em] md:text-[34px]">{question}</h1>
-        <p className="mt-1 text-[15px] text-ink-3">{answer}</p>
+        <p className="mt-1 flex items-center gap-1.5 text-[15px] text-ink-3">
+          {answer}
+          {help && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:text-ink" aria-label={help}>
+                  <Info className="size-4" aria-hidden="true" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-[320px] whitespace-pre-line">{help}</TooltipContent>
+            </Tooltip>
+          )}
+        </p>
       </div>
       {children}
     </div>

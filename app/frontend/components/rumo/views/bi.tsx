@@ -1,39 +1,63 @@
-import { useState } from 'react'
-import type { Card } from '@/types'
-import { DECISIONS, day, decision, doingSol, lateSol, solScore } from '@/lib/rumo'
+import type { ReactNode } from 'react'
+import type { Card, View } from '@/types'
+import type { Filter } from '@/components/rumo/filter-bar'
+import { DECISIONS, day, decision, doingSol, lateSol, nota, solScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { useProject } from '../context'
 
-type Row = { key: string; label: string; ok: number; late: number; onClick?: () => void }
+type Row = { key: string; label: string; ok: number; late: number; on?: boolean; onClick?: () => void }
+type Props = { cards: Card[]; filters: Filter[]; onFilters: (f: Filter[]) => void; onDrill: (f: Filter[], to: View) => void }
 
-function Bars({ title, note, rows, legend }: { title: string; note: string; rows: Row[]; legend?: boolean }) {
+// Barra empilhada sem trilho: preto em dia, vermelho atrasado (como no design).
+function Stack({ ok, late, max }: { ok: number; late: number; max: number }) {
+  const { t } = useProject().i18n
+  return (
+    <span className="flex h-2 gap-px" title={late ? `${ok} ${t('bi.onTime')} · ${late} ${t('bi.lateLegend')}` : undefined}>
+      {ok > 0 && <span className="rounded-full bg-ink" style={{ width: `${(ok / max) * 100}%` }} />}
+      {late > 0 && <span className="rounded-full bg-danger" style={{ width: `${(late / max) * 100}%` }} />}
+    </span>
+  )
+}
+
+function Legend() {
+  const { t } = useProject().i18n
+  return (
+    <>
+      <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-ink" />{t('bi.onTime')}</span>
+      <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-danger" />{t('bi.lateLegend')}</span>
+    </>
+  )
+}
+
+function Head({ title, note }: { title: string; note: ReactNode }) {
+  return (
+    <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-3">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <span className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">{note}</span>
+    </div>
+  )
+}
+
+function Bars({ title, note, rows }: { title: string; note: ReactNode; rows: Row[] }) {
   const { t } = useProject().i18n
   const max = Math.max(1, ...rows.map((r) => r.ok + r.late))
   return (
-    <section className="rounded-xl border bg-paper-3 p-4">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        <span className="flex items-center gap-3 text-xs text-muted-foreground">
-          {note}
-          {legend && (
-            <>
-              <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-ink" />{t('bi.onTime')}</span>
-              <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-danger" />{t('bi.lateLegend')}</span>
-            </>
-          )}
-        </span>
-      </div>
-      {rows.length === 0 && <p className="text-xs text-muted-foreground">{t('bi.noData')}</p>}
-      <ul className="space-y-1.5">
+    <section>
+      <Head title={title} note={note} />
+      {rows.length === 0 && <p className="py-3 text-sm text-muted-foreground">{t('bi.noData')}</p>}
+      <ul className="divide-y">
         {rows.map((r) => (
           <li key={r.key}>
-            <button type="button" onClick={r.onClick} disabled={!r.onClick} className="grid w-full grid-cols-[minmax(90px,160px)_1fr_auto] items-center gap-3 rounded-md px-1 py-1 text-left text-xs enabled:hover:bg-paper-2">
-              <span className="truncate text-ink-3">{r.label}</span>
-              <span className="flex h-2.5 overflow-hidden rounded-full bg-paper-4" aria-hidden="true">
-                <span className="bg-ink" style={{ width: `${(r.ok / max) * 100}%` }} />
-                <span className="bg-danger" style={{ width: `${(r.late / max) * 100}%` }} />
-              </span>
-              <span className="w-10 text-right tabular-nums">{r.ok + r.late}</span>
+            <button
+              type="button"
+              onClick={r.onClick}
+              disabled={!r.onClick}
+              aria-pressed={r.onClick ? !!r.on : undefined}
+              className={cn('grid w-full grid-cols-[minmax(96px,1fr)_minmax(80px,1.4fr)_2.5rem] items-center gap-4 py-2.5 text-left text-sm enabled:hover:bg-paper-2', r.on && 'font-semibold')}
+            >
+              <span className="truncate">{r.label}</span>
+              <Stack ok={r.ok} late={r.late} max={max} />
+              <span className="text-right tabular-nums">{r.ok + r.late}</span>
             </button>
           </li>
         ))}
@@ -42,105 +66,212 @@ function Bars({ title, note, rows, legend }: { title: string; note: string; rows
   )
 }
 
-// Como estamos? Visão consolidada por área, etapa e pessoa.
-export function Bi({ cards: allCards, onPickArea }: { cards: Card[]; onPickArea?: (areaId: number) => void }) {
+// Como estamos? Visão consolidada por área, etapa e pessoa. Os filtros são os
+// mesmos da busca do topo; clicar numa linha filtra por ela.
+export function Bi({ cards, filters, onFilters, onDrill }: Props) {
   const ctx = useProject()
-  const { t } = ctx.i18n
-  const [area, setArea] = useState<number | null>(null)
+  const { t, locale, fmt } = ctx.i18n
   const mode = ctx.project.iceMode
-  const cards = allCards.filter((c) => c.stage !== 5 && (!area || c.areaId === area || c.execAreaId === area))
-  const doing = cards.flatMap((c) => c.solutions.filter((s) => doingSol(c, s)).map((s) => ({ c, s })))
-  const late = doing.filter(({ c, s }) => lateSol(c, s, ctx.today))
-  const done = cards.filter((c) => c.stage === 4)
-  const hits = done.filter((c) => c.hit === 'hit').length
+  const has = (k: Filter['t'], v: string) => filters.some((f) => f.t === k && f.v === v)
+  // Um valor por tipo: clicar de novo tira o filtro.
+  const toggle = (k: Filter['t'], v: string) => onFilters(has(k, v) ? filters.filter((f) => f.t !== k) : [...filters.filter((f) => f.t !== k), { t: k, v }])
+  const areaOn = filters.find((f) => f.t === 'area')?.v ?? null
+  // Abre outra tela com um filtro a mais (troca o do mesmo tipo).
+  const drill = (to: View, ...add: Filter[]) => onDrill([...filters.filter((f) => !add.some((a) => a.t === f.t)), ...add], to)
+
+  const live = cards.filter((c) => c.stage !== 5)
+  const doing = live.flatMap((c) => c.solutions.filter((s) => doingSol(c, s)).map((s) => ({ c, s })))
   const isLate = (x: (typeof doing)[number]) => lateSol(x.c, x.s, ctx.today)
+  const late = doing.filter(isLate)
+  const loose = doing.filter(({ s }) => !s.assigneeIds.length || !s.effectiveDue)
+  const queued = live.filter((c) => c.stage < 3).reduce((n, c) => n + c.solutions.filter((s) => !s.inUse && !s.done).length, 0)
+  const done = live.filter((c) => c.stage === 4)
+  const hits = done.filter((c) => c.hit === 'hit').length
+  const pct = (a: number, b: number) => Math.round((a / b) * 100)
+  // Como no design: a área do problema.
+  const areaOf = (c: Card) => c.areaId
 
   const tiles = [
-    { k: t('bi.open'), v: cards.filter((c) => c.stage < 4).length, sub: t('n.inIdea', { count: cards.filter((c) => c.stage === 0).length }) },
-    { k: t('bi.inUse'), v: doing.length, sub: t('n.blocked', { count: doing.filter((x) => x.s.blocked).length }) },
-    { k: t('bi.late'), v: late.length, sub: doing.length ? t('bi.ofInUse', { pct: Math.round((late.length / doing.length) * 100) }) : t('bi.nothingInUse'), hot: late.length > 0 },
-    { k: t('bi.hits'), v: `${hits}/${done.length}`, sub: done.length ? t('bi.ofDone', { pct: Math.round((hits / done.length) * 100) }) : t('bi.noneDone') },
+    { k: t('bi.open'), v: String(live.filter((c) => c.stage < 4).length), sub: t('n.executing', { count: live.filter((c) => c.stage === 2).length }), go: () => drill('quadro') },
+    { k: t('bi.inUse'), v: String(doing.length), sub: t('n.queued', { count: queued }), go: () => drill('fazer') },
+    { k: t('bi.late'), v: String(late.length), sub: doing.length ? t('bi.ofInUse', { pct: pct(late.length, doing.length) }) : t('bi.nothingInUse'), hot: late.length > 0, go: () => drill('fazer', { t: 'sit', v: 'atrasado' }) },
+    { k: t('bi.loose'), v: String(loose.length), sub: t('bi.amongInUse'), hot: loose.length > 0, go: () => drill('fazer', { t: 'sit', v: 'sem' }) },
+    { k: t('bi.hits'), v: done.length ? `${hits}/${done.length}` : '–', sub: done.length ? t('bi.ofDone', { pct: pct(hits, done.length) }) : t('bi.noneDone'), go: () => drill('medir') },
   ]
 
-  const byArea: Row[] = ctx.project.areas
+  const areas = [...ctx.project.areas.map((a) => ({ id: a.id, name: a.name })), { id: 0, name: t('common.noArea') }]
     .map((a) => {
-      const list = doing.filter(({ c }) => (c.execAreaId || c.areaId) === a.id)
-      return { key: String(a.id), label: a.name, late: list.filter(isLate).length, ok: list.filter((x) => !isLate(x)).length, onClick: () => setArea(a.id) }
+      const list = doing.filter(({ c }) => (areaOf(c) ?? 0) === a.id)
+      const fin = done.filter((c) => (areaOf(c) ?? 0) === a.id)
+      const scores = list.map(({ s }) => solScore(s, mode)).filter(Boolean)
+      return {
+        ...a,
+        ok: list.filter((x) => !isLate(x)).length,
+        late: list.filter(isLate).length,
+        ice: scores.length ? scores.reduce((x, y) => x + y, 0) / scores.length : 0,
+        goals: fin.length ? `${fin.filter((c) => c.hit === 'hit').length}/${fin.length}` : '–',
+        any: list.length + fin.length + live.filter((c) => (areaOf(c) ?? 0) === a.id).length,
+      }
     })
-    .filter((r) => r.ok + r.late)
+    .filter((a) => a.any)
     .sort((a, b) => b.ok + b.late - (a.ok + a.late))
+  const areaMax = Math.max(1, ...areas.map((a) => a.ok + a.late))
 
-  const byStage: Row[] = [0, 1, 2, 3, 4].map((i) => ({ key: String(i), label: ctx.stage(i), ok: cards.filter((c) => c.stage === i).length, late: 0 }))
+  const byStage: Row[] = [0, 1, 2, 3, 4].map((i) => ({ key: String(i), label: ctx.stage(i), ok: live.filter((c) => c.stage === i).length, late: 0, onClick: () => drill('quadro', { t: 'etapa', v: String(i) }) }))
 
-  const people = new Map<string, { ok: number; late: number }>()
+  const people = new Map<number, { ok: number; late: number }>()
   doing.forEach((x) => {
-    const who = x.s.assigneeIds.length ? x.s.assigneeIds.map((id) => ctx.members.get(id)?.name ?? '?') : [t('bi.unassigned')]
-    who.forEach((n) => {
-      const r = people.get(n) ?? { ok: 0, late: 0 }
-      isLate(x) ? r.late++ : r.ok++
-      people.set(n, r)
+    ;(x.s.assigneeIds.length ? x.s.assigneeIds : [0]).forEach((id) => {
+      const r = people.get(id) ?? { ok: 0, late: 0 }
+      if (isLate(x)) r.late++
+      else r.ok++
+      people.set(id, r)
     })
   })
-  const byWho: Row[] = [...people.entries()].map(([label, r]) => ({ key: label, label, ...r })).sort((a, b) => b.ok + b.late - (a.ok + a.late))
+  const byWho: Row[] = [...people.entries()]
+    .map(([id, r]) => ({ key: String(id), label: id ? (ctx.members.get(id)?.name ?? '?') : t('bi.unassigned'), ...r, onClick: () => (id ? drill('fazer', { t: 'pessoa', v: String(id) }) : drill('fazer', { t: 'sit', v: 'sem' })) }))
+    .sort((a, b) => b.ok + b.late - (a.ok + a.late))
 
-  const byPrio: Row[] = DECISIONS.map((d) => ({ key: d, label: t(`decisions.${d}`), ok: doing.filter(({ s }) => decision(solScore(s, mode), mode) === d).length, late: 0 }))
+  const byPrio: Row[] = DECISIONS.map((d) => ({ key: d, label: t(`decisions.${d}`), ok: doing.filter(({ s }) => decision(solScore(s, mode), mode) === d).length, late: 0, onClick: () => drill('fazer', { t: 'nota', v: d }, { t: 'sit', v: 'uso' }) }))
+
+  const measured = live.filter((c) => c.stage === 3 || c.stage === 4).sort((a, b) => a.stage - b.stage || (a.measureEnd || '').localeCompare(b.measureEnd || ''))
 
   const delays = late
     .map(({ c, s }) => ({ c, s, days: day(ctx.today) - day(s.effectiveDue!) }))
     .sort((a, b) => b.days - a.days)
-    .slice(0, 6)
+    .slice(0, 8)
+
+  const chip = (on: boolean) => cn('h-9 rounded-lg border px-4 text-sm transition-colors', on ? 'border-ink bg-ink text-paper' : 'border-line-3 bg-paper-3 hover:bg-paper-2')
 
   return (
-    <div className="space-y-4">
-      <div role="group" aria-label={t('filter.kinds.area')} className="flex flex-wrap gap-1.5">
-        <button type="button" aria-pressed={!area} onClick={() => setArea(null)} className={cn('h-8 rounded-md border px-3 text-xs', !area ? 'border-ink bg-ink text-paper' : 'border-line-3 bg-paper-3')}>
-          {t('bi.allAreas')}
-        </button>
-        {ctx.project.areas.map((a) => (
-          <button key={a.id} type="button" aria-pressed={area === a.id} onClick={() => { setArea(a.id); onPickArea?.(a.id) }} className={cn('h-8 rounded-md border px-3 text-xs', area === a.id ? 'border-ink bg-ink text-paper' : 'border-line-3 bg-paper-3')}>
-            {a.name}
+    <div className="space-y-10">
+      {ctx.project.areas.length > 0 && (
+        <div role="group" aria-label={t('filter.kinds.area')} className="flex flex-wrap gap-2">
+          <button type="button" aria-pressed={!areaOn} onClick={() => onFilters(filters.filter((f) => f.t !== 'area'))} className={chip(!areaOn)}>
+            {t('bi.allAreas')}
           </button>
-        ))}
-      </div>
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {tiles.map((t) => (
-          <div key={t.k} className="rounded-xl border bg-paper-3 p-4">
-            <dt className="text-xs text-muted-foreground">{t.k}</dt>
-            <dd className="mt-1">
-              <span className={cn('block text-3xl font-bold tracking-tight tabular-nums', t.hot && 'text-danger-2')}>{t.v}</span>
-              <span className="text-xs text-ink-3">{t.sub}</span>
+          {ctx.project.areas.map((a) => (
+            <button key={a.id} type="button" aria-pressed={areaOn === String(a.id)} onClick={() => toggle('area', String(a.id))} className={chip(areaOn === String(a.id))}>
+              {a.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <dl className="grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-3 xl:grid-cols-5">
+        {tiles.map((x) => (
+          <div key={x.k} className="border-t-2 border-ink pt-3">
+            <dt className="text-sm text-muted-foreground">{x.k}</dt>
+            <dd>
+              <button type="button" onClick={x.go} className="group text-left">
+                <span className={cn('block text-5xl font-bold tracking-tight tabular-nums group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4', x.hot && 'text-danger-2')}>{x.v}</span>
+                <span className="mt-1 block text-sm text-muted-foreground">{x.sub}</span>
+              </button>
             </dd>
           </div>
         ))}
       </dl>
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Bars title={t('bi.areas')} note={t('bi.inUse')} rows={byArea} legend />
-        <Bars title={t('bi.stages')} note={t('bi.perStage')} rows={byStage} />
-        <Bars title={t('bi.people')} note={t('bi.inUse')} rows={byWho} legend />
-        <Bars title={t('bi.prio')} note={t('bi.byDecision')} rows={byPrio} />
-        <section className="rounded-xl border bg-paper-3 p-4 lg:col-span-2">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold">{t('bi.delays')}</h2>
-            <span className="text-xs text-muted-foreground">{t('bi.sinceDue')}</span>
+
+      <section>
+        <Head title={t('bi.areas')} note={<>{t('bi.inUse')} <Legend /></>} />
+        {areas.length === 0 ? (
+          <p className="py-3 text-sm text-muted-foreground">{t('bi.noData')}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead className="text-xs text-muted-foreground">
+                <tr className="border-b">
+                  <th className="py-2 text-left font-normal">{t('bi.area')}</th>
+                  <th className="w-[40%]" aria-hidden="true" />
+                  <th className="py-2 text-right font-normal">{t('bi.colInUse')}</th>
+                  <th className="py-2 text-right font-normal">{t('bi.late')}</th>
+                  <th className="py-2 text-right font-normal">{t('bi.avgIce')}</th>
+                  <th className="py-2 text-right font-normal">{t('bi.goals')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {areas.map((a) => {
+                  const on = areaOn === String(a.id)
+                  return (
+                    <tr key={a.id} className={cn(a.id && 'cursor-pointer hover:bg-paper-2', on && 'font-semibold')} onClick={a.id ? () => toggle('area', String(a.id)) : undefined}>
+                      <td className="py-3 pr-4">
+                        {a.id ? (
+                          <button type="button" aria-pressed={on} className="text-left" onClick={(e) => { e.stopPropagation(); toggle('area', String(a.id)) }}>
+                            {a.name}
+                          </button>
+                        ) : (
+                          <span className="text-muted-foreground">{a.name}</span>
+                        )}
+                      </td>
+                      <td className="pr-6"><Stack ok={a.ok} late={a.late} max={areaMax} /></td>
+                      <td className="text-right tabular-nums">{a.ok + a.late}</td>
+                      <td className={cn('text-right tabular-nums', a.late > 0 && 'text-danger-2')}>{a.late}</td>
+                      <td className="text-right tabular-nums">{nota(a.ice, mode, locale)}</td>
+                      <td className="text-right tabular-nums">{a.goals}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
           </div>
-          {delays.length === 0 ? (
-            <p className="text-xs text-muted-foreground">{t('bi.nothingLate')}</p>
-          ) : (
-            <ul className="divide-y">
-              {delays.map(({ c, s, days }) => (
+        )}
+      </section>
+
+      <div className="grid gap-10 lg:grid-cols-3">
+        <Bars title={t('bi.stages')} note={t('bi.perStage')} rows={byStage} />
+        <Bars title={t('bi.people')} note={<>{t('bi.inUse')} <Legend /></>} rows={byWho} />
+        <Bars title={t('bi.prio')} note={t('bi.byDecision')} rows={byPrio} />
+      </div>
+
+      <div className="grid gap-10 lg:grid-cols-2">
+      <section>
+        <Head title={t('bi.delays')} note={t('bi.sinceDue')} />
+        {delays.length === 0 ? (
+          <p className="py-3 text-sm text-muted-foreground">{t('bi.nothingLate')}</p>
+        ) : (
+          <ul className="divide-y">
+            {delays.map(({ c, s, days }) => {
+              const who = s.assigneeIds.map((id) => ctx.members.get(id)?.name).filter(Boolean).join(', ') || t('bi.unassigned')
+              const area = ctx.areas.get(areaOf(c) ?? 0)?.name
+              return (
                 <li key={s.id}>
-                  <button type="button" onClick={() => ctx.editSolution(c, s)} className="flex w-full items-center gap-3 py-2 text-left text-sm hover:bg-paper-2">
-                    <span className="w-14 text-right font-semibold text-danger-2 tabular-nums">{days}d</span>
+                  <button type="button" onClick={() => ctx.editSolution(c, s)} className="flex w-full items-center gap-4 py-3 text-left hover:bg-paper-2">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{s.title}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{c.title}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{[area, who].filter(Boolean).join(' · ')}</span>
                     </span>
+                    <span className="shrink-0 text-danger-2 tabular-nums">{t('n.days', { count: days })}</span>
                   </button>
                 </li>
-              ))}
-            </ul>
-          )}
-        </section>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+      <section>
+        <Head title={t('bi.results')} note={t('bi.resultsNote')} />
+        {measured.length === 0 ? (
+          <p className="py-3 text-sm text-muted-foreground">{t('bi.noResults')}</p>
+        ) : (
+          <ul className="divide-y">
+            {measured.map((c) => (
+              <li key={c.id}>
+                <button type="button" onClick={() => ctx.openCard(c.id)} className="flex w-full items-center gap-4 py-3 text-left hover:bg-paper-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{c.title}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {[c.goal && t('measure.goal', { value: c.goal }), c.stage === 4 ? c.resultReal && t('measure.real', { value: c.resultReal }) : c.measureEnd && t('bi.until', { date: fmt(c.measureEnd) })].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                  <span className={cn('shrink-0 text-sm', c.hit === 'hit' ? 'text-ok-fg' : c.hit === 'missed' ? 'text-danger-2' : 'text-muted-foreground')}>
+                    {c.stage === 4 ? (c.hit ? t(`hits.${c.hit}`) : t('measure.noHit')) : ctx.stage(3)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       </div>
     </div>
   )

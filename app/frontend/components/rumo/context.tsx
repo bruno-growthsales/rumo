@@ -15,6 +15,8 @@ export type Ctx = {
   stage: (n: number) => string
   openCard: (id: number) => void
   editSolution: (card: Card, solution?: Solution | null) => void
+  quickCard: (id: number) => void
+  newProblemFrom?: (originId: number) => void
 }
 
 export const ProjectContext = createContext<Ctx | null>(null)

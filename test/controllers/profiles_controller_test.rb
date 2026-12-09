@@ -43,6 +43,15 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert Session.exists?(current.id)
   end
 
+  test "senha nova precisa bater com a confirmação" do
+    patch profile_path, params: { password: "nova-senha-123", password_confirmation: "outra-senha-123", password_challenge: "password" }
+    assert @user.reload.authenticate("password")
+    assert inertia_error(:password_confirmation).present?
+
+    patch profile_path, params: { password: "nova-senha-123", password_confirmation: "nova-senha-123", password_challenge: "password" }
+    assert @user.reload.authenticate("nova-senha-123")
+  end
+
   test "mudança sem senha nova não derruba sessões" do
     other = @user.sessions.create!
     patch profile_path, params: { name: "Ana" }

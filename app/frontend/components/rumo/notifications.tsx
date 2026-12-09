@@ -4,6 +4,7 @@ import type { Notice } from '@/types'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/actions'
+import { openQueue } from '@/lib/rumo'
 import { useI18n, type I18n, type Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -26,7 +27,11 @@ export function noticeText({ t }: I18n, n: Notice, stage: (i: number) => string)
 export function NotificationsBell() {
   const i18n = useI18n()
   const { t, fmt } = i18n
-  const { notifications = [] } = usePage().props
+  const page = usePage()
+  const { notifications = [], projects = [] } = page.props
+  // A fila só existe dentro de um projeto (precisa dos cards na tela).
+  const onProject = /^\/projects\/\d+(\/(decidir|fazer|medir|bi))?$/.test(page.url.split('?')[0])
+  const projectId = Number(page.url.match(/^\/projects\/(\d+)/)?.[1]) || projects[0]?.id
   const unread = notifications.filter((n) => !n.seen)
   const stage = (i: number) => t(`stages.${['idea', 'planning', 'executing', 'measuring', 'finished', 'canceled'][i]}` as Key)
   return (
@@ -49,10 +54,10 @@ export function NotificationsBell() {
         {notifications.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted-foreground">{t('notices.empty')}</p>
         ) : (
-          <ul className="max-h-[60vh] overflow-y-auto py-1">
+          <ul className="max-h-[60vh] divide-y overflow-y-auto">
             {notifications.map((n) => (
               <li key={n.key}>
-                <button type="button" onClick={() => router.visit(`/projects/${n.project_id}?card=${n.card_id}`)} className={cn('flex w-full gap-3 px-4 py-2.5 text-left hover:bg-paper-2', !n.seen && 'bg-brand-50')}>
+                <button type="button" onClick={() => router.visit(`/projects/${n.project_id}?card=${n.card_id}`)} className={cn('flex w-full gap-3 px-4 py-2.5 text-left hover:bg-paper-2')}>
                   <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', n.hot ? 'bg-danger' : n.seen ? 'bg-transparent' : 'bg-brand')} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{n.title}</span>
@@ -66,6 +71,17 @@ export function NotificationsBell() {
             ))}
           </ul>
         )}
+        {/* Rodapé do design: ajustar avisos e abrir a fila de pendências. */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3">
+          <Button variant="ghost" size="sm" onClick={() => projectId && router.visit(`/projects/${projectId}/configuracoes/avisos`)} disabled={!projectId}>
+            {t('notices.adjust')}
+          </Button>
+          {onProject && (
+            <Button variant="outline" size="sm" onClick={openQueue}>
+              {t('queue.open')}
+            </Button>
+          )}
+        </div>
       </PopoverContent>
     </Popover>
   )

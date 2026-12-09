@@ -22,7 +22,7 @@ class ProjectSnapshot
   def members
     @project.memberships.includes(:user).map do |m|
       u = m.user
-      { id: u.id, name: u.name, initials: u.initials, color: u.color, job: u.job, email: u.email_address, role: m.role, areaId: m.area_id, membershipId: m.id }
+      { id: u.id, name: u.name, initials: u.initials, avatarUrl: u.avatar_url, color: u.color, job: u.job, email: u.email_address, role: m.role, areaId: m.area_id, membershipId: m.id }
     end.sort_by { |m| m[:name].downcase }
   end
 

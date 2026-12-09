@@ -6,27 +6,58 @@ class ProfileTest < ApplicationSystemTestCase
     Current.reset
   end
 
-  test "senha atual só aparece ao trocar e-mail ou senha" do
+  test "trocar o e-mail pede a senha atual só quando o e-mail muda" do
     sign_in users(:one)
     visit settings_path(@project, tab: "perfil")
 
     fill_in "Cargo", with: "Gerente"
-    assert_no_field "Senha atual"
+    assert_no_selector "#p-email-current"
     click_on "Salvar perfil"
     assert_text "Perfil salvo"
     assert_equal "Gerente", users(:one).reload.job
 
     fill_in "E-mail", with: "ana@novo.com"
-    assert_field "Senha atual"
-    fill_in "Senha atual", with: "errada"
+    find("#p-email-current").fill_in with: "errada"
     click_on "Salvar perfil"
     assert_text "Senha atual não confere"
     assert_equal "one@example.com", users(:one).reload.email_address
 
-    fill_in "Senha atual", with: "password"
+    find("#p-email-current").fill_in with: "password"
     click_on "Salvar perfil"
     assert_text "Perfil salvo"
     assert_equal "ana@novo.com", users(:one).reload.email_address
-    assert_no_field "Senha atual"
+    assert_no_selector "#p-email-current"
+  end
+
+  test "trocar a senha pede a atual e a confirmação" do
+    sign_in users(:one)
+    visit settings_path(@project, tab: "perfil")
+
+    fill_in "p-current", with: "password"
+    fill_in "Nova senha", with: "nova-senha-123"
+    fill_in "Confirmar nova senha", with: "outra-senha-123"
+    click_on "Alterar senha"
+    assert_selector "p.text-danger-2"
+    assert users(:one).reload.authenticate("password")
+
+    fill_in "p-current", with: "password"
+    fill_in "Nova senha", with: "nova-senha-123"
+    fill_in "Confirmar nova senha", with: "nova-senha-123"
+    click_on "Alterar senha"
+    assert_text "Perfil salvo"
+    assert users(:one).reload.authenticate("nova-senha-123")
+  end
+
+  test "envia e remove a foto de perfil" do
+    sign_in users(:one)
+    visit settings_path(@project, tab: "perfil")
+
+    find("input[type=file]", visible: false).attach_file(file_fixture("avatar.png"), make_visible: true)
+    assert_text "Foto salva"
+    assert_selector "header img[src^='/avatars/']"
+
+    click_on "Remover foto"
+    assert_text "Foto removida"
+    assert_no_selector "header img"
   end
 end
