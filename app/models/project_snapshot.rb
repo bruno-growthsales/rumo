@@ -13,10 +13,16 @@ class ProjectSnapshot
       name: @project.name,
       iceMode: @project.ice_mode,
       board: @project.board_payload,
-      areas: @project.areas.map { |a| { id: a.id, name: a.name } },
+      areas: @project.areas.map { |a| { id: a.id, name: a.name, projectId: @project.id } },
       members: members,
       cards: cards.map { |c| card(c) }
     }
+  end
+
+  # O que a visão "Todos os projetos" precisa do projeto de cada card: nome, modo ICE,
+  # permissões e quem pode ser escolhido como responsável.
+  def scope
+    { id: @project.id, name: @project.name, iceMode: @project.ice_mode, permission: @permission.to_h, memberIds: @project.memberships.map(&:user_id) }
   end
 
   def members
@@ -36,7 +42,7 @@ class ProjectSnapshot
 
     def card(c)
       {
-        id: c.id, stage: c.stage_number, position: c.position, title: c.title, impact: c.impact,
+        id: c.id, projectId: c.project_id, stage: c.stage_number, position: c.position, title: c.title, impact: c.impact,
         areaId: c.area_id, execAreaId: c.exec_area_id, ownerId: c.owner_id, originCardId: c.origin_card_id,
         kpi: c.kpi, goal: c.goal, pivot: c.pivot,
         measureStart: c.measure_start&.iso8601, measureEnd: c.measure_end&.iso8601,

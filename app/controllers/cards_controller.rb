@@ -16,12 +16,13 @@ class CardsController < ApplicationController
         card.log!(kind: "acao", what: "idea.created", to: sol.title, solution: sol)
       end
     end
-    # "Salvar e criar ideias": volta ao quadro e o cliente abre o modal rápido do card novo.
+    # "Todos os projetos" volta para lá; "Salvar e criar ideias" abre o modal rápido do card novo.
+    todos = params[:back] == "todos"
     if params[:then] == "quick"
       flash.inertia[:quick] = card.id
-      redirect_to project_path(project), notice: t("flash.card_created")
+      redirect_to todos ? all_projects_path : project_path(project), notice: t("flash.card_created")
     else
-      redirect_to project_path(project, card: card.id), notice: t("flash.card_created")
+      redirect_to todos ? all_projects_path(card: card.id) : project_path(project, card: card.id), notice: t("flash.card_created")
     end
   rescue ActiveRecord::RecordInvalid
     back_with_errors(card)

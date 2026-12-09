@@ -45,10 +45,14 @@ export function CommandSearch({ onNewProblem }: { onNewProblem?: (title: string)
     setOpen(false)
     fn()
   }
-  const base = `/projects/${ctx.project.id}`
-  const elsewhere = hits.filter((h) => h.projectId !== ctx.project.id && h.type !== 'comment')
+  const base = ctx.base
+  // Configurações e perfil pedem um projeto concreto, mesmo em "Todos os projetos".
+  const cfg = `/projects/${ctx.project.projects?.[0]?.id ?? ctx.project.id}/configuracoes`
+  // Um card "daqui" é de qualquer projeto exibido na tela.
+  const here = (id: number) => (ctx.project.projects ? ctx.project.projects.some((p) => p.id === id) : id === ctx.project.id)
+  const elsewhere = hits.filter((h) => !here(h.projectId) && h.type !== 'comment')
   const comments = hits.filter((h) => h.type === 'comment')
-  const visit = (h: Hit) => (h.projectId === ctx.project.id ? ctx.openCard(h.cardId) : router.visit(`/projects/${h.projectId}?card=${h.cardId}`))
+  const visit = (h: Hit) => (here(h.projectId) ? ctx.openCard(h.cardId) : router.visit(`/projects/${h.projectId}?card=${h.cardId}`))
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen} title={t('search.title')} description={t('search.description')}>
@@ -66,7 +70,7 @@ export function CommandSearch({ onNewProblem }: { onNewProblem?: (title: string)
               {t('nav.newProblem')}
             </CommandItem>
           )}
-          <CommandItem value="comando meu perfil" onSelect={() => go(() => router.visit(`${base}/configuracoes/perfil`))}>
+          <CommandItem value="comando meu perfil" onSelect={() => go(() => router.visit(`${cfg}/perfil`))}>
             {t('nav.profile')}
           </CommandItem>
         </CommandGroup>
@@ -109,7 +113,7 @@ export function CommandSearch({ onNewProblem }: { onNewProblem?: (title: string)
           </CommandGroup>
         )}
         <CommandGroup heading={t('search.screens')}>
-          {([['nav.board', base], ['nav.decide', `${base}/decidir`], ['nav.do', `${base}/fazer`], ['nav.measure', `${base}/medir`], ['nav.bi', `${base}/bi`], ['nav.settings', `${base}/configuracoes`]] as const).map(([label, href]) => (
+          {([['nav.board', base], ['nav.decide', `${base}/decidir`], ['nav.do', `${base}/fazer`], ['nav.measure', `${base}/medir`], ['nav.bi', `${base}/bi`], ['nav.settings', cfg]] as const).map(([label, href]) => (
             <CommandItem key={href} value={`tela ${t(label)}`} onSelect={() => go(() => router.visit(href))}>
               {t(label)}
             </CommandItem>

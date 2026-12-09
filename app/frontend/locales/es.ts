@@ -39,7 +39,7 @@ export const es: Messages = {
     measureOver: 'Medición terminada, falta el resultado',
   },
   nav: {
-    home: 'Rumo, inicio', project: 'Proyecto', newProject: 'Nuevo proyecto…', screens: 'Pantallas', board: 'Tablero', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI',
+    home: 'Rumo, inicio', project: 'Proyecto', newProject: 'Nuevo proyecto…', allProjects: 'Todos los proyectos', screens: 'Pantallas', board: 'Tablero', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI',
     settings: 'Configuración', account: 'Cuenta de {name}', profile: 'Perfil', notifications: 'Notificaciones', signOut: 'Salir', newProblem: 'Nuevo problema',
     theme: 'Tema', light: 'Claro', dark: 'Oscuro', system: 'Del sistema', language: 'Idioma', auto: 'Automático',
   },

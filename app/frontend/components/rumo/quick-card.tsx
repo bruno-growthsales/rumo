@@ -48,13 +48,15 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
   const c = card
   // Na fila, o histórico registra a origem "Pendências".
   const via = queue ? 'queue' : 'quick'
-  const mode = ctx.project.iceMode
+  // Modo ICE e permissões do projeto do card.
+  const scope = ctx.scopeOf(c)
+  const mode = scope.iceMode
   const dirty = !!draft.title.trim() || draft.ice.some(Boolean) || !!draft.evidence.trim()
   const lacks = [!draft.title.trim() && t('sol.missingName'), draft.ice.some((v) => !v) && t('sol.missingScores')].filter(Boolean) as string[]
   const miss = c.requirements.filter((r) => !r.ok)
   const missing = (field: string) => miss.some((r) => r.field === field)
   const next = ctx.stage(c.stage + 1)
-  const why = queue?.item ?? pendings([c], mode, ctx.today)[0]
+  const why = queue?.item ?? pendings([c], () => mode, ctx.today)[0]
   const sols = [...c.solutions].sort((a, b) => Number(b.inUse) - Number(a.inUse) || byRank(mode)(a, b))
   const canAdd = c.canEdit && c.stage < 3
   const showForm = canAdd && (c.stage === 0 || adding)
@@ -259,7 +261,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
                   {queue.pos < queue.total ? t('queue.next') : t('queue.finish')}
                 </Button>
               )}
-              {ctx.permission.canMove && c.stage < 4 && (
+              {scope.permission.canMove && c.stage < 4 && (
                 <Button disabled={dirty || miss.length > 0} onClick={advance}>
                   {t('card.goTo', { stage: next })}
                 </Button>

@@ -22,14 +22,15 @@ export function NewProblem({ open, initialTitle = '', originId = null, projects,
     if (open && initialTitle) form.setData('title', initialTitle)
     // Problema que nasce de outro card (ex.: o que sobrou de uma meta não atingida)
     // fica no projeto do card de origem.
-    if (open) form.setData((d) => ({ ...d, origin_card_id: originId ?? '', project_id: originId ? ctx.project.id : d.project_id }))
+    if (open) form.setData((d) => ({ ...d, origin_card_id: originId ?? '', project_id: originId ? (origin?.projectId ?? ctx.project.id) : d.project_id }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialTitle, originId])
 
   const submit = (e: React.FormEvent | null, then = '') => {
     e?.preventDefault()
     // O projeto vai no endereço; o servidor só aceita projetos da própria pessoa.
-    form.transform(({ project_id: _, ...d }) => ({ ...(withIdea && d.idea.title.trim() ? d : { ...d, idea: { title: '' } }), then }))
+    // back: "todos" faz o servidor voltar para "Todos os projetos" em vez do projeto escolhido.
+    form.transform(({ project_id: _, ...d }) => ({ ...(withIdea && d.idea.title.trim() ? d : { ...d, idea: { title: '' } }), then, ...(ctx.all ? { back: 'todos' } : {}) }))
     form.post(`/projects/${form.data.project_id}/cards`, {
       headers: { 'X-Rumo-Via': 'new_problem' },
       preserveScroll: true,

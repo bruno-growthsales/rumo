@@ -19,12 +19,15 @@ export function FilterBar({ filters, text, onChange }: Props) {
   const input = useRef<HTMLInputElement>(null)
 
   const lists = useMemo(() => {
+    // Juntando projetos, as áreas de todos aparecem, com o projeto ao lado para não confundir nomes iguais.
+    const names = new Map((ctx.project.projects ?? []).map((p) => [p.id, p.name]))
+    const areas = ctx.project.areas.map((a) => ({ v: String(a.id), label: ctx.all && a.projectId ? `${a.name} · ${names.get(a.projectId) ?? ''}` : a.name }))
     const lists: [Filter['t'], { v: string; label: string }[]][] = [
       ['sit', Object.keys(SITUATIONS).map((v) => ({ v, label: t(`filter.sit.${v}` as Key) }))],
       ['nota', DECISIONS.map((v) => ({ v, label: t(`decisions.${v}` as Key) }))],
       ['etapa', [0, 1, 2, 3, 4].map((i) => ({ v: String(i), label: ctx.stage(i) }))],
-      ['area', ctx.project.areas.map((a) => ({ v: String(a.id), label: a.name }))],
-      ['exec', ctx.project.areas.map((a) => ({ v: String(a.id), label: a.name }))],
+      ['area', areas],
+      ['exec', areas],
       ['pessoa', ctx.project.members.map((m) => ({ v: String(m.id), label: m.name }))],
     ]
     return lists
@@ -32,7 +35,7 @@ export function FilterBar({ filters, text, onChange }: Props) {
   // Quantos cards cada sugestão traz (como no design), contando os que não estão cancelados.
   const counts = useMemo(() => {
     const live = ctx.project.cards.filter((c) => c.stage !== 5)
-    const l = { areaName: (id: number | null) => (id ? ctx.areas.get(id)?.name ?? '' : ''), memberName: (id: number) => ctx.members.get(id)?.name ?? '', mode: ctx.project.iceMode, today: ctx.today }
+    const l = { areaName: (id: number | null) => (id ? ctx.areas.get(id)?.name ?? '' : ''), memberName: (id: number) => ctx.members.get(id)?.name ?? '', modeOf: ctx.modeOf, today: ctx.today }
     const out = new Map<string, number>()
     lists.forEach(([k, items]) => items.forEach((i) => out.set(`${k}:${i.v}`, live.filter((c) => passCard(c, [{ t: k, v: i.v }], '', l)).length)))
     return out
