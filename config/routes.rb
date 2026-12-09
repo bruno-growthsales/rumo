@@ -12,6 +12,9 @@ Rails.application.routes.draw do
   resource :notification_preferences, only: :update
   resources :notification_reads, only: :create
   resource :search, only: :show
+  resource :smtp_setting, only: %i[update destroy] do
+    post :test
+  end
   resources :invitations, only: [] do
     member do
       post :accept

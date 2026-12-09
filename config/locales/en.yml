@@ -92,6 +92,10 @@ en:
     imported: "Imported: %{cards} problems and %{ideas} ideas"
     import_invalid: Couldn't read the file. Upload a CSV with a header row.
     import_errors: "Nothing was imported. %{count} rows without a problem or idea (rows %{lines})."
+    smtp_saved: Email settings saved
+    smtp_removed: "Email settings removed: the environment variables apply, if any"
+    smtp_test_sent: "Test email sent to %{email}"
+    smtp_test_failed: "The test email wasn't sent. Check the server, port, user and password. Error: %{error}"
   errors:
     project_name: Give the project a name
   activerecord:
@@ -116,9 +120,19 @@ en:
     attributes:
       user:
         password_challenge: Current password
+      smtp_setting:
+        address: Server
+        port: Port
+        username: User
+        password: Password
+        authentication: Authentication
+        from_address: Sender
   mailer:
     hello: "Hi, %{name}."
     open: Open Rumo
+    smtp_test:
+      subject: "Rumo: test email"
+      body: If you got this message, email delivery from Rumo is working.
     reset:
       subject: "Rumo: create a new password"
       body: "To create a new password on Rumo, open"

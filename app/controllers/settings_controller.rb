@@ -1,14 +1,18 @@
 class SettingsController < ApplicationController
-  TABS = %w[perfil avisos usuarios areas quadro projeto historico].freeze
+  TABS = %w[perfil avisos usuarios areas quadro projeto historico sistema].freeze
   ADMIN_TABS = %w[usuarios areas quadro projeto historico].freeze
   PER_PAGE = 50
 
   def show
     tab = TABS.include?(params[:tab]) ? params[:tab] : "perfil"
     tab = "perfil" if ADMIN_TABS.include?(tab) && !permission.can_admin?
+    # A aba Sistema vale para a instância toda: só admin do sistema vê, em qualquer projeto.
+    system_admin = Current.user.system_admin?
+    tab = "perfil" if tab == "sistema" && !system_admin
     project = current_project
     render inertia: "settings/show", props: {
       tab:,
+      systemAdmin: system_admin,
       permission: permission.to_h,
       project: { id: project.id, name: project.name, iceMode: project.ice_mode, board: project.board_payload,
                  areas: project.areas.map { |a| { id: a.id, name: a.name, uses: a.usage_count } }, members: ProjectSnapshot.new(project, Current.user).members,
@@ -22,10 +26,15 @@ class SettingsController < ApplicationController
       audit: InertiaRails.defer { { intact: project.activity_intact?, count: project.activity_logs.count, head: project.activity_head&.digest } },
       log: -> { tab == "historico" ? history_page(project) : nil },
       templates: Project::TEMPLATES
-    }
+    }.merge(system_admin ? { smtp: smtp_payload } : {})
   end
 
   private
+    # Sem a senha: o cliente só sabe se ela existe (passwordSet).
+    def smtp_payload
+      { source: SmtpSetting.source, setting: SmtpSetting.current&.to_h, authentications: SmtpSetting::AUTHENTICATIONS }
+    end
+
     # Convite pendente mostra só o e-mail digitado (normalizado) e o tipo de cadastro:
     # nome, cor e cargo de quem já tem conta não podem aparecer antes do aceite.
     def invitations(project)
