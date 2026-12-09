@@ -26,7 +26,7 @@ class UndoTest < ApplicationSystemTestCase
     assert @card.reload.canceled?
     assert_equal "Sem verba este ano", @card.cancel_reason
 
-    click_on "Desfazer"
+    undo
     assert_text "Card de volta em Planejamento"
     assert @card.reload.planning?
   end
@@ -43,10 +43,17 @@ class UndoTest < ApplicationSystemTestCase
     assert_text "Solução removida"
     assert @solution.reload.discarded?
 
-    click_on "Desfazer"
+    undo
     assert_text "Solução restaurada"
     assert_not @solution.reload.discarded?
     assert_equal [ users(:two) ], @solution.steps.sole.assignees
     assert_equal %w[solution.removed solution.restored], @card.activity_logs.order(:seq).last(2).map(&:what)
   end
+
+  private
+    # Clica em "Desfazer" só depois que o aviso terminou de entrar: durante a
+    # animação o botão ainda se move e o clique pode se perder.
+    def undo
+      find("[data-sonner-toast][data-mounted='true'] button", text: "Desfazer").click
+    end
 end
