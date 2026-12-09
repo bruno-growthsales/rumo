@@ -73,6 +73,14 @@ export default function ProjectShow({ view, permission, project, openCardId, his
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page.flash])
 
+  // Desfazer cancelamento (volta para a etapa em que estava) e remoção de solução.
+  useEffect(() => {
+    const { canceled, removed } = page.flash
+    if (canceled) toast.success(canceled.message, { duration: 8000, action: { label: t('undo'), onClick: () => api.reopen(canceled.cardId, 'card', true) } })
+    if (removed) toast.success(removed.message, { duration: 8000, action: { label: t('undo'), onClick: () => api.restoreSolution(removed.solutionId, VIA[view]) } })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page.flash])
+
   const ctx: Ctx = useMemo(() => {
     const url = (cardId: number | null) => {
       const u = new URL(window.location.href)

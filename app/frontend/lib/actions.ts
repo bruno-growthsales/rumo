@@ -21,8 +21,9 @@ export const api = {
   createCard: (projectId: number, data: Record<string, unknown>, via = 'new_problem') => send('post', `/projects/${projectId}/cards`, data, { via }),
   updateCard: (id: number, data: Record<string, unknown>, via?: string) => send('patch', `/cards/${id}`, data, { via }),
   move: (id: number, stage: number, via?: string) => send('post', `/cards/${id}/move`, { stage }, { via }),
-  cancel: (id: number, reason: string, via?: string) => send('post', `/cards/${id}/cancel`, { reason }, { via }),
-  reopen: (id: number, via?: string) => send('post', `/cards/${id}/reopen`, {}, { via }),
+  cancel: (id: number, reason: string, via?: string, onSuccess?: () => void) => send('post', `/cards/${id}/cancel`, { reason }, { via, onSuccess }),
+  // undo: volta para a etapa de antes do cancelamento (senão, Ideia).
+  reopen: (id: number, via?: string, undo = false) => send('post', `/cards/${id}/reopen`, undo ? { undo: true } : {}, { via }),
   createSolution: (cardId: number, solution: Record<string, unknown>, via?: string, onSuccess?: () => void) =>
     send('post', `/cards/${cardId}/solutions`, { solution }, { via, onSuccess }),
   updateSolution: (id: number, solution: Record<string, unknown>, via?: string, onSuccess?: () => void) =>
@@ -30,6 +31,7 @@ export const api = {
   toggle: (id: number, field: 'in_use' | 'done' | 'blocked', via?: string) => send('post', `/solutions/${id}/toggle`, { field }, { via }),
   toggleStep: (id: number, stepId: number, via?: string) => send('post', `/solutions/${id}/toggle_step`, { step_id: stepId }, { via }),
   removeSolution: (id: number, via?: string) => send('delete', `/solutions/${id}`, {}, { via }),
+  restoreSolution: (id: number, via?: string) => send('post', `/solutions/${id}/restore`, {}, { via }),
   markRead: (keys: string[], onFinish?: () => void) => send('post', '/notification_reads', { keys }, { onFinish }),
   reorderCards: (projectId: number, ids: number[], via?: string) => send('post', `/projects/${projectId}/cards/reorder`, { ids }, { via }),
   reorderSolutions: (cardId: number, ids: number[], via?: string) => send('post', `/cards/${cardId}/solutions/reorder`, { ids }, { via }),

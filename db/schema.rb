@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_150001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -199,7 +199,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150001) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "discarded_at"
     t.index ["card_id"], name: "index_solutions_on_card_id"
+    t.index ["discarded_at"], name: "index_solutions_on_discarded_at"
     t.index ["title"], name: "index_solutions_on_title_trgm", opclass: :gin_trgm_ops, using: :gin
   end
 

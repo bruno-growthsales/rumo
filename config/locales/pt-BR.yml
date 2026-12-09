@@ -66,11 +66,14 @@ pt-BR:
     card_created: Problema criado
     card_canceled: Card cancelado
     card_reopened: Card reaberto como Ideia
+    card_restored: "Card de volta em %{stage}"
     missing: "Falta: %{list}"
     stopped: "Parou em %{stage}. Falta: %{list}"
     moved: "Movido pra %{stage}"
     idea_removed: Ideia removida
     solution_removed: Solução removida
+    idea_restored: Ideia restaurada
+    solution_restored: Solução restaurada
     profile_saved: Perfil salvo
     avatar_saved: Foto salva
     avatar_removed: Foto removida

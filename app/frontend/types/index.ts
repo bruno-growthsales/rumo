@@ -2,6 +2,8 @@ export type FlashData = {
   notice?: string
   alert?: string
   moved?: { cardId: number; from: number; to: number }
+  canceled?: { cardId: number; message: string }
+  removed?: { solutionId: number; message: string }
 }
 
 export type Color = 'cinza' | 'azul' | 'dourado' | 'verde' | 'terracota' | 'preto'

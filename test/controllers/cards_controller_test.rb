@@ -24,6 +24,32 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "stage", "1", "2", "board" ], [ log.what, log.from_value, log.to_value, log.via ]
   end
 
+  test "cancelar manda o aviso com desfazer, e desfazer volta para a etapa de antes" do
+    sign_in_as users(:one)
+    post cancel_card_path(@card), params: { reason: "Sem verba" }, headers: { "X-Rumo-Via" => "card" }
+    assert @card.reload.canceled?
+    assert_equal({ "cardId" => @card.id, "message" => "Card cancelado" }, flash.inertia[:canceled].stringify_keys)
+
+    post reopen_card_path(@card), params: { undo: true }, headers: { "X-Rumo-Via" => "card" }
+    assert @card.reload.planning?
+    assert_equal "Card de volta em Planejamento", flash[:notice]
+    log = @card.activity_logs.order(:seq).last
+    assert_equal [ "stage", "5", "1", "card" ], [ log.what, log.from_value, log.to_value, log.via ]
+  end
+
+  test "reabrir sem desfazer volta para Ideia" do
+    sign_in_as users(:one)
+    @card.cancel!("Sem verba")
+    post reopen_card_path(@card)
+    assert @card.reload.idea?
+  end
+
+  test "colaborador não cancela nem desfaz" do
+    sign_in_as users(:two)
+    post cancel_card_path(@card), params: { reason: "Sem verba" }
+    assert @card.reload.planning?
+  end
+
   test "colaborador não muda de etapa" do
     sign_in_as users(:two)
     post move_card_path(@card), params: { stage: 2 }

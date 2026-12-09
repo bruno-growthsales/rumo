@@ -58,6 +58,7 @@ Rails.application.routes.draw do
     member do
       post :toggle
       post :toggle_step
+      post :restore
     end
   end
 

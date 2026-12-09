@@ -118,7 +118,7 @@ export const en: Messages = {
   },
   card: {
     originLabel: 'Came from', childrenLabel: 'Led to', newFromHere: 'New problem from here', bornFrom: 'Comes from: {title}', optional: 'Optional fields', histKinds: { all: 'All', stages: 'Stages', solutions: 'Solutions', fields: 'Fields' }, back: 'Back one stage', goTo: 'Go to {stage}', history: 'History', prev: 'Previous card', next: 'Next card', more: 'More actions', backTo: 'Back to {stage}', cancel: 'Cancel card', reopen: 'Reopen as Idea',
-    whyCancel: 'Why cancel?', reasonHint: 'In one sentence', canceled: 'Canceled: {reason}', toGo: 'To move to {stage}, missing:', ready: 'Ready for {stage}.', moveTo: 'Move to {stage}',
+    cancelTitle: 'Cancel this card?', reasonLabel: 'Reason for canceling', reasonHint: 'Why this will not be done', confirmCancel: 'Confirm cancellation', canceled: 'Canceled: {reason}', toGo: 'To move to {stage}, missing:', ready: 'Ready for {stage}.', moveTo: 'Move to {stage}',
     ideas: 'Ideas', solutions: 'Solutions', noIdeas: 'No ideas yet. Write down ideas and score them with the team.',
     sections: { problem: 'Problem', plan: 'Plan', execution: 'Execution', result: 'Result' },
     fields: {
@@ -136,9 +136,9 @@ export const en: Messages = {
       measure_end: 'Measurement end', kpi: 'KPI', goal: 'Goal', pivot: 'If we miss the goal', result_real: 'Actual result', hit: 'Goal hit?', impediments: 'Impediments',
       delivery: 'Delivery', evidence_data: 'Evidence', learned: 'Lesson learned', cancel_reason: 'Cancel reason',
     },
-    idea: { created: 'Idea created', removed: 'Idea removed' },
+    idea: { created: 'Idea created', removed: 'Idea removed', restored: 'Idea restored' },
     solution: {
-      created: 'Solution created', removed: 'Solution removed', title: 'Name', ice: 'ICE scores', evidence: 'Evidence', assignees: 'Owner', starts_on: 'Start', due_on: 'Due',
+      created: 'Solution created', removed: 'Solution removed', restored: 'Solution restored', title: 'Name', ice: 'ICE scores', evidence: 'Evidence', assignees: 'Owner', starts_on: 'Start', due_on: 'Due',
       ready_criteria: 'Done when', fallback_plan: 'If it gets stuck', steps: 'Steps', usage: 'Usage',
       in_use: { on: 'Chosen to use', off: 'No longer in use' }, done: { on: 'Solution done', off: 'Solution reopened' }, blocked: { on: 'Solution blocked', off: 'Solution unblocked' },
     },
