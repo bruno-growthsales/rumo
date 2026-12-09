@@ -16,7 +16,9 @@ class ApplicationController < ActionController::Base
     shared.merge(
       auth: { user: { id: user.id, name: user.name, email: user.email_address, initials: user.initials, color: user.color, job: user.job, locale: user.locale } },
       projects: projects.map { |p| { id: p.id, name: p.name } },
-      notifications: Notifications.new(user, projects).all
+      notifications: Notifications.new(user, projects).all,
+      # Só o nome do projeto e de quem convidou: nada sobre os outros membros antes de aceitar
+      invitations: user.invitations.includes(:project, :invited_by).order(:created_at).map { |m| { id: m.id, projectName: m.project.name, inviterName: m.invited_by&.name } }
     )
   end
 

@@ -7,13 +7,13 @@ class NotificationsMailer < ApplicationMailer
     end
   end
 
-  # Aviso para quem já tinha conta e foi colocado num projeto por outra pessoa
-  def added(user, project, inviter)
+  # Convite para quem já tem conta: só entra no projeto se aceitar no Rumo
+  def invited(user, project, inviter)
     @user = user
     @project = project
     @inviter = inviter
     I18n.with_locale(user.locale.presence || I18n.default_locale) do
-      mail subject: t("mailer.added.subject", project: project.name), to: user.email_address
+      mail subject: t("mailer.invited.subject", project: project.name), to: user.email_address
     end
   end
 end

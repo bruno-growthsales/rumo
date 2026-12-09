@@ -6,13 +6,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { InvitationsPanel } from '@/components/rumo/invitations'
 
 export default function NewProject({ templates }: { templates: string[] }) {
   const { t } = useI18n()
   const [template, setTemplate] = useState(templates[0])
   const { projects = [] } = usePage().props
   return (
-    <AuthLayout title={t('projectNew.title')} subtitle={t('projectNew.subtitle')}>
+    <AuthLayout title={t('projectNew.title')} subtitle={t('projectNew.subtitle')} before={<InvitationsPanel className="mb-6" />}>
       <Form action="/projects" method="post" className="grid gap-5">
         {({ processing, errors }) => (
           <>

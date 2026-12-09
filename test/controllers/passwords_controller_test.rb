@@ -20,6 +20,17 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
+  test "link do convite abre e define a senha mesmo dias depois" do
+    token = @user.generate_token_for(:invitation)
+    travel 2.days do
+      get edit_password_path(token)
+      assert_response :success
+      put password_path(token), params: { password: "senha-do-convite", password_confirmation: "senha-do-convite" }
+      assert_redirected_to new_session_path
+      assert @user.reload.authenticate("senha-do-convite")
+    end
+  end
+
   test "edit com token inválido volta" do
     get edit_password_path("invalid token")
     assert_redirected_to new_password_path

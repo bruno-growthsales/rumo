@@ -19,7 +19,7 @@ people = {
 Current.via = "new_problem"
 
 project = Project.create_from_template!(name: "Exemplo · Empresa", template: "company", admin: people[:ana])
-{ caio: "gestor", bia: "colaborador", davi: "colaborador" }.each { |k, role| project.memberships.create!(user: people[k], role:) }
+{ caio: "gestor", bia: "colaborador", davi: "colaborador" }.each { |k, role| project.memberships.create!(user: people[k], role:, accepted_at: Time.current) }
 area = ->(name) { project.areas.find_by!(name:) }
 
 as = ->(user) { Current.session = user.sessions.create!(user_agent: "seed", ip_address: "127.0.0.1") }
