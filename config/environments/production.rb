@@ -59,6 +59,19 @@ Rails.application.configure do
 
   # Configuração por variáveis de ambiente (ver .env.example). Nada fica no repositório.
   # SECRET_KEY_BASE é lido automaticamente pelo Rails.
+  # HTTPS termina no proxy (kamal-proxy). APP_PROTOCOL=http só para testar a
+  # imagem localmente com docker compose.
+  https = ENV.fetch("APP_PROTOCOL", "https") == "https"
+  config.assume_ssl = https
+  config.force_ssl = https
+  config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
+
+  # Só responde no domínio configurado; o healthcheck fica de fora.
+  if ENV["APP_HOST"].present?
+    config.hosts << ENV["APP_HOST"]
+    config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  end
+
   config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "localhost"), protocol: ENV.fetch("APP_PROTOCOL", "https") }
   if ENV["SMTP_ADDRESS"].present?
     config.action_mailer.delivery_method = :smtp
