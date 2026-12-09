@@ -1,5 +1,8 @@
 # Dados de exemplo para conhecer o Rumo. Rode com: bin/rails db:seed
 # Login: ana@exemplo.com / senha-de-teste
+# Nunca em produção: o db:prepare do primeiro deploy roda os seeds, e estas
+# contas têm senha pública. Para uma demonstração, SEED_DEMO=1.
+return if Rails.env.production? && ENV["SEED_DEMO"] != "1"
 return if User.exists?(email_address: "ana@exemplo.com")
 
 I18n.locale = :"pt-BR"
@@ -16,7 +19,7 @@ people = {
 Current.via = "new_problem"
 
 project = Project.create_from_template!(name: "Exemplo · Empresa", template: "company", admin: people[:ana])
-{ caio: "gestor", bia: "colaborador", davi: "colaborador" }.each { |k, role| project.memberships.create!(user: people[k], role:) }
+{ caio: "gestor", bia: "colaborador", davi: "colaborador" }.each { |k, role| project.memberships.create!(user: people[k], role:, accepted_at: Time.current) }
 area = ->(name) { project.areas.find_by!(name:) }
 
 as = ->(user) { Current.session = user.sessions.create!(user_agent: "seed", ip_address: "127.0.0.1") }

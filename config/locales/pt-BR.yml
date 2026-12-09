@@ -72,12 +72,16 @@ pt-BR:
     idea_removed: Ideia removida
     solution_removed: Solução removida
     profile_saved: Perfil salvo
-    invited: "Convite enviado para %{email}"
-    joined: "%{name} entrou no projeto"
+    member_added: "%{email} foi convidado para o projeto e vai receber um e-mail."
     last_admin: O projeto precisa de pelo menos um administrador
     member_removed: Removido do projeto
+    invitation_canceled: Convite cancelado
+    invitation_accepted: "Agora você faz parte de %{project}"
+    invitation_declined: Convite recusado
+    left_project: "Você saiu de %{project}"
     area_in_use: "Área em uso: troque nos cards antes de remover"
     rate_limited: Muitas tentativas. Tente de novo em alguns minutos.
+    invites_limited: Muitos convites em pouco tempo. Tente de novo mais tarde.
     bad_login: E-mail ou senha não conferem.
     account_created: Conta criada. Agora crie seu primeiro projeto.
     reset_sent: Se o e-mail estiver cadastrado, enviamos o link para criar uma nova senha.
@@ -103,6 +107,13 @@ pt-BR:
           attributes:
             role:
               last_admin: precisa de pelo menos um administrador
+        user:
+          attributes:
+            password_challenge:
+              invalid: não confere
+    attributes:
+      user:
+        password_challenge: Senha atual
   mailer:
     hello: "Olá, %{name}."
     open: Abrir o Rumo
@@ -113,9 +124,17 @@ pt-BR:
       expires: "O link vale por %{time}. Se não foi você que pediu, ignore este e-mail."
     invite:
       subject: "Você foi convidado para %{project} no Rumo"
-      body: "Você foi convidado para o projeto %{project} no Rumo."
-      body_html: "Você foi convidado para o projeto <strong>%{project}</strong> no Rumo."
+      body: "%{inviter} convidou você para o projeto %{project} no Rumo."
+      body_html: "%{inviter} convidou você para o projeto <strong>%{project}</strong> no Rumo."
+      next: "Crie sua senha e, ao entrar no Rumo, aceite o convite."
       link: Criar minha senha
+    invited:
+      subject: "Convite para %{project} no Rumo"
+      body: "%{inviter} (%{email}) convidou você para o projeto %{project} no Rumo."
+      body_html: "%{inviter} (%{email}) convidou você para o projeto <strong>%{project}</strong> no Rumo."
+      next: Entre no Rumo para aceitar ou recusar. Você só entra no projeto se aceitar.
+      link: Ver o convite
+      unknown: Se você não conhece esse projeto ou essa pessoa, é só recusar.
     deadlines:
       subject:
         one: "Rumo: 1 prazo pede atenção"

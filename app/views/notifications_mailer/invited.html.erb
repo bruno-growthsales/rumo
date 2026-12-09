@@ -1,0 +1,5 @@
+<p><%= t("mailer.hello", name: @user.name) %></p>
+<p><%= t("mailer.invited.body_html", inviter: @inviter.name, email: @inviter.email_address, project: @project.name) %></p>
+<p><%= t("mailer.invited.next") %></p>
+<p><%= link_to t("mailer.invited.link"), root_url %></p>
+<p><%= t("mailer.invited.unknown") %></p>

@@ -72,12 +72,16 @@ es:
     idea_removed: Idea eliminada
     solution_removed: Solución eliminada
     profile_saved: Perfil guardado
-    invited: "Invitación enviada a %{email}"
-    joined: "%{name} se unió al proyecto"
+    member_added: "%{email} fue invitado al proyecto y recibirá un correo."
     last_admin: El proyecto necesita al menos un administrador
     member_removed: Eliminado del proyecto
+    invitation_canceled: Invitación cancelada
+    invitation_accepted: "Ahora formas parte de %{project}"
+    invitation_declined: Invitación rechazada
+    left_project: "Saliste de %{project}"
     area_in_use: "Área en uso: cámbiala en las tarjetas antes de eliminarla"
     rate_limited: Demasiados intentos. Vuelve a intentarlo en unos minutos.
+    invites_limited: Demasiadas invitaciones en poco tiempo. Vuelve a intentarlo más tarde.
     bad_login: El correo o la contraseña no coinciden.
     account_created: Cuenta creada. Ahora crea tu primer proyecto.
     reset_sent: Si el correo está registrado, enviamos el enlace para crear una nueva contraseña.
@@ -103,6 +107,13 @@ es:
           attributes:
             role:
               last_admin: necesita al menos un administrador
+        user:
+          attributes:
+            password_challenge:
+              invalid: es incorrecta
+    attributes:
+      user:
+        password_challenge: Contraseña actual
   mailer:
     hello: "Hola, %{name}."
     open: Abrir Rumo
@@ -113,9 +124,17 @@ es:
       expires: "El enlace vale por %{time}. Si no lo pediste, ignora este correo."
     invite:
       subject: "Te invitaron a %{project} en Rumo"
-      body: "Te invitaron al proyecto %{project} en Rumo."
-      body_html: "Te invitaron al proyecto <strong>%{project}</strong> en Rumo."
+      body: "%{inviter} te invitó al proyecto %{project} en Rumo."
+      body_html: "%{inviter} te invitó al proyecto <strong>%{project}</strong> en Rumo."
+      next: "Crea tu contraseña y, al entrar en Rumo, acepta la invitación."
       link: Crear mi contraseña
+    invited:
+      subject: "Invitación a %{project} en Rumo"
+      body: "%{inviter} (%{email}) te invitó al proyecto %{project} en Rumo."
+      body_html: "%{inviter} (%{email}) te invitó al proyecto <strong>%{project}</strong> en Rumo."
+      next: Entra en Rumo para aceptar o rechazar. Solo entras al proyecto si aceptas.
+      link: Ver la invitación
+      unknown: Si no conoces este proyecto o a esta persona, solo recházala.
     deadlines:
       subject:
         one: "Rumo: 1 plazo necesita atención"

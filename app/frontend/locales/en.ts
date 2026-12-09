@@ -155,16 +155,19 @@ export const en: Messages = {
     forgotTitle: 'Forgot password', forgotSubtitle: "We'll send you a link to create a new one.", sendLink: 'Send link', backToLogin: 'Back to sign in',
     resetTitle: 'New password', newPassword: 'New password', repeatPassword: 'Repeat password', savePassword: 'Save password',
   },
+  invitations: { title: 'Invitations for you', hint: 'You only join the project if you accept.', from: '{inviter} invited you to {project}.', to: 'You were invited to {project}.', accept: 'Accept', decline: 'Decline', acceptIn: 'Accept invitation to {project}', declineIn: 'Decline invitation to {project}' },
   projectNew: { title: 'New project', subtitle: 'Pick a template to start with the right areas. You can change it later.', name: 'Project name', template: 'Template', create: 'Create project' },
   templates: { company: 'Company', digital_product: 'Digital product', event: 'Event', campaign: 'Campaign', blank: 'Blank' },
   settings: {
     title: 'Settings', sections: 'Sections',
     tabs: { perfil: 'Profile', avisos: 'Notifications', usuarios: 'Users', areas: 'Areas', quadro: 'Board', projeto: 'Project', historico: 'History' },
-    profile: { roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language' },
+    profile: { roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language', currentPassword: 'Current password', currentPasswordHint: 'To change your email or password, confirm your current password.' },
+    leave: { title: 'Leave project', hint: 'You lose access to {project}. To come back, someone needs to invite you again.', button: 'Leave project', confirm: 'Leave {project}?', confirmBtn: 'Leave' },
     notices: { forUser: 'What reaches {name}', bell: 'In app', mail: 'By email', bellOf: '{name}: in app', mailOf: '{name}: by email' },
     users: {
       name: 'Name', email: 'Email', area: 'Area', role: 'Role', areaOf: "{name}'s area", roleOf: "{name}'s role", removeFrom: 'Remove {name} from the project',
-      add: 'Add person', addHint: "People without an account get an email to create a password.", addBtn: 'Add', alreadyIn: 'Already in the project', roles: 'Roles', newRole: "New person's role",
+      add: 'Invite person', addHint: "The person gets an email with the invitation and only joins the project after accepting. People without an account create their password from it.", addBtn: 'Invite', alreadyIn: 'Already in the project or already invited', roles: 'Roles', newRole: "New person's role",
+      pending: 'Pending invitations', pendingHint: 'People who have not accepted yet. They join the project when they accept.', cancelInvite: 'Cancel invitation', cancelInviteFor: 'Cancel invitation for {email}',
     },
     areas: { new: 'New area', nameOf: 'Name of area {name}', noUse: 'unused', hint: 'An area in use can be renamed, but not removed.', removeName: 'Remove {name}' },
     board: {

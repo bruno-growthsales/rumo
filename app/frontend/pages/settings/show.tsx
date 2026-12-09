@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Deferred, Form, Head, Link, router, usePage } from '@inertiajs/react'
-import { Download, ShieldAlert, ShieldCheck, Trash2, Upload } from 'lucide-react'
-import type { Board, Color, IceMode, LogEntry, Member, Permission, Role } from '@/types'
+import { Download, LogOut, ShieldAlert, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
+import type { Board, Color, IceMode, LogEntry, Member, PendingInvitation, Permission, Role } from '@/types'
 import { AppShell, PageHeading } from '@/layouts/app-shell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Faces } from '@/components/rumo/person'
 import { logText, viaText } from '@/components/rumo/log-text'
@@ -20,7 +21,7 @@ type Tab = 'perfil' | 'avisos' | 'usuarios' | 'areas' | 'quadro' | 'projeto' | '
 type Props = {
   tab: Tab
   permission: Permission
-  project: { id: number; name: string; iceMode: IceMode; board: Board; areas: { id: number; name: string; uses: number }[]; members: Member[] }
+  project: { id: number; name: string; iceMode: IceMode; board: Board; areas: { id: number; name: string; uses: number }[]; members: Member[]; invitations: PendingInvitation[] }
   roles: Role[]
   colors: Color[]
   stageColors: Color[]
@@ -69,74 +70,130 @@ function Profile({ colors, project, permission }: Props) {
   const user = auth!.user
   const [color, setColor] = useState<Color>(user.color)
   const [locale, setLocale] = useState(user.locale ?? '')
+  const [email, setEmail] = useState(user.email)
+  const [password, setPassword] = useState('')
+  // Trocar e-mail ou senha pede a senha atual (o servidor confere).
+  const sensitive = email.trim().toLowerCase() !== user.email || password !== ''
   return (
-    <Form action="/profile" method="patch" options={{ preserveScroll: true }} className="grid gap-5 rounded-xl border bg-paper-3 p-5">
-      {({ processing, errors }) => (
-        <>
-          <div className="flex items-center gap-3">
-            <span className="inline-flex size-12 items-center justify-center rounded-full text-base font-semibold" style={{ background: COLORS[color].bg, color: COLORS[color].fg }}>
-              {user.initials}
-            </span>
+    <div className="grid gap-6">
+      <Form
+        action="/profile"
+        method="patch"
+        options={{ preserveScroll: true }}
+        resetOnSuccess={['password', 'password_challenge']}
+        onSuccess={() => setPassword('')}
+        className="grid gap-5 rounded-xl border bg-paper-3 p-5"
+      >
+        {({ processing, errors }) => (
+          <>
+            <div className="flex items-center gap-3">
+              <span className="inline-flex size-12 items-center justify-center rounded-full text-base font-semibold" style={{ background: COLORS[color].bg, color: COLORS[color].fg }}>
+                {user.initials}
+              </span>
+              <div>
+                <h2 className="font-semibold">{user.name}</h2>
+                <p className="text-sm text-muted-foreground">{permission.role ? t('settings.profile.roleIn', { role: roleLabel(i18n, permission.role)[0], project: project.name }) : ''}</p>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <Label htmlFor="p-name">{t('auth.name')}</Label>
+                <Input id="p-name" name="name" defaultValue={user.name} required />
+                {errors.name && <p className="text-xs text-danger-2">{errors.name}</p>}
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="p-job">{t('settings.profile.job')}</Label>
+                <Input id="p-job" name="job" defaultValue={user.job ?? ''} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="p-email">{t('auth.email')}</Label>
+                <Input id="p-email" name="email_address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                {errors.email_address && <p className="text-xs text-danger-2">{errors.email_address}</p>}
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="p-pass">{t('settings.profile.newPassword')}</Label>
+                <Input id="p-pass" name="password" type="password" autoComplete="new-password" placeholder={t('settings.profile.keepPassword')} value={password} onChange={(e) => setPassword(e.target.value)} />
+                {errors.password && <p className="text-xs text-danger-2">{errors.password}</p>}
+              </div>
+              {(sensitive || errors.password_challenge) && (
+                <div className="grid gap-1.5 sm:col-span-2">
+                  <Label htmlFor="p-current">{t('settings.profile.currentPassword')}</Label>
+                  <Input id="p-current" name="password_challenge" type="password" autoComplete="current-password" required={sensitive} aria-describedby="p-current-hint" className="sm:max-w-[calc(50%-0.5rem)]" />
+                  <p id="p-current-hint" className="text-xs text-muted-foreground">
+                    {t('settings.profile.currentPasswordHint')}
+                  </p>
+                  {errors.password_challenge && <p className="text-xs text-danger-2">{errors.password_challenge}</p>}
+                </div>
+              )}
+              <div className="grid gap-1.5">
+                <Label>{t('settings.profile.language')}</Label>
+                <input type="hidden" name="locale" value={locale} />
+                <Select value={locale || 'auto'} onValueChange={(v) => setLocale(v === 'auto' ? '' : v)}>
+                  <SelectTrigger className="w-full bg-paper" aria-label={t('settings.profile.language')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="auto">{t('nav.auto')}</SelectItem>
+                    {locales.map((l) => (
+                      <SelectItem key={l} value={l}>
+                        {t(`locales.${l}` as Key)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium">{t('settings.profile.color')}</legend>
+              <input type="hidden" name="color" value={color} />
+              <div className="flex flex-wrap gap-2">
+                {colors.map((c) => (
+                  <button key={c} type="button" aria-pressed={color === c} aria-label={t(`colors.${c}`)} onClick={() => setColor(c)} className={cn('size-10 rounded-full ring-offset-2 ring-offset-paper-3', color === c && 'ring-2 ring-ink')} style={{ background: COLORS[c].bg, border: `2px solid ${COLORS[c].dot}` }} />
+                ))}
+              </div>
+            </fieldset>
             <div>
-              <h2 className="font-semibold">{user.name}</h2>
-              <p className="text-sm text-muted-foreground">{permission.role ? t('settings.profile.roleIn', { role: roleLabel(i18n, permission.role)[0], project: project.name }) : ''}</p>
+              <Button type="submit" disabled={processing}>
+                {t('settings.profile.save')}
+              </Button>
             </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-1.5">
-              <Label htmlFor="p-name">{t('auth.name')}</Label>
-              <Input id="p-name" name="name" defaultValue={user.name} required />
-              {errors.name && <p className="text-xs text-danger-2">{errors.name}</p>}
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="p-job">{t('settings.profile.job')}</Label>
-              <Input id="p-job" name="job" defaultValue={user.job ?? ''} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="p-email">{t('auth.email')}</Label>
-              <Input id="p-email" name="email_address" type="email" defaultValue={user.email} required />
-              {errors.email_address && <p className="text-xs text-danger-2">{errors.email_address}</p>}
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="p-pass">{t('settings.profile.newPassword')}</Label>
-              <Input id="p-pass" name="password" type="password" autoComplete="new-password" placeholder={t('settings.profile.keepPassword')} />
-              {errors.password && <p className="text-xs text-danger-2">{errors.password}</p>}
-            </div>
-            <div className="grid gap-1.5">
-              <Label>{t('settings.profile.language')}</Label>
-              <input type="hidden" name="locale" value={locale} />
-              <Select value={locale || 'auto'} onValueChange={(v) => setLocale(v === 'auto' ? '' : v)}>
-                <SelectTrigger className="w-full bg-paper" aria-label={t('settings.profile.language')}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="auto">{t('nav.auto')}</SelectItem>
-                  {locales.map((l) => (
-                    <SelectItem key={l} value={l}>
-                      {t(`locales.${l}` as Key)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium">{t('settings.profile.color')}</legend>
-            <input type="hidden" name="color" value={color} />
-            <div className="flex flex-wrap gap-2">
-              {colors.map((c) => (
-                <button key={c} type="button" aria-pressed={color === c} aria-label={t(`colors.${c}`)} onClick={() => setColor(c)} className={cn('size-10 rounded-full ring-offset-2 ring-offset-paper-3', color === c && 'ring-2 ring-ink')} style={{ background: COLORS[c].bg, border: `2px solid ${COLORS[c].dot}` }} />
-              ))}
-            </div>
-          </fieldset>
-          <div>
-            <Button type="submit" disabled={processing}>
-              {t('settings.profile.save')}
+          </>
+        )}
+      </Form>
+      <LeaveProject project={project} />
+    </div>
+  )
+}
+
+// Qualquer membro pode sair; o servidor recusa se for o último administrador.
+function LeaveProject({ project }: { project: Props['project'] }) {
+  const { t } = useI18n()
+  return (
+    <section className="rounded-xl border bg-paper-3 p-5">
+      <h2 className="font-semibold">{t('settings.leave.title')}</h2>
+      <p className="mt-1 mb-3 text-sm text-ink-3">{t('settings.leave.hint', { project: project.name })}</p>
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button variant="outline">
+            <LogOut /> {t('settings.leave.button')}
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="bg-paper-3 sm:max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle>{t('settings.leave.confirm', { project: project.name })}</DialogTitle>
+            <DialogDescription>{t('settings.leave.hint', { project: project.name })}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="ghost">{t('common.cancel')}</Button>
+            </DialogClose>
+            <Button variant="destructive" onClick={() => router.delete(`/projects/${project.id}/membership`)}>
+              {t('settings.leave.confirmBtn')}
             </Button>
-          </div>
-        </>
-      )}
-    </Form>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </section>
   )
 }
 
@@ -232,6 +289,27 @@ function Users({ project, roles }: Props) {
           ))}
         </div>
       </section>
+
+      {project.invitations.length > 0 && (
+        <section aria-labelledby="pendentes-titulo" className="rounded-xl border bg-paper-3">
+          <div className="border-b px-4 py-3">
+            <h2 id="pendentes-titulo" className="font-semibold">{t('settings.users.pending')}</h2>
+            <p className="text-sm text-muted-foreground">{t('settings.users.pendingHint')}</p>
+          </div>
+          {/* Só o e-mail digitado: nome e cor de quem já tem conta ficam ocultos até o aceite. */}
+          <ul>
+            {project.invitations.map((inv) => (
+              <li key={inv.id} className="flex flex-wrap items-center gap-3 border-b px-4 py-2 last:border-0">
+                <span className="min-w-0 flex-1 truncate text-sm">{inv.email}</span>
+                <span className="text-xs text-muted-foreground">{roleLabel(i18n, inv.role)[0]}</span>
+                <Button variant="ghost" size="sm" aria-label={t('settings.users.cancelInviteFor', { email: inv.email })} onClick={() => send('delete', `/projects/${project.id}/memberships/${inv.id}`)}>
+                  <X /> {t('settings.users.cancelInvite')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="rounded-xl border bg-paper-3 p-5">
         <h2 className="mb-1 font-semibold">{t('settings.users.add')}</h2>

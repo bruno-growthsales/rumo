@@ -3,6 +3,11 @@ require_relative "../config/environment"
 require "rails/test_help"
 require_relative "test_helpers/session_test_helper"
 
+# Compila o frontend uma vez antes de dividir os testes em processos. Sem
+# isso, cada processo tenta compilar ao mesmo tempo e o Vite recusa (só na
+# primeira rodada de uma pasta nova; depois o build está em dia e é pulado).
+ViteRuby.commands.build || abort("Falha ao compilar o frontend para os testes")
+
 module ActiveSupport
   class TestCase
     parallelize(workers: :number_of_processors)
@@ -11,7 +16,7 @@ module ActiveSupport
     # Monta um projeto com pessoas de cada tipo de cadastro.
     def build_project(roles = { admin: users(:one) })
       project = Project.create_from_template!(name: "Teste", template: "company", admin: roles.delete(:admin) || users(:one))
-      roles.each { |role, user| project.memberships.create!(user:, role: role.to_s) }
+      roles.each { |role, user| project.memberships.create!(user:, role: role.to_s, accepted_at: Time.current) }
       project
     end
 
@@ -31,3 +36,11 @@ module ActiveSupport
     end
   end
 end
+
+# Props da página Inertia na primeira carga (vêm num <script type="application/json">).
+module InertiaPageHelper
+  def inertia_page = JSON.parse(response.body[%r{<script[^>]*data-page[^>]*>(.*?)</script>}m, 1])
+  def inertia_props = inertia_page["props"]
+end
+
+ActiveSupport.on_load(:action_dispatch_integration_test) { include InertiaPageHelper }

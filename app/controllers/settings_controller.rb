@@ -11,7 +11,8 @@ class SettingsController < ApplicationController
       tab:,
       permission: permission.to_h,
       project: { id: project.id, name: project.name, iceMode: project.ice_mode, board: project.board_payload,
-                 areas: project.areas.map { |a| { id: a.id, name: a.name, uses: a.usage_count } }, members: ProjectSnapshot.new(project, Current.user).members },
+                 areas: project.areas.map { |a| { id: a.id, name: a.name, uses: a.usage_count } }, members: ProjectSnapshot.new(project, Current.user).members,
+                 invitations: permission.can_admin? ? invitations(project) : [] },
       roles: Membership::ROLES,
       colors: User::COLORS,
       stageColors: Project::STAGE_COLORS,
@@ -25,6 +26,12 @@ class SettingsController < ApplicationController
   end
 
   private
+    # Convite pendente mostra só o e-mail digitado (normalizado) e o tipo de cadastro:
+    # nome, cor e cargo de quem já tem conta não podem aparecer antes do aceite.
+    def invitations(project)
+      project.invitations.includes(:user).order(:created_at).map { |m| { id: m.id, email: m.user.email_address, role: m.role } }
+    end
+
     # Histórico do projeto, do mais novo para o mais antigo, paginado.
     def history_page(project)
       page = [ params[:page].to_i, 1 ].max

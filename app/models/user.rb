@@ -3,8 +3,15 @@ class User < ApplicationRecord
   LOCALES = %w[pt-BR en es].freeze
 
   has_secure_password
+  # Link do convite (conta nova) vale 7 dias, não os 15 minutos do "esqueci a senha".
+  # Muda com o sal da senha: depois que a pessoa define a senha, o link para de valer.
+  generates_token_for :invitation, expires_in: 7.days do
+    password_salt.last(10)
+  end
   has_many :sessions, dependent: :destroy
-  has_many :memberships, dependent: :destroy
+  # Só o que a pessoa aceitou dá acesso; convites pendentes ficam à parte
+  has_many :memberships, -> { accepted }, dependent: :destroy
+  has_many :invitations, -> { pending }, class_name: "Membership", dependent: :destroy
   has_many :projects, through: :memberships
   has_many :assignments, dependent: :destroy
   has_many :notification_preferences, dependent: :destroy
@@ -24,6 +31,13 @@ class User < ApplicationRecord
   def initials
     words = name.to_s.split(/\s+/).reject { |w| w.match?(/\A(de|da|do|das|dos|e|·)\z/i) }
     (words[1] ? words[0][0] + words[1][0] : words[0].to_s[0, 2]).upcase
+  end
+
+  # Trocar e-mail ou senha pede a senha atual: sessão aberta e esquecida não basta.
+  def update_profile(attrs, current_password)
+    assign_attributes(attrs)
+    self.password_challenge = current_password.to_s if email_address_changed? || password_digest_changed?
+    save
   end
 
   def role_in(project)

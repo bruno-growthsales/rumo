@@ -6,9 +6,11 @@ class PasswordsMailer < ApplicationMailer
     end
   end
 
-  def invite(user, project)
+  # Conta criada pelo convite: define a senha e depois aceita o convite no Rumo
+  def invite(user, project, inviter)
     @user = user
     @project = project
+    @inviter = inviter
     I18n.with_locale(user.locale.presence || I18n.default_locale) do
       mail subject: t("mailer.invite.subject", project: project.name), to: user.email_address
     end
