@@ -160,11 +160,11 @@ export const en: Messages = {
   settings: {
     title: 'Settings', sections: 'Sections',
     tabs: { perfil: 'Profile', avisos: 'Notifications', usuarios: 'Users', areas: 'Areas', quadro: 'Board', projeto: 'Project', historico: 'History' },
-    profile: { roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language' },
+    profile: { roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language', currentPassword: 'Current password', currentPasswordHint: 'To change your email or password, confirm your current password.' },
     notices: { forUser: 'What reaches {name}', bell: 'In app', mail: 'By email', bellOf: '{name}: in app', mailOf: '{name}: by email' },
     users: {
       name: 'Name', email: 'Email', area: 'Area', role: 'Role', areaOf: "{name}'s area", roleOf: "{name}'s role", removeFrom: 'Remove {name} from the project',
-      add: 'Add person', addHint: "People without an account get an email to create a password.", addBtn: 'Add', alreadyIn: 'Already in the project', roles: 'Roles', newRole: "New person's role",
+      add: 'Add person', addHint: "The person gets an email about it. People without an account create their password from it.", addBtn: 'Add', alreadyIn: 'Already in the project', roles: 'Roles', newRole: "New person's role",
     },
     areas: { new: 'New area', nameOf: 'Name of area {name}', noUse: 'unused', hint: 'An area in use can be renamed, but not removed.', removeName: 'Remove {name}' },
     board: {

@@ -72,12 +72,12 @@ en:
     idea_removed: Idea removed
     solution_removed: Solution removed
     profile_saved: Profile saved
-    invited: "Invitation sent to %{email}"
-    joined: "%{name} joined the project"
+    member_added: "%{email} was added to the project and will get an email."
     last_admin: The project needs at least one admin
     member_removed: Removed from the project
     area_in_use: "Area in use: change it on the cards before removing"
     rate_limited: Too many attempts. Try again in a few minutes.
+    invites_limited: Too many invitations in a short time. Try again later.
     bad_login: Email or password don't match.
     account_created: Account created. Now create your first project.
     reset_sent: If the email is registered, we sent a link to create a new password.
@@ -103,6 +103,13 @@ en:
           attributes:
             role:
               last_admin: needs at least one admin
+        user:
+          attributes:
+            password_challenge:
+              invalid: is incorrect
+    attributes:
+      user:
+        password_challenge: Current password
   mailer:
     hello: "Hi, %{name}."
     open: Open Rumo
@@ -116,6 +123,11 @@ en:
       body: "You were invited to the project %{project} on Rumo."
       body_html: "You were invited to the project <strong>%{project}</strong> on Rumo."
       link: Create my password
+    added:
+      subject: "You were added to %{project} on Rumo"
+      body: "%{inviter} (%{email}) added you to the project %{project} on Rumo."
+      body_html: "%{inviter} (%{email}) added you to the project <strong>%{project}</strong> on Rumo."
+      unknown: If you don't know this project or this person, ask them to remove you.
     deadlines:
       subject:
         one: "Rumo: 1 deadline needs attention"

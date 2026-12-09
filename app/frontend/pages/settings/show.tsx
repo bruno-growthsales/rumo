@@ -69,8 +69,19 @@ function Profile({ colors, project, permission }: Props) {
   const user = auth!.user
   const [color, setColor] = useState<Color>(user.color)
   const [locale, setLocale] = useState(user.locale ?? '')
+  const [email, setEmail] = useState(user.email)
+  const [password, setPassword] = useState('')
+  // Trocar e-mail ou senha pede a senha atual (o servidor confere).
+  const sensitive = email.trim().toLowerCase() !== user.email || password !== ''
   return (
-    <Form action="/profile" method="patch" options={{ preserveScroll: true }} className="grid gap-5 rounded-xl border bg-paper-3 p-5">
+    <Form
+      action="/profile"
+      method="patch"
+      options={{ preserveScroll: true }}
+      resetOnSuccess={['password', 'password_challenge']}
+      onSuccess={() => setPassword('')}
+      className="grid gap-5 rounded-xl border bg-paper-3 p-5"
+    >
       {({ processing, errors }) => (
         <>
           <div className="flex items-center gap-3">
@@ -94,14 +105,24 @@ function Profile({ colors, project, permission }: Props) {
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="p-email">{t('auth.email')}</Label>
-              <Input id="p-email" name="email_address" type="email" defaultValue={user.email} required />
+              <Input id="p-email" name="email_address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
               {errors.email_address && <p className="text-xs text-danger-2">{errors.email_address}</p>}
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="p-pass">{t('settings.profile.newPassword')}</Label>
-              <Input id="p-pass" name="password" type="password" autoComplete="new-password" placeholder={t('settings.profile.keepPassword')} />
+              <Input id="p-pass" name="password" type="password" autoComplete="new-password" placeholder={t('settings.profile.keepPassword')} value={password} onChange={(e) => setPassword(e.target.value)} />
               {errors.password && <p className="text-xs text-danger-2">{errors.password}</p>}
             </div>
+            {(sensitive || errors.password_challenge) && (
+              <div className="grid gap-1.5 sm:col-span-2">
+                <Label htmlFor="p-current">{t('settings.profile.currentPassword')}</Label>
+                <Input id="p-current" name="password_challenge" type="password" autoComplete="current-password" required={sensitive} aria-describedby="p-current-hint" className="sm:max-w-[calc(50%-0.5rem)]" />
+                <p id="p-current-hint" className="text-xs text-muted-foreground">
+                  {t('settings.profile.currentPasswordHint')}
+                </p>
+                {errors.password_challenge && <p className="text-xs text-danger-2">{errors.password_challenge}</p>}
+              </div>
+            )}
             <div className="grid gap-1.5">
               <Label>{t('settings.profile.language')}</Label>
               <input type="hidden" name="locale" value={locale} />

@@ -26,7 +26,17 @@ module Authentication
     end
 
     def find_session_by_cookie
-      Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+      return unless (id = cookies.signed[:session_id])
+      Session.active.find_by(id:)&.tap { |session| refresh_session(session) if session.stale? }
+    end
+
+    def refresh_session(session)
+      session.touch
+      set_session_cookie(session)
+    end
+
+    def set_session_cookie(session)
+      cookies.signed[:session_id] = { value: session.id, httponly: true, same_site: :lax, expires: Session::TTL.from_now }
     end
 
     def request_authentication
@@ -41,7 +51,7 @@ module Authentication
     def start_new_session_for(user)
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
         Current.session = session
-        cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
+        set_session_cookie(session)
       end
     end
 

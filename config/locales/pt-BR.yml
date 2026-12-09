@@ -72,12 +72,12 @@ pt-BR:
     idea_removed: Ideia removida
     solution_removed: Solução removida
     profile_saved: Perfil salvo
-    invited: "Convite enviado para %{email}"
-    joined: "%{name} entrou no projeto"
+    member_added: "%{email} foi adicionado ao projeto e vai receber um e-mail."
     last_admin: O projeto precisa de pelo menos um administrador
     member_removed: Removido do projeto
     area_in_use: "Área em uso: troque nos cards antes de remover"
     rate_limited: Muitas tentativas. Tente de novo em alguns minutos.
+    invites_limited: Muitos convites em pouco tempo. Tente de novo mais tarde.
     bad_login: E-mail ou senha não conferem.
     account_created: Conta criada. Agora crie seu primeiro projeto.
     reset_sent: Se o e-mail estiver cadastrado, enviamos o link para criar uma nova senha.
@@ -103,6 +103,13 @@ pt-BR:
           attributes:
             role:
               last_admin: precisa de pelo menos um administrador
+        user:
+          attributes:
+            password_challenge:
+              invalid: não confere
+    attributes:
+      user:
+        password_challenge: Senha atual
   mailer:
     hello: "Olá, %{name}."
     open: Abrir o Rumo
@@ -116,6 +123,11 @@ pt-BR:
       body: "Você foi convidado para o projeto %{project} no Rumo."
       body_html: "Você foi convidado para o projeto <strong>%{project}</strong> no Rumo."
       link: Criar minha senha
+    added:
+      subject: "Você foi adicionado a %{project} no Rumo"
+      body: "%{inviter} (%{email}) adicionou você ao projeto %{project} no Rumo."
+      body_html: "%{inviter} (%{email}) adicionou você ao projeto <strong>%{project}</strong> no Rumo."
+      unknown: Se você não conhece esse projeto ou essa pessoa, peça para ela remover você.
     deadlines:
       subject:
         one: "Rumo: 1 prazo pede atenção"

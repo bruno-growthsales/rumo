@@ -26,6 +26,13 @@ class User < ApplicationRecord
     (words[1] ? words[0][0] + words[1][0] : words[0].to_s[0, 2]).upcase
   end
 
+  # Trocar e-mail ou senha pede a senha atual: sessão aberta e esquecida não basta.
+  def update_profile(attrs, current_password)
+    assign_attributes(attrs)
+    self.password_challenge = current_password.to_s if email_address_changed? || password_digest_changed?
+    save
+  end
+
   def role_in(project)
     memberships.find_by(project: project)&.role
   end

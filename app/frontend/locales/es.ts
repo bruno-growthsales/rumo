@@ -160,11 +160,11 @@ export const es: Messages = {
   settings: {
     title: 'Configuración', sections: 'Secciones',
     tabs: { perfil: 'Perfil', avisos: 'Notificaciones', usuarios: 'Usuarios', areas: 'Áreas', quadro: 'Tablero', projeto: 'Proyecto', historico: 'Historial' },
-    profile: { roleIn: '{role} en {project}', job: 'Cargo', newPassword: 'Nueva contraseña', keepPassword: 'Déjala en blanco para mantenerla', color: 'Color de las iniciales', save: 'Guardar perfil', language: 'Idioma de la interfaz' },
+    profile: { roleIn: '{role} en {project}', job: 'Cargo', newPassword: 'Nueva contraseña', keepPassword: 'Déjala en blanco para mantenerla', color: 'Color de las iniciales', save: 'Guardar perfil', language: 'Idioma de la interfaz', currentPassword: 'Contraseña actual', currentPasswordHint: 'Para cambiar el correo o la contraseña, confirma tu contraseña actual.' },
     notices: { forUser: 'Lo que le llega a {name}', bell: 'En la app', mail: 'Por correo', bellOf: '{name}: en la app', mailOf: '{name}: por correo' },
     users: {
       name: 'Nombre', email: 'Correo', area: 'Área', role: 'Tipo de usuario', areaOf: 'Área de {name}', roleOf: 'Tipo de usuario de {name}', removeFrom: 'Quitar a {name} del proyecto',
-      add: 'Agregar persona', addHint: 'Quien todavía no tiene cuenta recibe un correo para crear la contraseña.', addBtn: 'Agregar', alreadyIn: 'Ya está en el proyecto', roles: 'Tipos de usuario', newRole: 'Tipo de usuario de la nueva persona',
+      add: 'Agregar persona', addHint: 'La persona recibe un correo avisando. Quien todavía no tiene cuenta crea la contraseña desde él.', addBtn: 'Agregar', alreadyIn: 'Ya está en el proyecto', roles: 'Tipos de usuario', newRole: 'Tipo de usuario de la nueva persona',
     },
     areas: { new: 'Nueva área', nameOf: 'Nombre del área {name}', noUse: 'sin uso', hint: 'Un área en uso se puede renombrar, pero no eliminar.', removeName: 'Eliminar {name}' },
     board: {
