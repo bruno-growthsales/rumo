@@ -72,6 +72,9 @@ pt-BR:
     idea_removed: Ideia removida
     solution_removed: Solução removida
     profile_saved: Perfil salvo
+    avatar_saved: Foto salva
+    avatar_removed: Foto removida
+    avatar_invalid: Envie uma imagem PNG, JPG ou WebP de até 512 KB
     member_added: "%{email} foi convidado para o projeto e vai receber um e-mail."
     last_admin: O projeto precisa de pelo menos um administrador
     member_removed: Removido do projeto

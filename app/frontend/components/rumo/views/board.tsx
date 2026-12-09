@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, MessageSquare, MoveHorizontal, Plus } from 'lucide-react'
 import type { Card } from '@/types'
 import { api } from '@/lib/actions'
-import { COLORS, byRank, cardScore, dueOf, lateSol, nota, openSols, progress, solScore, used } from '@/lib/rumo'
+import { COLORS, byRank, day, cardScore, dueOf, lateSol, nota, openSols, progress, solScore, used } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Bar } from '../bits'
-import { Faces } from '../person'
+import { PeoplePicker } from '../person'
 import { peopleOf, useProject } from '../context'
 
 const LIMIT = 8
@@ -70,7 +70,7 @@ export function Board({ cards, canceled, order }: { cards: Card[]; canceled: Car
     <div>
       <p role="status" className="sr-only">{said}</p>
       <div className="-mx-4 overflow-x-auto px-4 pb-4 md:-mx-6 md:px-6">
-        <div className="grid min-w-[1100px] grid-cols-5 gap-3">
+        <div className="grid min-w-[1100px] grid-cols-5 gap-3 border-t pt-4">
           {[0, 1, 2, 3, 4].map((i) => {
             const list = columnCards(i)
             const shown = expanded[i] ? list : list.slice(0, LIMIT)
@@ -92,14 +92,14 @@ export function Board({ cards, canceled, order }: { cards: Card[]; canceled: Car
                   setOver(null)
                   if (id) drop(i, before, id)
                 }}
-                className={cn('flex min-h-[320px] flex-col gap-2 rounded-xl bg-paper-2 p-2 transition-colors', over?.col === i && 'bg-paper-4 ring-2 ring-brand/30')}
+                className={cn('flex min-h-[320px] flex-col gap-2 rounded-xl p-1 transition-colors', over?.col === i && 'bg-paper-2 ring-2 ring-brand/30')}
               >
-                <div className="flex items-center justify-between px-1.5 pt-1">
-                  <h2 className="flex items-center gap-2 text-[13px] font-semibold tracking-tight">
-                    <span className="size-2 rounded-full" style={{ background: COLORS[color].dot }} aria-hidden="true" />
+                <div className="flex items-center justify-between px-1 pb-1">
+                  {/* Etapa como etiqueta na cor dela, como no design. */}
+                  <h2 className="inline-flex h-7 items-center rounded-full px-3 text-[13px] font-semibold tracking-tight" style={{ background: COLORS[color].bg, color: COLORS[color].fg }}>
                     {ctx.stage(i)}
                   </h2>
-                  <span className="text-xs text-muted-foreground tabular-nums">{list.length}</span>
+                  <span className="font-mono text-xs text-muted-foreground tabular-nums">{list.length}</span>
                 </div>
                 {shown.map((c) => (
                   <div
@@ -157,14 +157,22 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
   const due = dueOf(c)
   const late = c.stage === 2 && openSols(c).some((s) => lateSol(c, s, ctx.today))
   const owner = peopleOf(ctx, c.ownerId ? [c.ownerId] : [])
+  // Rodapé por etapa, como no protótipo: plano (requisitos), andamento, medição, resultado.
+  const reqs = c.requirements
+  const left = c.measureEnd ? day(c.measureEnd) - day(ctx.today) : 0
+  const bar: [number, number] | null =
+    c.stage === 1 ? [reqs.filter((r) => r.ok).length, reqs.length] : c.stage === 2 ? [done, total] : c.stage === 3 && c.measureStart && c.measureEnd ? [day(ctx.today) - day(c.measureStart), day(c.measureEnd) - day(c.measureStart) || 1] : null
   const footer =
     c.stage === 0
-      ? t('n.ideas', { count: c.solutions.length })
-      : c.stage === 3
-        ? c.measureEnd ? t('board.measureUntil', { date: fmt(c.measureEnd) }) : t('board.defineMeasure')
-        : c.stage === 4
-          ? c.hit ? t(`hits.${c.hit}`) : t('board.noResult')
-          : total ? `${done}/${total}${due ? ' · ' + fmt(due) : ''}` : t('board.noSolution')
+      ? c.solutions.length ? t('n.ideas', { count: c.solutions.length }) : t('board.noIdeas')
+      : c.stage === 1
+        ? `${reqs.filter((r) => r.ok).length}/${reqs.length}`
+        : c.stage === 2
+          ? total ? `${done}/${total}${due ? ' · ' + fmt(due) : ''}` : t('board.noSolution')
+          : c.stage === 3
+            ? !c.measureEnd ? t('board.defineMeasure') : left > 0 ? t('n.days', { count: left }) : t('measure.record')
+            : [c.hit && t(`hits.${c.hit}`), c.resultReal].filter(Boolean).join(' · ') || t('board.noResult')
+  const tone = c.stage === 4 ? (c.hit === 'hit' ? 'text-ok-fg' : 'text-danger-2') : late || (c.stage === 3 && c.measureEnd && left <= 0) ? 'text-danger-2' : 'text-muted-foreground'
 
   return (
     <article
@@ -182,19 +190,21 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
         <ul className="mt-2 space-y-1">
           {sols.map((s) => (
             <li key={s.id}>
-              <button type="button" onClick={() => ctx.editSolution(c, s)} className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-xs text-ink-3 hover:bg-paper-2">
-                <span className={cn('flex-1 truncate', s.done && 'line-through decoration-muted-2')}>{s.title}</span>
+              <button type="button" onClick={() => ctx.editSolution(c, s)} className="flex w-full items-start gap-2 rounded-md py-1 text-left text-[13px] text-ink-3 hover:text-ink">
+                <span className={cn('line-clamp-2 flex-1', s.done && 'line-through decoration-muted-2')}>{s.title}</span>
                 <span className="text-muted-foreground tabular-nums">{nota(solScore(s, mode), mode, locale)}</span>
               </button>
             </li>
           ))}
-          {more > 0 && <li className="px-1.5 text-xs text-muted-foreground">+{more}</li>}
+          {more > 0 && <li className="text-xs text-muted-foreground">{t('common.moreN', { count: more })}</li>}
         </ul>
       )}
       <div className="mt-2.5 flex items-center gap-2">
-        {c.stage > 0 && c.stage < 5 && <Faces people={owner} need={c.stage === 1} />}
-        <span className={cn('flex min-w-0 flex-1 items-center gap-2 text-xs', late ? 'text-danger-2' : 'text-muted-foreground')}>
-          {c.stage === 2 && total > 0 && <Bar value={done} total={total} late={late} className="w-10" />}
+        {c.stage > 0 && c.stage < 5 && (
+          <PeoplePicker members={ctx.project.members} value={owner.map((m) => m.id)} multiple={false} need={c.stage === 1 && !owner.length} disabled={!c.canEdit || c.stage > 2} label={t('card.fields.owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, 'board')} />
+        )}
+        <span className={cn('flex min-w-0 flex-1 items-center gap-2 text-xs', tone)}>
+          {bar && bar[1] > 0 && <Bar value={Math.max(0, Math.min(bar[0], bar[1]))} total={bar[1]} late={late} className="w-14" />}
           <span className="truncate">{footer}</span>
         </span>
         {c.commentCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" aria-label={t('n.comments', { count: c.commentCount })}><MessageSquare className="size-3.5" aria-hidden="true" />{c.commentCount}</span>}
@@ -236,8 +246,8 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
         {c.canEdit && c.stage < 3 && (
           <button
             type="button"
-            onClick={() => ctx.editSolution(c, null)}
-            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-paper-2"
+            onClick={() => ctx.quickCard(c.id)}
+            className="inline-flex size-7 items-center justify-center rounded-md text-brand hover:bg-brand-50"
             aria-label={c.stage === 0 ? t('board.newIdeaIn', { title: c.title }) : t('board.newSolutionIn', { title: c.title })}
           >
             <Plus className="size-4" aria-hidden="true" />

@@ -10,7 +10,7 @@ export type Role = 'admin' | 'gestor' | 'colaborador' | 'leitor'
 export type Decision = 'start' | 'wait' | 'skip' | 'none'
 export type NoticeKind = 'prazo' | 'falta' | 'resp' | 'etapa' | 'trava' | 'medicao' | 'mencao'
 
-export type AuthUser = { id: number; name: string; email: string; initials: string; color: Color; job: string | null; locale: string | null }
+export type AuthUser = { id: number; name: string; email: string; initials: string; avatarUrl: string | null; color: Color; job: string | null; locale: string | null }
 
 export type Notice = {
   kind: NoticeKind
@@ -41,7 +41,7 @@ export type Invitation = { id: number; projectName: string; inviterName: string 
 // Convite pendente visto pelo administrador: só o e-mail digitado e o tipo de cadastro.
 export type PendingInvitation = { id: number; email: string; role: Role }
 
-export type Member = { id: number; name: string; initials: string; color: Color; job: string | null; email: string; role: Role; areaId: number | null; membershipId: number }
+export type Member = { id: number; name: string; initials: string; avatarUrl: string | null; color: Color; job: string | null; email: string; role: Role; areaId: number | null; membershipId: number }
 export type Area = { id: number; name: string }
 
 export type Step = { id: number; title: string; done: boolean; startsOn: string | null; dueOn: string | null; assigneeIds: number[] }

@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button'
 import { DECISIONS, SITUATIONS } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { passCard } from '@/lib/filtering'
 import { useProject } from './context'
 
-export type Filter = { t: 'sit' | 'nota' | 'area' | 'pessoa' | 'etapa'; v: string }
+export type Filter = { t: 'sit' | 'nota' | 'area' | 'exec' | 'pessoa' | 'etapa'; v: string }
 
 type Props = { filters: Filter[]; text: string; onChange: (filters: Filter[], text: string) => void }
 
@@ -23,10 +24,19 @@ export function FilterBar({ filters, text, onChange }: Props) {
       ['nota', DECISIONS.map((v) => ({ v, label: t(`decisions.${v}` as Key) }))],
       ['etapa', [0, 1, 2, 3, 4].map((i) => ({ v: String(i), label: ctx.stage(i) }))],
       ['area', ctx.project.areas.map((a) => ({ v: String(a.id), label: a.name }))],
+      ['exec', ctx.project.areas.map((a) => ({ v: String(a.id), label: a.name }))],
       ['pessoa', ctx.project.members.map((m) => ({ v: String(m.id), label: m.name }))],
     ]
     return lists
   }, [ctx, t])
+  // Quantos cards cada sugestão traz (como no design), contando os que não estão cancelados.
+  const counts = useMemo(() => {
+    const live = ctx.project.cards.filter((c) => c.stage !== 5)
+    const l = { areaName: (id: number | null) => (id ? ctx.areas.get(id)?.name ?? '' : ''), memberName: (id: number) => ctx.members.get(id)?.name ?? '', mode: ctx.project.iceMode, today: ctx.today }
+    const out = new Map<string, number>()
+    lists.forEach(([k, items]) => items.forEach((i) => out.set(`${k}:${i.v}`, live.filter((c) => passCard(c, [{ t: k, v: i.v }], '', l)).length)))
+    return out
+  }, [ctx, lists])
   const w = text.trim().toLowerCase()
   const groups = lists.map(([k, items]) => [k, w ? items.filter((i) => i.label.toLowerCase().includes(w)) : items] as const).filter(([, items]) => items.length)
 
@@ -72,6 +82,11 @@ export function FilterBar({ filters, text, onChange }: Props) {
           onFocus={() => setOpen(true)}
           onKeyDown={(e) => {
             if (e.key === 'Escape') setOpen(false)
+            // Enter escolhe a primeira sugestão que bate com o texto.
+            if (e.key === 'Enter' && w && groups[0]) {
+              e.preventDefault()
+              toggle({ t: groups[0][0], v: groups[0][1][0].v })
+            }
             if (e.key === 'Backspace' && !text && filters.length) onChange(filters.slice(0, -1), '')
           }}
           placeholder={filters.length ? '' : t('filter.placeholder')}
@@ -99,7 +114,7 @@ export function FilterBar({ filters, text, onChange }: Props) {
                     onClick={() => toggle({ t: kind, v: i.v })}
                     className={cn('h-8 rounded-md border px-2.5 text-xs', on ? 'border-ink bg-ink text-paper' : 'border-line-3 bg-paper hover:bg-paper-2')}
                   >
-                    {i.label}
+                    {i.label} <span className={cn('tabular-nums', on ? 'text-paper/70' : 'text-muted-foreground')}>{counts.get(`${kind}:${i.v}`) ?? 0}</span>
                   </button>
                 )
               })}

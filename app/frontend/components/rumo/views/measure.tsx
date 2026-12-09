@@ -25,7 +25,7 @@ export function Measure({ cards }: { cards: Card[] }) {
         const max = Math.max(g || 0, r || 0) * 1.25 || 1
         const ask = !fin && c.measureEnd && left <= 0
         return (
-          <section key={c.id} className="flex flex-col gap-3 rounded-xl border bg-paper-3 p-4">
+          <section key={c.id} className="flex flex-col gap-3 border-t-2 border-ink pt-4">
             <div>
               <button type="button" onClick={() => ctx.openCard(c.id)} className="text-left text-sm font-semibold hover:underline">
                 {c.title}

@@ -8,15 +8,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useProject } from './context'
 
 // Novo problema: o que incomoda, o impacto desejado, a área e (opcional) a primeira ideia.
-export function NewProblem({ open, initialTitle = '', onClose }: { open: boolean; initialTitle?: string; onClose: () => void }) {
+export function NewProblem({ open, initialTitle = '', originId = null, onClose }: { open: boolean; initialTitle?: string; originId?: number | null; onClose: () => void }) {
   const ctx = useProject()
   const { t } = ctx.i18n
   const [withIdea, setWithIdea] = useState(true)
-  const form = useForm({ title: '', impact: '', area_id: '', idea: { title: '' } })
+  const form = useForm({ title: '', impact: '', area_id: '', origin_card_id: '' as number | '', idea: { title: '' } })
+  const origin = originId ? ctx.project.cards.find((c) => c.id === originId) : null
   useEffect(() => {
     if (open && initialTitle) form.setData('title', initialTitle)
+    // Problema que nasce de outro card (ex.: o que sobrou de uma meta não atingida).
+    if (open) form.setData('origin_card_id', originId ?? '')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, initialTitle])
+  }, [open, initialTitle, originId])
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -37,7 +40,7 @@ export function NewProblem({ open, initialTitle = '', onClose }: { open: boolean
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>{t('newProblem.title')}</DialogTitle>
-            <DialogDescription>{t('newProblem.subtitle')}</DialogDescription>
+            <DialogDescription>{origin ? t('card.bornFrom', { title: origin.title }) : t('newProblem.subtitle')}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">
             <Label htmlFor="np-title">{t('newProblem.what')}</Label>

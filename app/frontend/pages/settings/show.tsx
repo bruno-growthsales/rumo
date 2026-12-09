@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { Deferred, Form, Head, Link, router, usePage } from '@inertiajs/react'
-import { Download, LogOut, Mail, ShieldAlert, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
+import { Camera, Download, Info, LogOut, Mail, ShieldAlert, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
 import type { Board, Color, IceMode, LogEntry, Member, PendingInvitation, Permission, Role } from '@/types'
 import { AppShell, PageHeading } from '@/layouts/app-shell'
 import { Button } from '@/components/ui/button'
@@ -10,7 +11,8 @@ import { Switch } from '@/components/ui/switch'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Faces } from '@/components/rumo/person'
+import { Avatar, Faces } from '@/components/rumo/person'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { logText, viaText } from '@/components/rumo/log-text'
 import { send } from '@/lib/actions'
 import { COLORS, stageName } from '@/lib/rumo'
@@ -48,23 +50,25 @@ export default function Settings(props: Props) {
   return (
     <AppShell projectId={project.id} tab="ajustes">
       <Head title={t('settings.title')} />
-      <PageHeading question={t('settings.title')} answer={project.name} />
-      <nav aria-label={t('settings.sections')} className="mb-6 flex flex-wrap gap-1 border-b">
-        {tabs.map((v) => (
-          <Link key={v} href={`/projects/${project.id}/configuracoes/${v}`} preserveScroll aria-current={tab === v ? 'page' : undefined} className={cn('-mb-px border-b-2 px-3 py-2 text-sm', tab === v ? 'border-ink font-medium text-ink' : 'border-transparent text-muted-foreground hover:text-ink')}>
-            {t(`settings.tabs.${v}`)}
-          </Link>
-        ))}
-      </nav>
-      <div className="max-w-[900px]">
-        {tab === 'perfil' && <Profile {...props} />}
-        {tab === 'avisos' && <Notices {...props} />}
-        {tab === 'usuarios' && <Users {...props} />}
-        {tab === 'areas' && <Areas {...props} />}
-        {tab === 'quadro' && <BoardTab {...props} />}
-        {tab === 'projeto' && <ProjectTab {...props} />}
-        {tab === 'historico' && <HistoryTab {...props} />}
-        {tab === 'sistema' && props.smtp && <SystemTab smtp={props.smtp} />}
+      <div className="mx-auto w-full max-w-[1040px]">
+        <PageHeading question={t('settings.title')} answer={project.name} />
+        <nav aria-label={t('settings.sections')} className="mb-8 flex max-w-full gap-1 overflow-x-auto rounded-lg bg-paper-2 p-1 sm:inline-flex">
+          {tabs.map((v) => (
+            <Link key={v} href={`/projects/${project.id}/configuracoes/${v}`} preserveScroll aria-current={tab === v ? 'page' : undefined} className={cn('inline-flex h-8 shrink-0 items-center rounded-md px-3 text-sm whitespace-nowrap transition-colors', tab === v ? 'bg-paper-3 font-medium text-ink shadow-sm' : 'text-muted-foreground hover:text-ink')}>
+              {t(`settings.tabs.${v}`)}
+            </Link>
+          ))}
+        </nav>
+        <div>
+          {tab === 'perfil' && <Profile {...props} />}
+          {tab === 'avisos' && <Notices {...props} />}
+          {tab === 'usuarios' && <Users {...props} />}
+          {tab === 'areas' && <Areas {...props} />}
+          {tab === 'quadro' && <BoardTab {...props} />}
+          {tab === 'projeto' && <ProjectTab {...props} />}
+          {tab === 'historico' && <HistoryTab {...props} />}
+          {tab === 'sistema' && props.smtp && <SystemTab smtp={props.smtp} />}
+        </div>
       </div>
     </AppShell>
   )
@@ -80,65 +84,45 @@ function Profile({ colors, project, permission }: Props) {
   const [color, setColor] = useState<Color>(user.color)
   const [locale, setLocale] = useState(user.locale ?? '')
   const [email, setEmail] = useState(user.email)
-  const [password, setPassword] = useState('')
-  // Trocar e-mail ou senha pede a senha atual (o servidor confere).
-  const sensitive = email.trim().toLowerCase() !== user.email || password !== ''
+  // Trocar o e-mail pede a senha atual (o servidor confere).
+  const emailChanged = email.trim().toLowerCase() !== user.email
+  const role = permission.role ? roleLabel(i18n, permission.role) : null
   return (
-    <div className="grid gap-6">
-      <Form
-        action="/profile"
-        method="patch"
-        options={{ preserveScroll: true }}
-        resetOnSuccess={['password', 'password_challenge']}
-        onSuccess={() => setPassword('')}
-        className="grid gap-5 rounded-xl border bg-paper-3 p-5"
-      >
+    <div className="grid gap-8">
+      <ProfilePhoto color={color} />
+      <Form action="/profile" method="patch" options={{ preserveScroll: true }} resetOnSuccess={['password_challenge']} className="grid gap-5">
         {({ processing, errors }) => (
           <>
-            <div className="flex items-center gap-3">
-              <span className="inline-flex size-12 items-center justify-center rounded-full text-base font-semibold" style={{ background: COLORS[color].bg, color: COLORS[color].fg }}>
-                {user.initials}
-              </span>
-              <div>
-                <h2 className="font-semibold">{user.name}</h2>
-                <p className="text-sm text-muted-foreground">{permission.role ? t('settings.profile.roleIn', { role: roleLabel(i18n, permission.role)[0], project: project.name }) : ''}</p>
-              </div>
-            </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-1.5">
+              <div className="grid content-start gap-1.5">
                 <Label htmlFor="p-name">{t('auth.name')}</Label>
                 <Input id="p-name" name="name" defaultValue={user.name} required />
                 {errors.name && <p className="text-xs text-danger-2">{errors.name}</p>}
               </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="p-job">{t('settings.profile.job')}</Label>
-                <Input id="p-job" name="job" defaultValue={user.job ?? ''} />
-              </div>
-              <div className="grid gap-1.5">
+              <div className="grid content-start gap-1.5">
                 <Label htmlFor="p-email">{t('auth.email')}</Label>
                 <Input id="p-email" name="email_address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 {errors.email_address && <p className="text-xs text-danger-2">{errors.email_address}</p>}
               </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="p-pass">{t('settings.profile.newPassword')}</Label>
-                <Input id="p-pass" name="password" type="password" autoComplete="new-password" placeholder={t('settings.profile.keepPassword')} value={password} onChange={(e) => setPassword(e.target.value)} />
-                {errors.password && <p className="text-xs text-danger-2">{errors.password}</p>}
-              </div>
-              {(sensitive || errors.password_challenge) && (
-                <div className="grid gap-1.5 sm:col-span-2">
-                  <Label htmlFor="p-current">{t('settings.profile.currentPassword')}</Label>
-                  <Input id="p-current" name="password_challenge" type="password" autoComplete="current-password" required={sensitive} aria-describedby="p-current-hint" className="sm:max-w-[calc(50%-0.5rem)]" />
-                  <p id="p-current-hint" className="text-xs text-muted-foreground">
-                    {t('settings.profile.currentPasswordHint')}
+              {(emailChanged || errors.password_challenge) && (
+                <div className="grid content-start gap-1.5 sm:col-start-2">
+                  <Label htmlFor="p-email-current">{t('settings.profile.currentPassword')}</Label>
+                  <Input id="p-email-current" name="password_challenge" type="password" autoComplete="current-password" required={emailChanged} aria-describedby="p-email-hint" />
+                  <p id="p-email-hint" className="text-xs text-muted-foreground">
+                    {t('settings.profile.emailHint')}
                   </p>
                   {errors.password_challenge && <p className="text-xs text-danger-2">{errors.password_challenge}</p>}
                 </div>
               )}
-              <div className="grid gap-1.5">
-                <Label>{t('settings.profile.language')}</Label>
+              <div className="grid content-start gap-1.5">
+                <Label htmlFor="p-job">{t('settings.profile.job')}</Label>
+                <Input id="p-job" name="job" defaultValue={user.job ?? ''} />
+              </div>
+              <div className="grid content-start gap-1.5">
+                <Label htmlFor="p-locale">{t('settings.profile.language')}</Label>
                 <input type="hidden" name="locale" value={locale} />
                 <Select value={locale || 'auto'} onValueChange={(v) => setLocale(v === 'auto' ? '' : v)}>
-                  <SelectTrigger className="w-full bg-paper" aria-label={t('settings.profile.language')}>
+                  <SelectTrigger id="p-locale" className="w-full" aria-label={t('settings.profile.language')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -157,7 +141,7 @@ function Profile({ colors, project, permission }: Props) {
               <input type="hidden" name="color" value={color} />
               <div className="flex flex-wrap gap-2">
                 {colors.map((c) => (
-                  <button key={c} type="button" aria-pressed={color === c} aria-label={t(`colors.${c}`)} onClick={() => setColor(c)} className={cn('size-10 rounded-full ring-offset-2 ring-offset-paper-3', color === c && 'ring-2 ring-ink')} style={{ background: COLORS[c].bg, border: `2px solid ${COLORS[c].dot}` }} />
+                  <button key={c} type="button" aria-pressed={color === c} aria-label={t(`colors.${c}`)} onClick={() => setColor(c)} className={cn('size-9 rounded-full ring-offset-2 ring-offset-paper', color === c && 'ring-2 ring-ink')} style={{ background: COLORS[c].bg, border: `2px solid ${COLORS[c].dot}` }} />
                 ))}
               </div>
             </fieldset>
@@ -169,8 +153,123 @@ function Profile({ colors, project, permission }: Props) {
           </>
         )}
       </Form>
+      <PasswordForm />
+      {role && (
+        <section className="border-t pt-6">
+          <h2 className="font-semibold">{t('settings.profile.roleTitle', { role: role[0] })}</h2>
+          <p className="mt-1 text-sm text-ink-3">{role[1]}</p>
+        </section>
+      )}
       <LeaveProject project={project} />
     </div>
+  )
+}
+
+// Reduz a foto no navegador (quadrado de 256px): o envio fica pequeno e o servidor só confere.
+async function shrinkPhoto(file: File): Promise<File> {
+  const bitmap = await createImageBitmap(file)
+  const side = Math.min(bitmap.width, bitmap.height)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 256
+  canvas.getContext('2d')!.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256)
+  bitmap.close()
+  const toBlob = (type: string, quality: number) => new Promise<Blob | null>((ok) => canvas.toBlob(ok, type, quality))
+  // Navegador sem WebP devolve PNG; aí JPEG fica menor.
+  const webp = await toBlob('image/webp', 0.85)
+  const blob = webp?.type === 'image/webp' ? webp : await toBlob('image/jpeg', 0.88)
+  if (!blob) throw new Error('photo')
+  return new File([blob], `avatar.${blob.type.split('/')[1]}`, { type: blob.type })
+}
+
+function ProfilePhoto({ color }: { color: Color }) {
+  const { t } = useI18n()
+  const user = usePage().props.auth!.user
+  const [busy, setBusy] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const label = user.avatarUrl ? t('settings.profile.changePhoto') : t('settings.profile.addPhoto')
+  const pick = async (file?: File) => {
+    if (!file) return
+    setBusy(true)
+    try {
+      const avatar = await shrinkPhoto(file)
+      router.post('/profile/avatar', { _method: 'patch', avatar }, { preserveScroll: true, onFinish: () => setBusy(false) })
+    } catch {
+      setBusy(false)
+      toast.error(t('settings.profile.photoError'))
+    }
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <button type="button" onClick={() => input.current?.click()} disabled={busy} className="group relative rounded-full" aria-label={label}>
+        <Avatar person={{ ...user, color }} className="size-16 text-xl" />
+        <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          <Camera className="size-5" aria-hidden="true" />
+        </span>
+      </button>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-lg font-semibold">{user.name}</h2>
+        <p className="text-xs text-muted-foreground">{t('settings.profile.photoHint')}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>
+            <Camera /> {label}
+          </Button>
+          {user.avatarUrl && (
+            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => send('delete', '/profile/avatar')}>
+              <Trash2 /> {t('settings.profile.removePhoto')}
+            </Button>
+          )}
+        </div>
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        className="hidden"
+        onChange={(e) => {
+          pick(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
+    </div>
+  )
+}
+
+// Troca de senha à parte: sempre pede a atual e a confirmação da nova.
+function PasswordForm() {
+  const { t } = useI18n()
+  return (
+    <Form action="/profile" method="patch" options={{ preserveScroll: true }} resetOnSuccess className="grid gap-4 border-t pt-6">
+      {({ processing, errors }) => (
+        <>
+          <div>
+            <h2 className="font-semibold">{t('settings.profile.password')}</h2>
+            <p className="text-sm text-muted-foreground">{t('settings.profile.passwordHint')}</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid content-start gap-1.5">
+              <Label htmlFor="p-current">{t('settings.profile.currentPassword')}</Label>
+              <Input id="p-current" name="password_challenge" type="password" autoComplete="current-password" required />
+              {errors.password_challenge && <p className="text-xs text-danger-2">{errors.password_challenge}</p>}
+            </div>
+            <div className="grid content-start gap-1.5">
+              <Label htmlFor="p-pass">{t('settings.profile.newPassword')}</Label>
+              <Input id="p-pass" name="password" type="password" autoComplete="new-password" minLength={8} required />
+              {errors.password && <p className="text-xs text-danger-2">{errors.password}</p>}
+            </div>
+            <div className="grid content-start gap-1.5">
+              <Label htmlFor="p-pass2">{t('settings.profile.confirmPassword')}</Label>
+              <Input id="p-pass2" name="password_confirmation" type="password" autoComplete="new-password" minLength={8} required />
+              {errors.password_confirmation && <p className="text-xs text-danger-2">{errors.password_confirmation}</p>}
+            </div>
+          </div>
+          <div>
+            <Button type="submit" variant="outline" disabled={processing}>
+              {t('settings.profile.changePassword')}
+            </Button>
+          </div>
+        </>
+      )}
+    </Form>
   )
 }
 
@@ -178,7 +277,7 @@ function Profile({ colors, project, permission }: Props) {
 function LeaveProject({ project }: { project: Props['project'] }) {
   const { t } = useI18n()
   return (
-    <section className="rounded-xl border bg-paper-3 p-5">
+    <section className="border-t pt-6">
       <h2 className="font-semibold">{t('settings.leave.title')}</h2>
       <p className="mt-1 mb-3 text-sm text-ink-3">{t('settings.leave.hint', { project: project.name })}</p>
       <Dialog>
@@ -265,7 +364,7 @@ function Users({ project, roles }: Props) {
             <span>{t('settings.users.name')}</span>
             <span>{t('settings.users.email')}</span>
             <span>{t('settings.users.area')}</span>
-            <span>{t('settings.users.role')}</span>
+            <RoleHeading roles={roles} />
             <span />
           </div>
           {project.members.map((m) => (
@@ -336,7 +435,7 @@ function Users({ project, roles }: Props) {
                 {(errors.email_address || errors.user_id) && <p className="text-xs text-danger-2">{errors.email_address || t('settings.users.alreadyIn')}</p>}
               </div>
               <div className="grid gap-1.5">
-                <Label>{t('settings.users.role')}</Label>
+                <RoleHeading roles={roles} label />
                 <input type="hidden" name="role" value={role} />
                 {roleSelect(role, (v) => setRole(v as Role), t('settings.users.newRole'))}
               </div>
@@ -348,21 +447,38 @@ function Users({ project, roles }: Props) {
         </Form>
       </section>
 
-      <section>
-        <h2 className="mb-2 font-semibold">{t('settings.users.roles')}</h2>
-        <dl className="grid gap-2 sm:grid-cols-2">
-          {roles.map((k) => {
-            const [name, text] = roleLabel(i18n, k)
-            return (
-              <div key={k} className="rounded-lg border bg-paper-3 p-3">
-                <dt className="text-sm font-medium">{name}</dt>
-                <dd className="text-xs text-ink-3">{text}</dd>
-              </div>
-            )
-          })}
-        </dl>
-      </section>
     </div>
+  )
+}
+
+// "Tipo de cadastro" com um ícone que explica cada tipo ao passar o mouse ou focar.
+function RoleHeading({ roles, label }: { roles: Role[]; label?: boolean }) {
+  const i18n = useI18n()
+  const { t } = i18n
+  return (
+    <span className={cn('inline-flex items-center gap-1', label && 'text-sm leading-none font-medium')}>
+      {t('settings.users.role')}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button type="button" className="-my-1 inline-flex size-5 items-center justify-center rounded-full text-muted-foreground hover:text-ink" aria-label={t('settings.users.rolesInfo')}>
+            <Info className="size-3.5" aria-hidden="true" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="max-w-[320px] p-3">
+          <dl className="grid gap-2 text-left">
+            {roles.map((k) => {
+              const [name, text] = roleLabel(i18n, k)
+              return (
+                <div key={k}>
+                  <dt className="font-semibold">{name}</dt>
+                  <dd className="opacity-80">{text}</dd>
+                </div>
+              )
+            })}
+          </dl>
+        </TooltipContent>
+      </Tooltip>
+    </span>
   )
 }
 

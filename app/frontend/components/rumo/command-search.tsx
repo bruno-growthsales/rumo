@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { router } from '@inertiajs/react'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { openQueue } from '@/lib/rumo'
 import { useProject } from './context'
 
 type Hit = { type: 'card' | 'solution' | 'comment'; text: string; cardId: number; cardTitle: string; projectId: number; projectName: string; solutionId?: number }
@@ -54,6 +55,21 @@ export function CommandSearch({ onNewProblem }: { onNewProblem?: (title: string)
       <CommandInput placeholder={t('search.placeholder')} value={q} onValueChange={setQ} />
       <CommandList>
         <CommandEmpty>{t('common.nothingFound')}</CommandEmpty>
+        {/* Comandos do design: fila de pendências e novo problema, à mão sem digitar. */}
+        <CommandGroup heading={t('search.commands')}>
+          <CommandItem value="comando pendencias resolver" onSelect={() => go(openQueue)}>
+            {t('queue.open')}
+            <span className="ml-auto text-xs text-muted-foreground">P</span>
+          </CommandItem>
+          {onNewProblem && (
+            <CommandItem value="comando novo problema" onSelect={() => go(() => onNewProblem(q.trim()))}>
+              {t('nav.newProblem')}
+            </CommandItem>
+          )}
+          <CommandItem value="comando meu perfil" onSelect={() => go(() => router.visit(`${base}/configuracoes/perfil`))}>
+            {t('nav.profile')}
+          </CommandItem>
+        </CommandGroup>
         <CommandGroup heading={t('search.cards')}>
           {ctx.project.cards.map((c) => (
             <CommandItem key={c.id} value={`card ${c.id} ${c.title}`} onSelect={() => go(() => ctx.openCard(c.id))}>

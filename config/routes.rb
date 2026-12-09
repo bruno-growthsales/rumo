@@ -8,7 +8,10 @@ Rails.application.routes.draw do
   resources :passwords, param: :token, only: %i[new create edit update]
   resource :registration, only: %i[new create], path: "cadastro"
 
-  resource :profile, only: :update
+  resource :profile, only: :update do
+    resource :avatar, only: %i[update destroy], module: :profiles
+  end
+  resources :avatars, only: :show
   resource :notification_preferences, only: :update
   resources :notification_reads, only: :create
   resource :search, only: :show

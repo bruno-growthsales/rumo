@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+/* Serifa editorial das notas ICE, como no design */
+@import "@fontsource/instrument-serif/latin-400.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -39,6 +41,7 @@
     --shadow-pop: var(--shadow-pop);
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-editorial: 'Instrument Serif', ui-serif, Georgia, serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);

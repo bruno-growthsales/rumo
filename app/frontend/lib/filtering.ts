@@ -23,7 +23,9 @@ export function passCard(c: Card, filters: Filter[], text: string, l: Lookup) {
   const deep = vals(filters, 'sit').length || vals(filters, 'nota').length
   const w = plain(text).trim()
   return (
-    ok('area', (v) => String(c.areaId) === v || String(c.execAreaId) === v) &&
+    // Área do problema e área que executa são filtros separados.
+    ok('area', (v) => String(c.areaId) === v) &&
+    ok('exec', (v) => String(c.execAreaId) === v) &&
     ok('etapa', (v) => String(c.stage) === v) &&
     ok('pessoa', (v) => c.ownerId === Number(v) || c.solutions.some((s) => involves(s, Number(v)))) &&
     (deep

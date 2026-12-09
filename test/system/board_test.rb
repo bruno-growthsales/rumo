@@ -13,7 +13,7 @@ class BoardTest < ApplicationSystemTestCase
     assert_text "Qual problema estamos resolvendo?"
     within("section[aria-label='Planejamento']") { click_on "Pedidos se perdem" }
     assert_text "Pronto para Executando."
-    click_on "Mover para Executando"
+    click_on "Ir pra Executando"
     assert_text "Movido pra Executando"
     assert @card.reload.executing?
   end
@@ -55,7 +55,9 @@ class BoardTest < ApplicationSystemTestCase
     idea.solutions.create!(title: "Modelo pronto", impact: 5, confidence: 5, ease: 5)
     sign_in users(:one)
     click_on "Modelo pronto"
-    find("[role=radio][aria-label='Impacto 9']").click
+    # Slider de Impacto pelo teclado: de 5 para 9.
+    slider = all("[role=slider]").first
+    4.times { slider.send_keys(:right) }
     click_on "Salvar"
     assert_no_selector "[role=dialog]"
     assert_equal 9, idea.solutions.first.reload.impact
