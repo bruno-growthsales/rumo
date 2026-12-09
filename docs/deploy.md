@@ -108,7 +108,15 @@ There is no environment variable that grants the role by email, and the first ac
 
 ### Automatic backups
 
-Rumo backs up `rumo_production` every day at 3am (Brasília time) to any S3-compatible storage: Cloudflare R2, Backblaze B2, AWS S3, Hetzner Object Storage or MinIO. Only that database matters: the cache, queue and cable databases rebuild themselves. Without `BACKUP_S3_BUCKET`, there are no automatic backups.
+Rumo backs up `rumo_production` every day at 3am (Brasília time), either to a folder on the server or to any S3-compatible storage (Cloudflare R2, Backblaze B2, AWS S3, Hetzner Object Storage or MinIO). Only that database matters: the cache, queue and cable databases rebuild themselves. Without `BACKUP_DIR` or `BACKUP_S3_BUCKET`, there are no automatic backups.
+
+#### On the server
+
+Set `BACKUP_DIR=/rails/backups`. Kamal mounts the `rumo_backups` Docker volume there, so the files outside the container survive deploys. Each file is readable only by the app user. `BACKUP_PASSPHRASE` and `BACKUP_KEEP_DAYS` work the same as below.
+
+A backup on the same disk doesn't protect you if you lose the server: copy the files somewhere else from time to time (for example `docker cp` or `scp` from the volume's path, which `docker volume inspect rumo_backups` shows).
+
+#### On S3-compatible storage
 
 1. Create a **private** bucket and an access key that can only read, write and delete in that bucket.
 2. Fill in `.env.production`:

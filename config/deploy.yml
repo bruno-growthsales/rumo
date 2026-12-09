@@ -59,7 +59,7 @@ env:
     DB_HOST: rumo-db
     DB_USER: rumo
 <% end %>
-<% %w[SMTP_ADDRESS SMTP_PORT SMTP_USERNAME BACKUP_S3_BUCKET BACKUP_S3_ENDPOINT BACKUP_S3_REGION BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_PREFIX BACKUP_S3_FORCE_PATH_STYLE BACKUP_KEEP_DAYS SENTRY_ENVIRONMENT SENTRY_TRACES_SAMPLE_RATE].each do |key| %>
+<% %w[SMTP_ADDRESS SMTP_PORT SMTP_USERNAME BACKUP_DIR BACKUP_S3_BUCKET BACKUP_S3_ENDPOINT BACKUP_S3_REGION BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_PREFIX BACKUP_S3_FORCE_PATH_STYLE BACKUP_KEEP_DAYS SENTRY_ENVIRONMENT SENTRY_TRACES_SAMPLE_RATE].each do |key| %>
 <% if ENV[key].present? %>
     <%= key %>: <%= ENV[key].to_json %>
 <% end %>
@@ -74,6 +74,12 @@ aliases:
 # Entre deploys, os arquivos do frontend da versão anterior continuam
 # disponíveis para quem está com a página aberta.
 asset_path: /rails/public/vite
+
+# Backup local: os arquivos ficam num volume do servidor, fora do container.
+<% if ENV["BACKUP_DIR"].present? %>
+volumes:
+  - "rumo_backups:<%= ENV["BACKUP_DIR"] %>"
+<% end %>
 
 builder:
   arch: <%= ENV.fetch("KAMAL_ARCH", "amd64") %>

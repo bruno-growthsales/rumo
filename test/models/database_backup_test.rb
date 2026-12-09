@@ -86,4 +86,63 @@ class DatabaseBackupTest < ActiveSupport::TestCase
   ensure
     ENV["BACKUP_S3_BUCKET"] = previous if previous
   end
+
+  test "local: grava na pasta, só o dono lê, sem arquivo provisório e sem tocar no S3" do
+    Dir.mktmpdir do |dir|
+      key = local_backup(dir).call
+      path = File.join(dir, key)
+      assert_equal "rumo_production-20261208T060000Z.dump", key
+      assert_equal "PGDMP fake dump", File.binread(path)
+      assert_equal "600", format("%o", File.stat(path).mode & 0o777)
+      assert_empty Dir.glob(File.join(dir, "*.part"))
+      assert_empty @client.api_requests
+    end
+  end
+
+  test "local com senha: o openssl abre o arquivo da pasta" do
+    Dir.mktmpdir do |dir|
+      key = local_backup(dir, "BACKUP_PASSPHRASE" => "segredo-forte").call
+      out, status = Open3.capture2({ "P" => "segredo-forte" }, "openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2",
+                                   "-iter", DatabaseBackup::ITERATIONS.to_s, "-md", "sha256", "-pass", "env:P", "-in", File.join(dir, key))
+      assert status.success?
+      assert_equal "PGDMP fake dump", out
+    end
+  end
+
+  test "local: apaga os velhos, nunca o mais novo, e lista do mais novo ao mais velho" do
+    Dir.mktmpdir do |dir|
+      old = File.join(dir, "rumo_production-20260101T060000Z.dump")
+      recent = File.join(dir, "rumo_production-20261201T060000Z.dump")
+      [ old, recent ].each { File.binwrite(_1, "x") }
+      File.utime(90.days.ago.to_time, 90.days.ago.to_time, old)
+      File.utime(7.days.ago.to_time, 7.days.ago.to_time, recent)
+      other = File.join(dir, "outra-coisa.txt").tap { File.binwrite(_1, "não mexe") }
+
+      key = local_backup(dir).call
+      assert_not File.exist?(old)
+      assert File.exist?(recent)
+      assert File.exist?(other)
+      assert_equal [ key, File.basename(recent) ], local_backup(dir).list.map(&:key)
+    end
+  end
+
+  test "configurado com pasta local ou bucket" do
+    with_env("BACKUP_DIR" => "/tmp/x", "BACKUP_S3_BUCKET" => nil) { assert DatabaseBackup.configured? }
+    with_env("BACKUP_DIR" => nil, "BACKUP_S3_BUCKET" => nil) { assert_not DatabaseBackup.configured? }
+  end
+
+  private
+    def local_backup(dir, env = {})
+      DatabaseBackup.new(env: { "BACKUP_DIR" => dir }.merge(env), client: @client, now: NOW).tap do |b|
+        b.define_singleton_method(:run_pg_dump) { |path| File.binwrite(path, "PGDMP fake dump") }
+      end
+    end
+
+    def with_env(vars)
+      previous = vars.keys.index_with { ENV[_1] }
+      vars.each { |k, v| v.nil? ? ENV.delete(k) : ENV[k] = v }
+      yield
+    ensure
+      previous.each { |k, v| v.nil? ? ENV.delete(k) : ENV[k] = v }
+    end
 end
