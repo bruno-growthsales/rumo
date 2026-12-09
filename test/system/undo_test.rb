@@ -26,7 +26,7 @@ class UndoTest < ApplicationSystemTestCase
     assert @card.reload.canceled?
     assert_equal "Sem verba este ano", @card.cancel_reason
 
-    undo
+    undo(closed: true)
     assert_text "Card de volta em Planejamento"
     assert @card.reload.planning?
   end
@@ -51,9 +51,10 @@ class UndoTest < ApplicationSystemTestCase
   end
 
   private
-    # Clica em "Desfazer" só depois que o aviso terminou de entrar: durante a
-    # animação o botão ainda se move e o clique pode se perder.
-    def undo
+    # Clica em "Desfazer" quando o aviso terminou de entrar. Se o painel ia fechar,
+    # espera a camada escura dele sumir: ainda saindo, ela pega o clique.
+    def undo(closed: false)
+      assert_no_selector "[data-slot=sheet-overlay], [data-slot=dialog-overlay]" if closed
       find("[data-sonner-toast][data-mounted='true'] button", text: "Desfazer").click
     end
 end

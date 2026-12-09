@@ -223,13 +223,13 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
         )}
       </section>
 
-      <div className="grid gap-10 lg:grid-cols-3">
+      <div className="grid gap-10 lg:grid-cols-3 [&>*]:min-w-0">
         <Bars title={t('bi.stages')} note={t('bi.perStage')} rows={byStage} />
         <Bars title={t('bi.people')} note={<>{t('bi.inUse')} <Legend /></>} rows={byWho} />
         <Bars title={t('bi.prio')} note={t('bi.byDecision')} rows={byPrio} />
       </div>
 
-      <div className="grid gap-10 lg:grid-cols-2">
+      <div className="grid gap-10 lg:grid-cols-2 [&>*]:min-w-0">
       <section>
         <Head title={t('bi.delays')} note={t('bi.sinceDue')} />
         {delays.length === 0 ? (

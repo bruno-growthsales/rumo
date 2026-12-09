@@ -158,7 +158,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto bg-paper p-0 sm:max-w-[720px]">
-        <div className="px-6 pt-6 pb-4">
+        <div className="px-4 pt-6 pb-4 sm:px-6">
           <p className={cn('mb-1 text-sm', why ? 'text-brand' : 'text-muted-foreground')} role={queue ? 'status' : undefined}>
             {context}
           </p>
@@ -167,7 +167,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
         </div>
 
         {c.stage < 3 && (
-          <section className="px-6">
+          <section className="px-4 sm:px-6">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="text-base font-semibold">{c.stage === 0 ? t('card.ideas') : t('card.solutions')}</h3>
               {canAdd && !showForm && (
@@ -177,7 +177,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
               )}
             </div>
             {showForm && (
-              <div className="grid gap-4 rounded-xl border bg-paper-3 p-5">
+              <div className="grid gap-4 rounded-xl border bg-paper-3 p-4 sm:p-5">
                 <div className="grid gap-1.5">
                   <Label htmlFor="quick-title">{c.stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}</Label>
                   <Input id="quick-title" autoFocus={add || adding} placeholder={t('sol.titlePlaceholder')} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
@@ -194,7 +194,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
                   </button>
                 )}
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="min-w-0 flex-1 text-sm text-muted-foreground">{lacks.length ? t('quick.missing', { list: lacks.join(', ') }) : ''}</span>
+                  <span className="min-w-0 flex-1 basis-full text-sm text-muted-foreground sm:basis-0">{lacks.length ? t('quick.missing', { list: lacks.join(', ') }) : ''}</span>
                   <Button variant="ghost" disabled={!dirty && c.stage === 0} onClick={() => { setDraft(EMPTY); if (c.stage > 0) setAdding(false) }}>
                     {t('quick.discard')}
                   </Button>
@@ -239,13 +239,13 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
         )}
 
         {fields && (
-          <section className="grid gap-4 px-6 pt-4 pb-2" aria-label={t(`card.sections.${SECTIONS[c.stage]}` as Key)}>
+          <section className="grid gap-4 px-4 pt-4 pb-2 sm:px-6" aria-label={t(`card.sections.${SECTIONS[c.stage]}` as Key)}>
             <h3 className="text-base font-semibold">{t(`card.sections.${SECTIONS[c.stage]}` as Key)}</h3>
             {fields}
           </section>
         )}
 
-        <div className="mt-2 grid gap-3 border-t px-6 py-4">
+        <div className="mt-2 grid gap-3 border-t px-4 py-4 sm:px-6">
           {(dirty || (c.stage < 4 && miss.length > 0)) && (
             <p className="text-sm text-muted-foreground">
               {dirty ? t('quick.saveFirst') : `${t('card.toGo', { stage: next })} ${miss.map((m) => reqText(ctx.i18n, m)).join(', ')}.`}

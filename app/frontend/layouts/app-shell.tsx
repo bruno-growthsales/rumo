@@ -100,10 +100,10 @@ export function AppShell({ projectId, all = false, tab, onNewProblem, children }
         <header className="sticky top-0 z-30 border-b border-line bg-chrome backdrop-blur-md">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 md:px-6">
             <Link href="/" aria-label={t('nav.home')}>
-              <Logo />
+              <Logo compact />
             </Link>
             <Select value={all ? 'todos' : String(projectId)} onValueChange={(v) => router.visit(v === 'novo' ? '/projects/new' : `/projects/${v}`)}>
-              <SelectTrigger className="h-9 w-[180px] bg-paper-3 sm:w-[200px]" aria-label={`${t('nav.project')}: ${all ? t('nav.allProjects') : (projects.find((p) => p.id === projectId)?.name ?? '')}`}>
+              <SelectTrigger className="h-9 w-[150px] bg-paper-3 sm:w-[200px]" aria-label={`${t('nav.project')}: ${all ? t('nav.allProjects') : (projects.find((p) => p.id === projectId)?.name ?? '')}`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -119,7 +119,7 @@ export function AppShell({ projectId, all = false, tab, onNewProblem, children }
                 <SelectItem value="novo">{t('nav.newProject')}</SelectItem>
               </SelectContent>
             </Select>
-            <nav aria-label={t('nav.screens')} className="order-last flex w-full gap-1 overflow-x-auto rounded-lg bg-paper-2 p-1 md:order-none md:w-auto">
+            <nav aria-label={t('nav.screens')} className="order-last flex w-full gap-1 overflow-x-auto rounded-lg bg-paper-2 p-1 [scrollbar-width:none] md:order-none md:w-auto">
               {TABS.map((x) => (
                 <Link
                   key={x.value}
