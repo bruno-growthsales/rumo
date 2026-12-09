@@ -59,3 +59,10 @@ gem "vite_rails", ">= 3.11"
 gem "rails-i18n", ">= 8.1"
 
 gem "csv", ">= 3.3"
+
+# Backup do Postgres em storage compatível com S3 (R2, B2, S3, MinIO...)
+gem "aws-sdk-s3"
+
+# Erros e jobs agendados: Sentry ou compatível (GlitchTip, Bugsink). Desligado sem SENTRY_DSN.
+gem "sentry-ruby"
+gem "sentry-rails"
