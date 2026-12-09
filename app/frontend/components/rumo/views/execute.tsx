@@ -63,7 +63,9 @@ export function Execute({ cards }: { cards: Card[] }) {
 
   const status = (c: Card, s: Solution) => {
     const late = lateSol(c, s, today)
-    const text = s.effectiveDue ? t(late ? 'execute.lateSince' : 'execute.until', { date: fmt(s.effectiveDue) }) : t('execute.noDue')
+    const due = s.effectiveDue ? t(late ? 'execute.lateSince' : 'execute.until', { date: fmt(s.effectiveDue) }) : t('execute.noDue')
+    // Prazo que já mudou fica visível: quem remarca muito precisa ser visto.
+    const text = s.dueMoved ? `${due} · ${t('sol.dueMoved', { count: s.dueMoved })}` : due
     return { text, hot: late || !s.effectiveDue || !s.assigneeIds.length }
   }
 

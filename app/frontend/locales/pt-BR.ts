@@ -86,7 +86,7 @@ export const ptBR = {
     expand: 'Expandir', collapse: 'Recolher',
   },
   sol: {
-    missingScores: 'as três notas', badRange: 'o prazo vem antes do início', badStepRange: 'um passo termina antes de começar', stepAfterDue: 'um passo passa do prazo da solução', stopUsing: 'Tirar de uso', inUse: 'Em uso', queued: 'Na fila', done: 'Concluída', blocked: 'Travada', use: 'Usar', until: 'até {date}', stepsDone: '{done}/{count} passos',
+    missingScores: 'as três notas', badRange: 'o prazo vem antes do início', badStepRange: 'um passo termina antes de começar', stepAfterDue: 'um passo passa do prazo da solução', stopUsing: 'Tirar de uso', inUse: 'Em uso', queued: 'Na fila', done: 'Concluída', blocked: 'Travada', use: 'Usar', until: 'até {date}', stepsDone: '{done}/{count} passos', dueMoved: { one: 'remarcada 1 vez', other: 'remarcada {count} vezes' },
     newIdea: 'Nova ideia', newSolution: 'Nova solução', editIdea: 'Editar ideia', editSolution: 'Editar solução', idea: 'Ideia', solution: 'Solução',
     titlePlaceholder: 'Comece com um verbo', iceScore: 'Nota ICE', noScore: 'Sem nota', useThis: 'Usar esta ideia', useThisSolution: 'Usar esta solução',
     owners: 'Responsáveis', steps: 'Passos', stepsHint: '(opcional: sem data própria, a solução usa o período dos passos)', step: 'Passo', stepN: 'Passo {n}',

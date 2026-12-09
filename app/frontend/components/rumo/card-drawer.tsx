@@ -400,6 +400,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                               <span className={cn('block truncate text-xs', s.blocked ? 'text-danger-2' : 'text-muted-foreground')}>
                                 {s.inUse ? (s.done ? t('sol.done') : s.blocked ? t('sol.blocked') : t('sol.inUse')) : t(`decisions.${d}`)}
                                 {s.effectiveDue ? ` · ${t('sol.until', { date: fmt(s.effectiveDue) })}` : ''}
+                                {doing && s.dueMoved ? ` · ${t('sol.dueMoved', { count: s.dueMoved })}` : ''}
                                 {s.steps.length ? ` · ${t('sol.stepsDone', { done: s.steps.filter((x) => x.done).length, count: s.steps.length })}` : ''}
                               </span>
                             </button>

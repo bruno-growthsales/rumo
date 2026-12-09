@@ -85,7 +85,7 @@ export const en: Messages = {
     expand: 'Expand', collapse: 'Collapse',
   },
   sol: {
-    missingScores: 'all three scores', badRange: 'the due date is before the start', badStepRange: 'a step ends before it starts', stepAfterDue: 'a step goes past the solution due date', stopUsing: 'Stop using', inUse: 'In use', queued: 'Queued', done: 'Done', blocked: 'Blocked', use: 'Use', until: 'until {date}', stepsDone: '{done}/{count} steps',
+    missingScores: 'all three scores', badRange: 'the due date is before the start', badStepRange: 'a step ends before it starts', stepAfterDue: 'a step goes past the solution due date', stopUsing: 'Stop using', inUse: 'In use', queued: 'Queued', done: 'Done', blocked: 'Blocked', use: 'Use', until: 'until {date}', stepsDone: '{done}/{count} steps', dueMoved: { one: 'rescheduled once', other: 'rescheduled {count} times' },
     newIdea: 'New idea', newSolution: 'New solution', editIdea: 'Edit idea', editSolution: 'Edit solution', idea: 'Idea', solution: 'Solution',
     titlePlaceholder: 'Start with a verb', iceScore: 'ICE score', noScore: 'No score', useThis: 'Use this idea', useThisSolution: 'Use this solution',
     owners: 'Owners', steps: 'Steps', stepsHint: '(optional: without its own dates, the solution uses the steps’ period)', step: 'Step', stepN: 'Step {n}',

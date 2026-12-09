@@ -59,6 +59,7 @@ export type Solution = {
   dueOn: string | null
   effectiveStart: string | null
   effectiveDue: string | null
+  dueMoved: number
   readyCriteria: string | null
   fallbackPlan: string | null
   assigneeIds: number[]

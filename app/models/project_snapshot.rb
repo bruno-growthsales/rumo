@@ -31,6 +31,9 @@ class ProjectSnapshot
       @project.cards.includes(:project, :owner, :comments, solutions: [ :assignees, { steps: :assignees } ]).order(:stage, :position, :id)
     end
 
+    # Uma consulta só para o projeto inteiro, em vez de uma por solução.
+    def due_moves = @due_moves ||= @project.activity_logs.due_moves
+
     def card(c)
       {
         id: c.id, stage: c.stage_number, position: c.position, title: c.title, impact: c.impact,
@@ -52,7 +55,7 @@ class ProjectSnapshot
         id: s.id, title: s.title, ice: s.ice, evidence: s.evidence, position: s.position,
         inUse: s.in_use, done: s.done, blocked: s.blocked,
         startsOn: s.starts_on&.iso8601, dueOn: s.due_on&.iso8601,
-        effectiveStart: s.effective_start&.iso8601, effectiveDue: s.effective_due&.iso8601,
+        effectiveStart: s.effective_start&.iso8601, effectiveDue: s.effective_due&.iso8601, dueMoved: due_moves.fetch(s.id, 0),
         readyCriteria: s.ready_criteria, fallbackPlan: s.fallback_plan,
         assigneeIds: s.assignees.map(&:id),
         steps: s.steps.map { |st| { id: st.id, title: st.title, done: st.done, startsOn: st.starts_on&.iso8601, dueOn: st.due_on&.iso8601, assigneeIds: st.assignees.map(&:id) } }

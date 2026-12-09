@@ -85,7 +85,7 @@ export const es: Messages = {
     expand: 'Expandir', collapse: 'Contraer',
   },
   sol: {
-    missingScores: 'las tres notas', badRange: 'el plazo es antes del inicio', badStepRange: 'un paso termina antes de empezar', stepAfterDue: 'un paso pasa del plazo de la solución', stopUsing: 'Dejar de usar', inUse: 'En uso', queued: 'En la fila', done: 'Terminada', blocked: 'Trabada', use: 'Usar', until: 'hasta el {date}', stepsDone: '{done}/{count} pasos',
+    missingScores: 'las tres notas', badRange: 'el plazo es antes del inicio', badStepRange: 'un paso termina antes de empezar', stepAfterDue: 'un paso pasa del plazo de la solución', stopUsing: 'Dejar de usar', inUse: 'En uso', queued: 'En la fila', done: 'Terminada', blocked: 'Trabada', use: 'Usar', until: 'hasta el {date}', stepsDone: '{done}/{count} pasos', dueMoved: { one: 'reprogramada 1 vez', other: 'reprogramada {count} veces' },
     newIdea: 'Nueva idea', newSolution: 'Nueva solución', editIdea: 'Editar idea', editSolution: 'Editar solución', idea: 'Idea', solution: 'Solución',
     titlePlaceholder: 'Empieza con un verbo', iceScore: 'Puntaje ICE', noScore: 'Sin puntaje', useThis: 'Usar esta idea', useThisSolution: 'Usar esta solución',
     owners: 'Responsables', steps: 'Pasos', stepsHint: '(opcional: sin fechas propias, la solución usa el período de los pasos)', step: 'Paso', stepN: 'Paso {n}',

@@ -44,6 +44,21 @@ class ScreensTest < ApplicationSystemTestCase
     assert_equal [ 8, 8, 8 ], [ sol.impact, sol.confidence, sol.ease ]
   end
 
+  test "fazer mostra quantas vezes o prazo foi remarcado" do
+    Current.session = users(:one).sessions.create!
+    @card.move_to!(2)
+    sol = @card.solutions.first
+    late = Date.current - 2
+    @card.log!(kind: "acao", what: "solution.due_on", from: (late - 5).iso8601, to: (late - 1).iso8601, solution: sol)
+    @card.log!(kind: "acao", what: "solution.due_on", from: (late - 1).iso8601, to: late.iso8601, solution: sol)
+    sol.update_columns(due_on: late)
+    Current.reset
+
+    sign_in users(:one)
+    visit "/projects/#{@project.id}/fazer"
+    assert_selector ".text-danger-2", text: /\Aatrasada desde #{late.day} \S+ · remarcada 2 vezes\z/
+  end
+
   test "lista edita o responsável e as datas na própria linha" do
     sign_in users(:one)
     click_on "Lista"
