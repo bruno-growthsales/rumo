@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -113,7 +113,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
     t.string "role", default: "colaborador", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "accepted_at"
+    t.bigint "invited_by_id"
     t.index ["area_id"], name: "index_memberships_on_area_id"
+    t.index ["invited_by_id"], name: "index_memberships_on_invited_by_id"
     t.index ["project_id", "user_id"], name: "index_memberships_on_project_id_and_user_id", unique: true
     t.index ["project_id"], name: "index_memberships_on_project_id"
     t.index ["user_id"], name: "index_memberships_on_user_id"
@@ -217,6 +220,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   add_foreign_key "memberships", "areas"
   add_foreign_key "memberships", "projects"
   add_foreign_key "memberships", "users"
+  add_foreign_key "memberships", "users", column: "invited_by_id", on_delete: :nullify
   add_foreign_key "notification_preferences", "users"
   add_foreign_key "notification_reads", "users"
   add_foreign_key "sessions", "users"

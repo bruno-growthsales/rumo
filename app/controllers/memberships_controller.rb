@@ -1,5 +1,6 @@
-# Pessoas do projeto. Convidar cria a conta (se não existir) e manda o link para definir senha.
-# A resposta é a mesma com ou sem conta, para não revelar quem já usa o Rumo.
+# Pessoas do projeto. Convidar cria um convite pendente (e a conta, se não existir);
+# a pessoa só entra depois de aceitar. A resposta e o que aparece na lista são os
+# mesmos com ou sem conta, para não revelar quem já usa o Rumo.
 class MembershipsController < ApplicationController
   before_action { deny! unless permission.can_admin? }
   # Limite por pessoa somando todos os projetos, já que qualquer um pode criar projeto
@@ -15,11 +16,11 @@ class MembershipsController < ApplicationController
       return back_with_errors(user) unless user.persisted?
       created = true
     end
-    membership = current_project.memberships.new(user:, role: Membership::ROLES.include?(params[:role]) ? params[:role] : "colaborador", area_id: current_project.areas.find_by(id: params[:area_id])&.id)
-    return back_with_errors(membership) unless membership.save
+    invitation = current_project.invitations.new(user:, invited_by: Current.user, role: Membership::ROLES.include?(params[:role]) ? params[:role] : "colaborador", area_id: current_project.areas.find_by(id: params[:area_id])&.id)
+    return back_with_errors(invitation) unless invitation.save
 
-    # Quem já tem conta não entra calado: recebe aviso de quem o adicionou
-    mail = created ? PasswordsMailer.invite(user, current_project) : NotificationsMailer.added(user, current_project, Current.user)
+    # Conta nova define a senha antes; conta existente aceita ou recusa ao entrar
+    mail = created ? PasswordsMailer.invite(user, current_project, Current.user) : NotificationsMailer.invited(user, current_project, Current.user)
     mail.deliver_later
     redirect_back_or_to settings_path(current_project, tab: "usuarios"), notice: t("flash.member_added", email:)
   end
@@ -29,13 +30,12 @@ class MembershipsController < ApplicationController
     membership.update(membership_params) ? redirect_back_or_to(settings_path(current_project, tab: "usuarios")) : back_with_errors(membership)
   end
 
+  # Remove um membro ou cancela um convite pendente, sempre deste projeto.
   def destroy
-    membership = current_project.memberships.find(params[:id])
-    if membership.admin? && current_project.memberships.where(role: "admin").count == 1
-      return redirect_back_or_to settings_path(current_project, tab: "usuarios"), alert: t("flash.last_admin")
-    end
+    membership = Membership.where(project: current_project).find(params[:id])
+    return redirect_back_or_to settings_path(current_project, tab: "usuarios"), alert: t("flash.last_admin") if membership.last_admin?
     membership.destroy!
-    redirect_back_or_to settings_path(current_project, tab: "usuarios"), notice: t("flash.member_removed")
+    redirect_back_or_to settings_path(current_project, tab: "usuarios"), notice: t(membership.pending? ? "flash.invitation_canceled" : "flash.member_removed")
   end
 
   private

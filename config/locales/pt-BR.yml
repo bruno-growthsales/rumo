@@ -72,9 +72,13 @@ pt-BR:
     idea_removed: Ideia removida
     solution_removed: Solução removida
     profile_saved: Perfil salvo
-    member_added: "%{email} foi adicionado ao projeto e vai receber um e-mail."
+    member_added: "%{email} foi convidado para o projeto e vai receber um e-mail."
     last_admin: O projeto precisa de pelo menos um administrador
     member_removed: Removido do projeto
+    invitation_canceled: Convite cancelado
+    invitation_accepted: "Agora você faz parte de %{project}"
+    invitation_declined: Convite recusado
+    left_project: "Você saiu de %{project}"
     area_in_use: "Área em uso: troque nos cards antes de remover"
     rate_limited: Muitas tentativas. Tente de novo em alguns minutos.
     invites_limited: Muitos convites em pouco tempo. Tente de novo mais tarde.
@@ -120,14 +124,17 @@ pt-BR:
       expires: "O link vale por %{time}. Se não foi você que pediu, ignore este e-mail."
     invite:
       subject: "Você foi convidado para %{project} no Rumo"
-      body: "Você foi convidado para o projeto %{project} no Rumo."
-      body_html: "Você foi convidado para o projeto <strong>%{project}</strong> no Rumo."
+      body: "%{inviter} convidou você para o projeto %{project} no Rumo."
+      body_html: "%{inviter} convidou você para o projeto <strong>%{project}</strong> no Rumo."
+      next: "Crie sua senha e, ao entrar no Rumo, aceite o convite."
       link: Criar minha senha
-    added:
-      subject: "Você foi adicionado a %{project} no Rumo"
-      body: "%{inviter} (%{email}) adicionou você ao projeto %{project} no Rumo."
-      body_html: "%{inviter} (%{email}) adicionou você ao projeto <strong>%{project}</strong> no Rumo."
-      unknown: Se você não conhece esse projeto ou essa pessoa, peça para ela remover você.
+    invited:
+      subject: "Convite para %{project} no Rumo"
+      body: "%{inviter} (%{email}) convidou você para o projeto %{project} no Rumo."
+      body_html: "%{inviter} (%{email}) convidou você para o projeto <strong>%{project}</strong> no Rumo."
+      next: Entre no Rumo para aceitar ou recusar. Você só entra no projeto se aceitar.
+      link: Ver o convite
+      unknown: Se você não conhece esse projeto ou essa pessoa, é só recusar.
     deadlines:
       subject:
         one: "Rumo: 1 prazo pede atenção"

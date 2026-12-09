@@ -155,16 +155,19 @@ export const es: Messages = {
     forgotTitle: 'Olvidé mi contraseña', forgotSubtitle: 'Te enviamos un enlace para crear una nueva.', sendLink: 'Enviar enlace', backToLogin: 'Volver al inicio de sesión',
     resetTitle: 'Nueva contraseña', newPassword: 'Nueva contraseña', repeatPassword: 'Repite la contraseña', savePassword: 'Guardar contraseña',
   },
+  invitations: { title: 'Invitaciones para ti', hint: 'Solo entras al proyecto si aceptas.', from: '{inviter} te invitó a {project}.', to: 'Te invitaron a {project}.', accept: 'Aceptar', decline: 'Rechazar', acceptIn: 'Aceptar invitación a {project}', declineIn: 'Rechazar invitación a {project}' },
   projectNew: { title: 'Nuevo proyecto', subtitle: 'Elige una plantilla para empezar con las áreas correctas. Puedes cambiarlo después.', name: 'Nombre del proyecto', template: 'Plantilla', create: 'Crear proyecto' },
   templates: { company: 'Empresa', digital_product: 'Producto digital', event: 'Evento', campaign: 'Campaña', blank: 'En blanco' },
   settings: {
     title: 'Configuración', sections: 'Secciones',
     tabs: { perfil: 'Perfil', avisos: 'Notificaciones', usuarios: 'Usuarios', areas: 'Áreas', quadro: 'Tablero', projeto: 'Proyecto', historico: 'Historial' },
     profile: { roleIn: '{role} en {project}', job: 'Cargo', newPassword: 'Nueva contraseña', keepPassword: 'Déjala en blanco para mantenerla', color: 'Color de las iniciales', save: 'Guardar perfil', language: 'Idioma de la interfaz', currentPassword: 'Contraseña actual', currentPasswordHint: 'Para cambiar el correo o la contraseña, confirma tu contraseña actual.' },
+    leave: { title: 'Salir del proyecto', hint: 'Pierdes el acceso a {project}. Para volver, alguien tiene que invitarte de nuevo.', button: 'Salir del proyecto', confirm: '¿Salir de {project}?', confirmBtn: 'Salir' },
     notices: { forUser: 'Lo que le llega a {name}', bell: 'En la app', mail: 'Por correo', bellOf: '{name}: en la app', mailOf: '{name}: por correo' },
     users: {
       name: 'Nombre', email: 'Correo', area: 'Área', role: 'Tipo de usuario', areaOf: 'Área de {name}', roleOf: 'Tipo de usuario de {name}', removeFrom: 'Quitar a {name} del proyecto',
-      add: 'Agregar persona', addHint: 'La persona recibe un correo avisando. Quien todavía no tiene cuenta crea la contraseña desde él.', addBtn: 'Agregar', alreadyIn: 'Ya está en el proyecto', roles: 'Tipos de usuario', newRole: 'Tipo de usuario de la nueva persona',
+      add: 'Invitar persona', addHint: 'La persona recibe un correo con la invitación y solo entra al proyecto si acepta. Quien todavía no tiene cuenta crea la contraseña desde él.', addBtn: 'Invitar', alreadyIn: 'Ya está en el proyecto o ya fue invitada', roles: 'Tipos de usuario', newRole: 'Tipo de usuario de la nueva persona',
+      pending: 'Invitaciones pendientes', pendingHint: 'Quienes todavía no aceptaron. La persona entra al proyecto cuando acepta.', cancelInvite: 'Cancelar invitación', cancelInviteFor: 'Cancelar invitación de {email}',
     },
     areas: { new: 'Nueva área', nameOf: 'Nombre del área {name}', noUse: 'sin uso', hint: 'Un área en uso se puede renombrar, pero no eliminar.', removeName: 'Eliminar {name}' },
     board: {

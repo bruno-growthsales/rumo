@@ -5,7 +5,9 @@ class Project < ApplicationRecord
   LIST_COLUMNS = %w[etapa ice decisao who due progresso area goal].freeze
   DEFAULT_LIST_COLUMNS = %w[etapa ice decisao who due progresso area].freeze
 
-  has_many :memberships, dependent: :destroy
+  # Membros são só os que aceitaram; convites pendentes não aparecem nem recebem nada
+  has_many :memberships, -> { accepted }, dependent: :destroy
+  has_many :invitations, -> { pending }, class_name: "Membership", dependent: :destroy
   has_many :users, through: :memberships
   has_many :areas, -> { order(:position, :name) }, dependent: :destroy
   has_many :cards, dependent: :destroy
@@ -23,7 +25,7 @@ class Project < ApplicationRecord
       Array(I18n.t("templates.#{key}.areas")).each_with_index do |area, i|
         project.areas.create!(name: area, position: i)
       end
-      project.memberships.create!(user: admin, role: "admin")
+      project.memberships.create!(user: admin, role: "admin", accepted_at: Time.current)
       project
     end
   end

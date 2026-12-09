@@ -33,7 +33,13 @@ export type SharedProps = {
   auth?: { user: AuthUser }
   projects?: { id: number; name: string }[]
   notifications?: Notice[]
+  invitations?: Invitation[]
 }
+
+// Convite pendente de quem está logado: só o projeto e quem convidou.
+export type Invitation = { id: number; projectName: string; inviterName: string | null }
+// Convite pendente visto pelo administrador: só o e-mail digitado e o tipo de cadastro.
+export type PendingInvitation = { id: number; email: string; role: Role }
 
 export type Member = { id: number; name: string; initials: string; color: Color; job: string | null; email: string; role: Role; areaId: number | null; membershipId: number }
 export type Area = { id: number; name: string }

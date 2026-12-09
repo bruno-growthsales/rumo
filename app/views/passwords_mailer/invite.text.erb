@@ -1,4 +1,6 @@
 <%= t("mailer.hello", name: @user.name) %>
 
-<%= t("mailer.invite.body", project: @project.name) %>
-<%= t("mailer.invite.link") %>: <%= edit_password_url(@user.password_reset_token) %>
+<%= t("mailer.invite.body", inviter: @inviter.name, project: @project.name) %>
+<%= t("mailer.invite.next") %>
+
+<%= t("mailer.invite.link") %>: <%= edit_password_url(@user.generate_token_for(:invitation)) %>

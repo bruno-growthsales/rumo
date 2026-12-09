@@ -10,6 +10,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { NotificationsBell } from '@/components/rumo/notifications'
+import { InvitationsPanel } from '@/components/rumo/invitations'
 import { Logo } from '@/components/rumo/logo'
 import { send } from '@/lib/actions'
 import { COLORS } from '@/lib/rumo'
@@ -169,6 +170,7 @@ export function AppShell({ projectId, tab, onNewProblem, children }: Props) {
           </div>
         </header>
         <main id="conteudo" className="mx-auto max-w-[1600px] px-4 py-6 md:px-6">
+          <InvitationsPanel className="mb-6" />
           {children}
         </main>
         <Toaster position="bottom-center" />

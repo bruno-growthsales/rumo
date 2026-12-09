@@ -72,9 +72,13 @@ en:
     idea_removed: Idea removed
     solution_removed: Solution removed
     profile_saved: Profile saved
-    member_added: "%{email} was added to the project and will get an email."
+    member_added: "%{email} was invited to the project and will get an email."
     last_admin: The project needs at least one admin
     member_removed: Removed from the project
+    invitation_canceled: Invitation canceled
+    invitation_accepted: "You are now part of %{project}"
+    invitation_declined: Invitation declined
+    left_project: "You left %{project}"
     area_in_use: "Area in use: change it on the cards before removing"
     rate_limited: Too many attempts. Try again in a few minutes.
     invites_limited: Too many invitations in a short time. Try again later.
@@ -120,14 +124,17 @@ en:
       expires: "The link is valid for %{time}. If you didn't ask for it, ignore this email."
     invite:
       subject: "You were invited to %{project} on Rumo"
-      body: "You were invited to the project %{project} on Rumo."
-      body_html: "You were invited to the project <strong>%{project}</strong> on Rumo."
+      body: "%{inviter} invited you to the project %{project} on Rumo."
+      body_html: "%{inviter} invited you to the project <strong>%{project}</strong> on Rumo."
+      next: "Create your password and, once you sign in to Rumo, accept the invitation."
       link: Create my password
-    added:
-      subject: "You were added to %{project} on Rumo"
-      body: "%{inviter} (%{email}) added you to the project %{project} on Rumo."
-      body_html: "%{inviter} (%{email}) added you to the project <strong>%{project}</strong> on Rumo."
-      unknown: If you don't know this project or this person, ask them to remove you.
+    invited:
+      subject: "Invitation to %{project} on Rumo"
+      body: "%{inviter} (%{email}) invited you to the project %{project} on Rumo."
+      body_html: "%{inviter} (%{email}) invited you to the project <strong>%{project}</strong> on Rumo."
+      next: Sign in to Rumo to accept or decline. You only join the project if you accept.
+      link: See the invitation
+      unknown: If you don't know this project or this person, just decline.
     deadlines:
       subject:
         one: "Rumo: 1 deadline needs attention"

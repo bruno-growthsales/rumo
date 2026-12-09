@@ -12,12 +12,19 @@ Rails.application.routes.draw do
   resource :notification_preferences, only: :update
   resources :notification_reads, only: :create
   resource :search, only: :show
+  resources :invitations, only: [] do
+    member do
+      post :accept
+      post :decline
+    end
+  end
 
   resources :projects, only: %i[new create] do
     resources :cards, only: :create do
       post :reorder, on: :collection
     end
     resources :memberships, only: %i[create update destroy]
+    resource :own_membership, only: :destroy, path: "membership"
     resources :areas, only: %i[create update destroy]
     resource :import, only: :create do
       get :template
