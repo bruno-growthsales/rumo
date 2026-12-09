@@ -28,7 +28,9 @@ export const TABS = [
 ] as const satisfies readonly { value: string; label: Key }[]
 export type Tab = (typeof TABS)[number]['value']
 
-type Props = { projectId: number; tab: Tab; onNewProblem?: () => void; children: ReactNode }
+// all: visão "Todos os projetos". projectId continua sendo um projeto de verdade, usado
+// em Configurações, Perfil e Avisos, que sempre pedem um projeto concreto.
+type Props = { projectId: number; all?: boolean; tab: Tab; onNewProblem?: () => void; children: ReactNode }
 
 // Toasts das mensagens do servidor (notice/alert).
 export function useFlashToasts() {
@@ -81,12 +83,13 @@ export function PreferenceItems() {
   )
 }
 
-export function AppShell({ projectId, tab, onNewProblem, children }: Props) {
+export function AppShell({ projectId, all = false, tab, onNewProblem, children }: Props) {
   const { t } = useI18n()
   const { auth, projects = [] } = usePage().props
   useFlashToasts()
   const user = auth?.user
-  const href = (v: Tab) => (v === 'ajustes' ? `/projects/${projectId}/configuracoes` : v === 'quadro' ? `/projects/${projectId}` : `/projects/${projectId}/${v}`)
+  const base = all ? '/projects/todos' : `/projects/${projectId}`
+  const href = (v: Tab) => (v === 'ajustes' ? `/projects/${projectId}/configuracoes` : v === 'quadro' ? base : `${base}/${v}`)
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -99,11 +102,14 @@ export function AppShell({ projectId, tab, onNewProblem, children }: Props) {
             <Link href="/" aria-label={t('nav.home')}>
               <Logo />
             </Link>
-            <Select value={String(projectId)} onValueChange={(v) => router.visit(v === 'novo' ? '/projects/new' : `/projects/${v}`)}>
-              <SelectTrigger className="h-9 w-[180px] bg-paper-3 sm:w-[200px]" aria-label={`${t('nav.project')}: ${projects.find((p) => p.id === projectId)?.name ?? ''}`}>
+            <Select value={all ? 'todos' : String(projectId)} onValueChange={(v) => router.visit(v === 'novo' ? '/projects/new' : `/projects/${v}`)}>
+              <SelectTrigger className="h-9 w-[180px] bg-paper-3 sm:w-[200px]" aria-label={`${t('nav.project')}: ${all ? t('nav.allProjects') : (projects.find((p) => p.id === projectId)?.name ?? '')}`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                {/* Como no protótipo: junta os cards de todos os projetos em que a pessoa é membro. */}
+                <SelectItem value="todos">{t('nav.allProjects')}</SelectItem>
+                <SelectSeparator />
                 {projects.map((p) => (
                   <SelectItem key={p.id} value={String(p.id)}>
                     {p.name}

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import type { Card, Color, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { COLORS, DECISION_COLOR, byRank, cardScore, decision, dueOf, lateSol, nota, progress, solScore } from '@/lib/rumo'
+import { COLORS, DECISION_COLOR, byCardRank, byRank, cardScore, decision, dueOf, lateSol, nota, progress, solScore } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -55,22 +55,24 @@ export function ListView({ cards }: { cards: Card[] }) {
   const { t, locale, fmt } = ctx.i18n
   const [closed, setClosed] = useState<Record<number, boolean>>({})
   const [all, setAll] = useState<Record<number, boolean>>({})
-  const mode = ctx.project.iceMode
   const cols = ctx.project.board.listColumns
   const grid = { gridTemplateColumns: `minmax(260px,1fr) ${cols.map((c) => WIDTH[c] ?? '120px').join(' ')}` }
   const stageColor = (i: number): Color => ctx.project.board.stages[i]?.color ?? 'cinza'
   const stages: [string, string][] = [0, 1, 2, 3, 4].map((i) => [String(i), ctx.stage(i)])
 
+  // Modo ICE, permissões, pessoas e áreas vêm do projeto do card ("Todos os projetos").
   const cardCells = (c: Card): Record<string, ReactNode> => {
+    const scope = ctx.scopeOf(c)
+    const mode = scope.iceMode
     const [done, total] = progress(c)
     const score = cardScore(c, mode)
     const due = dueOf(c)
     const late = c.stage === 2 && c.solutions.some((s) => lateSol(c, s, ctx.today))
     return {
-      etapa: <ColorSelect value={String(c.stage)} color={stageColor(c.stage)} options={stages} disabled={!ctx.permission.canMove} label={t('list.stageOf', { title: c.title })} onChange={(v) => api.move(c.id, Number(v), VIA)} />,
+      etapa: <ColorSelect value={String(c.stage)} color={stageColor(c.stage)} options={stages} disabled={!scope.permission.canMove} label={t('list.stageOf', { title: c.title })} onChange={(v) => api.move(c.id, Number(v), VIA)} />,
       ice: <span className="text-sm tabular-nums">{nota(score, mode, locale)}</span>,
       decisao: null,
-      who: c.stage > 0 ? <PeoplePicker members={ctx.project.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={c.stage === 1 && !c.ownerId} disabled={!c.canEdit} label={t('card.fields.owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, VIA)} /> : null,
+      who: c.stage > 0 ? <PeoplePicker members={scope.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={c.stage === 1 && !c.ownerId} disabled={!c.canEdit} label={t('card.fields.owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, VIA)} /> : null,
       due: late && due ? (
         <span className="inline-flex h-7 items-center rounded-full bg-danger-100 px-2.5 text-xs font-medium text-danger-2">{t('list.lateOn', { date: fmt(due) })}</span>
       ) : (
@@ -84,7 +86,7 @@ export function ListView({ cards }: { cards: Card[] }) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="none">{t('common.noArea')}</SelectItem>
-            {ctx.project.areas.map((a) => (
+            {scope.areas.map((a) => (
               <SelectItem key={a.id} value={String(a.id)}>
                 {a.name}
               </SelectItem>
@@ -97,6 +99,8 @@ export function ListView({ cards }: { cards: Card[] }) {
   }
 
   const solCells = (c: Card, s: Solution): Record<string, ReactNode> => {
+    const scope = ctx.scopeOf(c)
+    const mode = scope.iceMode
     const sc = solScore(s, mode)
     const editable = c.canEdit && c.stage < 3 && !s.done
     return {
@@ -107,7 +111,7 @@ export function ListView({ cards }: { cards: Card[] }) {
       ),
       ice: <button type="button" className="text-sm tabular-nums hover:underline" onClick={() => ctx.editSolution(c, s)}>{nota(sc, mode, locale)}</button>,
       decisao: <Pill color={DECISION_COLOR[decision(sc, mode)]}>{t(`decisions.${decision(sc, mode)}`)}</Pill>,
-      who: s.inUse || s.assigneeIds.length ? <PeoplePicker members={ctx.project.members} value={s.assigneeIds} need={s.inUse && !s.done && !s.assigneeIds.length} disabled={!c.canEdit} onChange={(ids) => api.updateSolution(s.id, { assignee_ids: ids }, VIA)} /> : null,
+      who: s.inUse || s.assigneeIds.length ? <PeoplePicker members={scope.members} value={s.assigneeIds} need={s.inUse && !s.done && !s.assigneeIds.length} disabled={!c.canEdit} onChange={(ids) => api.updateSolution(s.id, { assignee_ids: ids }, VIA)} /> : null,
       due:
         s.inUse || s.dueOn ? (
           <DateRange pill start={s.effectiveStart} end={s.effectiveDue} late={lateSol(c, s, ctx.today)} need={s.inUse && !s.done} name={t('list.datesOf', { title: s.title })} onChange={c.canEdit ? (a, b) => api.updateSolution(s.id, { starts_on: a, due_on: b }, VIA) : undefined} />
@@ -127,7 +131,7 @@ export function ListView({ cards }: { cards: Card[] }) {
         </div>
         {/* Ordem do design: o que está andando primeiro. */}
         {[2, 1, 0, 3, 4].map((i) => {
-          const list = cards.filter((c) => c.stage === i).sort((a, b) => cardScore(b, mode) - cardScore(a, mode))
+          const list = cards.filter((c) => c.stage === i).sort(byCardRank(ctx.modeOf))
           if (!list.length) return null
           const color = COLORS[stageColor(i)]
           return (
@@ -140,7 +144,7 @@ export function ListView({ cards }: { cards: Card[] }) {
               {list.map((c) => {
                 const open = !closed[c.id]
                 const cells = cardCells(c)
-                const sorted = [...c.solutions].sort((a, b) => Number(b.inUse) - Number(a.inUse) || byRank(mode)(a, b))
+                const sorted = [...c.solutions].sort((a, b) => Number(b.inUse) - Number(a.inUse) || byRank(ctx.modeOf(c))(a, b))
                 // Depois da Ideia, só as escolhidas; as outras ficam em "N não escolhidas".
                 const fold = c.stage > 0 && sorted.some((s) => s.inUse)
                 const sols = fold && !all[c.id] ? sorted.filter((s) => s.inUse) : sorted
@@ -155,6 +159,7 @@ export function ListView({ cards }: { cards: Card[] }) {
                         <button type="button" className="truncate text-left font-semibold hover:underline" onClick={() => ctx.openCard(c.id)}>
                           {c.title}
                         </button>
+                        {ctx.all && <span className="shrink-0 truncate text-xs text-muted-foreground">{ctx.scopeOf(c).name}</span>}
                         {c.canEdit && c.stage < 3 && (
                           <button type="button" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-brand hover:bg-brand-50" onClick={() => ctx.quickCard(c.id)} aria-label={c.stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}>
                             <Plus className="size-4" />

@@ -158,9 +158,11 @@ function Comments({ card, history }: { card: Card; history: CardHistory }) {
   const ctx = useProject()
   const { t, fmt } = ctx.i18n
   const [body, setBody] = useState('')
-  const canWrite = ctx.permission.role !== 'leitor'
+  // Papel e pessoas do projeto do card (em "Todos os projetos" cada card tem o seu).
+  const scope = ctx.scopeOf(card)
+  const canWrite = scope.permission.role !== 'leitor'
   // Só nomes de quem é do projeto viram destaque; nomes longos primeiro.
-  const names = ctx.project.members.map((m) => m.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length)
+  const names = scope.members.map((m) => m.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length)
   const mentionRe = new RegExp(`(@(?:${names.join('|') || '$^'}))`, 'giu')
   return (
     <section className="grid gap-3" aria-label={t('card.comments')}>
@@ -202,7 +204,7 @@ function Comments({ card, history }: { card: Card; history: CardHistory }) {
         >
           <Textarea rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('card.commentHint')} aria-label={t('card.comments')} />
           <div className="flex flex-wrap items-center gap-1">
-            {ctx.project.members.filter((m) => m.id !== ctx.meId).slice(0, 6).map((m) => (
+            {scope.members.filter((m) => m.id !== ctx.meId).slice(0, 6).map((m) => (
               <button key={m.id} type="button" className="h-7 rounded-md border border-line-3 px-2 text-xs text-muted-foreground hover:bg-paper-2" onClick={() => setBody((b) => `${b}${b && !b.endsWith(' ') ? ' ' : ''}@${m.name} `)}>
                 @{m.name}
               </button>
@@ -231,7 +233,9 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
   }, [card?.id])
 
   if (!card) return <Sheet open={false} />
-  const mode = ctx.project.iceMode
+  // Modo ICE, permissões, pessoas e áreas vêm do projeto do card.
+  const scope = ctx.scopeOf(card)
+  const mode = scope.iceMode
   const c = card
   const stage = c.stage
   const canceled = stage === 5
@@ -243,6 +247,8 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
   const next = ctx.stage(stage + 1)
   const origin = c.originCardId ? ctx.project.cards.find((x) => x.id === c.originCardId) : null
   const children = ctx.project.cards.filter((x) => x.originCardId === c.id)
+  // O problema derivado nasce no projeto deste card: só se der para criar nele.
+  const newFrom = scope.permission.canCreate ? ctx.newProblemFrom : undefined
   // Depois da Ideia, as não escolhidas ficam recolhidas (como no design).
   const chosen = sols.filter((s) => s.inUse)
   const fold = stage > 0 && chosen.length > 0
@@ -265,7 +271,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
           <SelectValue placeholder={t('common.chooseArea')} />
         </SelectTrigger>
         <SelectContent>
-          {ctx.project.areas.map((a) => (
+          {scope.areas.map((a) => (
             <SelectItem key={a.id} value={String(a.id)}>
               {a.name}
             </SelectItem>
@@ -295,7 +301,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                   </Button>
                 </>
               )}
-              {ctx.permission.canMove && (
+              {scope.permission.canMove && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon-sm" aria-label={t('card.more')}>
@@ -467,7 +473,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                     <div className="grid gap-1.5">
                       <Label className={cn(missField.has('owner_id') && 'text-danger-2')}>{f('owner')}</Label>
                       <div className="flex h-9 items-center gap-2">
-                        <PeoplePicker members={ctx.project.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={missField.has('owner_id')} disabled={!c.canEdit} label={f('owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, ctx.via)} />
+                        <PeoplePicker members={scope.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={missField.has('owner_id')} disabled={!c.canEdit} label={f('owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, ctx.via)} />
                         <span className="text-sm text-ink-3">{c.ownerId ? ctx.members.get(c.ownerId)?.name : f('ownerHint')}</span>
                       </div>
                     </div>
@@ -513,7 +519,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
               )}
 
               {/* Ligações entre problemas: de onde este veio e o que gerou. */}
-              {(origin || children.length > 0 || ctx.newProblemFrom) && (
+              {(origin || children.length > 0 || newFrom) && (
                 <section className="grid gap-2 border-t pt-5 text-sm">
                   {origin && (
                     <p>
@@ -532,8 +538,8 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                       ))}
                     </p>
                   )}
-                  {ctx.newProblemFrom && (
-                    <button type="button" className="justify-self-start text-ink-3 hover:text-ink hover:underline" onClick={() => ctx.newProblemFrom!(c.id)}>
+                  {newFrom && (
+                    <button type="button" className="justify-self-start text-ink-3 hover:text-ink hover:underline" onClick={() => newFrom(c.id)}>
                       {t('card.newFromHere')}
                     </button>
                   )}
@@ -554,7 +560,7 @@ export function CardDrawer({ card, history, siblings, onClose, queue }: Props) {
                     t('card.ready', { stage: next })
                   )}
                 </p>
-                {ctx.permission.canMove && (
+                {scope.permission.canMove && (
                   <div className="ml-auto flex flex-wrap gap-2">
                     {stage > 0 && (
                       <Button variant="ghost" size="sm" onClick={() => api.move(c.id, stage - 1, ctx.via)}>

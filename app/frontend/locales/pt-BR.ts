@@ -40,7 +40,7 @@ export const ptBR = {
     measureOver: 'Medição encerrada, falta o resultado',
   },
   nav: {
-    home: 'Rumo, início', project: 'Projeto', newProject: 'Novo projeto…', screens: 'Telas', board: 'Quadro', decide: 'Decidir', do: 'Fazer', measure: 'Medir', bi: 'BI',
+    home: 'Rumo, início', project: 'Projeto', newProject: 'Novo projeto…', allProjects: 'Todos os projetos', screens: 'Telas', board: 'Quadro', decide: 'Decidir', do: 'Fazer', measure: 'Medir', bi: 'BI',
     settings: 'Configurações', account: 'Conta de {name}', profile: 'Perfil', notifications: 'Notificações', signOut: 'Sair', newProblem: 'Novo problema',
     theme: 'Tema', light: 'Claro', dark: 'Escuro', system: 'Do sistema', language: 'Idioma', auto: 'Automático',
   },

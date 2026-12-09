@@ -3,7 +3,7 @@ import { router } from '@inertiajs/react'
 import { ChevronDown, Lock, LockOpen } from 'lucide-react'
 import type { Card, Solution, Step } from '@/types'
 import { api } from '@/lib/actions'
-import { byRank, day, decision, doingSol, involves, lateSol, nota, pc, solScore } from '@/lib/rumo'
+import { byRankAcross, day, decision, doingSol, involves, lateSol, nota, pc, solScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -27,16 +27,17 @@ export function Execute({ cards }: { cards: Card[] }) {
   const [mine, setMine] = useState(false)
   const [open, setOpen] = useState<Record<number, boolean>>({})
   const [showPlanned, setShowPlanned] = useState(false)
-  const mode = ctx.project.iceMode
+  // Nota no modo ICE do projeto de cada card ("Todos os projetos" junta modos diferentes).
+  const modeOf = ctx.modeOf
   const today = ctx.today
   const all: Item[] = cards.flatMap((c) => c.solutions.filter((s) => doingSol(c, s)).map((s) => ({ c, s })))
   const filtered = all.filter(({ s }) => !mine || involves(s, ctx.meId))
-  const rank = (a: Item, b: Item) => byRank(mode)(a.s, b.s)
+  const rank = byRankAcross(modeOf)
   const byDue = (a: Item, b: Item) => (a.s.effectiveDue || '9999').localeCompare(b.s.effectiveDue || '9999')
   const sorted = [...filtered].sort(order === 'prazo' ? byDue : rank)
   const running = sorted.filter(({ c }) => c.stage === 2)
   const planned = sorted.filter(({ c }) => c.stage === 1)
-  const weak = filtered.filter(({ s }) => decision(solScore(s, mode), mode) !== 'start')
+  const weak = filtered.filter(({ c, s }) => decision(solScore(s, modeOf(c)), modeOf(c)) !== 'start')
 
   // Hoje: o que já começou e não terminou, na ordem da nota.
   const agenda: Part[] = running
@@ -75,10 +76,10 @@ export function Execute({ cards }: { cards: Card[] }) {
     return (
       <section className={cn('border-b', s.blocked && 'bg-danger-50/40')}>
         <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_3rem_minmax(9rem,auto)_2rem]">
-          <span className="font-editorial text-2xl leading-none text-ink-3 tabular-nums">{nota(solScore(s, mode), mode, locale)}</span>
+          <span className="font-editorial text-2xl leading-none text-ink-3 tabular-nums">{nota(solScore(s, modeOf(c)), modeOf(c), locale)}</span>
           <button type="button" onClick={() => ctx.editSolution(c, s)} className="min-w-0 text-left">
             <span className="block truncate text-[15px] font-medium">{s.title}</span>
-            <span className="block truncate text-sm text-muted-foreground">{c.title}</span>
+            <span className="block truncate text-sm text-muted-foreground">{ctx.all ? `${c.title} · ${ctx.scopeOf(c).name}` : c.title}</span>
           </button>
           <span className="hidden sm:block"><Faces people={peopleOf(ctx, s.assigneeIds)} need size="md" /></span>
           <span className="hidden text-sm text-ink-3 tabular-nums sm:block">{s.steps.length ? `${done}/${s.steps.length}` : ''}</span>
@@ -164,7 +165,7 @@ export function Execute({ cards }: { cards: Card[] }) {
           <Label htmlFor="so-minhas">{t('execute.mine')}</Label>
         </div>
         {weak.length > 0 && order !== 'hoje' && (
-          <button type="button" className="ml-auto text-sm text-danger-2 hover:underline" onClick={() => router.visit(`/projects/${ctx.project.id}/decidir`)}>
+          <button type="button" className="ml-auto text-sm text-danger-2 hover:underline" onClick={() => router.visit(`${ctx.base}/decidir`)}>
             {t('n.weak', { count: weak.length })}
           </button>
         )}

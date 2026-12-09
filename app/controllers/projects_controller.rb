@@ -2,14 +2,30 @@ class ProjectsController < ApplicationController
   VIEWS = %w[quadro decidir fazer medir bi].freeze
 
   def show
-    view = VIEWS.include?(params[:view]) ? params[:view] : "quadro"
     project = current_project
     render inertia: "projects/show", props: {
-      view:,
+      view: chosen_view,
       permission: permission.to_h,
       project: InertiaRails.live(project) { ProjectSnapshot.new(project, Current.user).to_h },
       openCardId: params[:card]&.to_i,
-      history: -> { card_history(project, params[:card]) },
+      history: -> { card_history(project.cards, params[:card]) },
+      today: Date.current.iso8601
+    }
+  end
+
+  # "Todos os projetos" (/projects/todos): a mesma página do projeto, com um projeto virtual
+  # que junta só os projetos em que a pessoa é membro aceito (Current.user.projects).
+  # Escuta o canal de cada um deles, então qualquer mudança em um atualiza a tela.
+  def index
+    projects = Current.user.projects.order(:name).to_a
+    return redirect_to new_project_path if projects.empty?
+    snapshot = AllProjectsSnapshot.new(projects, Current.user)
+    render inertia: "projects/show", props: {
+      view: chosen_view,
+      permission: snapshot.permission,
+      project: InertiaRails.live(streams: projects) { AllProjectsSnapshot.new(projects, Current.user).to_h },
+      openCardId: params[:card]&.to_i,
+      history: -> { card_history(Card.where(project: projects), params[:card]) },
       today: Date.current.iso8601
     }
   end
@@ -42,10 +58,12 @@ class ProjectsController < ApplicationController
   end
 
   private
-    # Histórico e comentários do card aberto.
-    def card_history(project, card_id)
+    def chosen_view = VIEWS.include?(params[:view]) ? params[:view] : "quadro"
+
+    # Histórico e comentários do card aberto, procurado só entre os cards visíveis.
+    def card_history(cards, card_id)
       return { logs: [], comments: [] } if card_id.blank?
-      card = project.cards.find_by(id: card_id)
+      card = cards.find_by(id: card_id)
       return { logs: [], comments: [] } unless card
       {
         logs: card.activity_logs.order(:seq).map { |l| ActivityLogPresenter.call(l) },

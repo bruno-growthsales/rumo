@@ -71,7 +71,10 @@ function Bars({ title, note, rows }: { title: string; note: ReactNode; rows: Row
 export function Bi({ cards, filters, onFilters, onDrill }: Props) {
   const ctx = useProject()
   const { t, locale, fmt } = ctx.i18n
-  const mode = ctx.project.iceMode
+  const modeOf = ctx.modeOf
+  // Juntando projetos, áreas de mesmo nome se distinguem pelo projeto.
+  const projectName = new Map((ctx.project.projects ?? []).map((p) => [p.id, p.name]))
+  const areaLabel = (a: { name: string; projectId?: number }) => (ctx.all && a.projectId ? `${a.name} · ${projectName.get(a.projectId) ?? ''}` : a.name)
   const has = (k: Filter['t'], v: string) => filters.some((f) => f.t === k && f.v === v)
   // Um valor por tipo: clicar de novo tira o filtro.
   const toggle = (k: Filter['t'], v: string) => onFilters(has(k, v) ? filters.filter((f) => f.t !== k) : [...filters.filter((f) => f.t !== k), { t: k, v }])
@@ -99,13 +102,16 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
     { k: t('bi.hits'), v: done.length ? `${hits}/${done.length}` : '–', sub: done.length ? t('bi.ofDone', { pct: pct(hits, done.length) }) : t('bi.noneDone'), go: () => drill('medir') },
   ]
 
-  const areas = [...ctx.project.areas.map((a) => ({ id: a.id, name: a.name })), { id: 0, name: t('common.noArea') }]
+  const areas = [...ctx.project.areas.map((a) => ({ id: a.id, name: areaLabel(a) })), { id: 0, name: t('common.noArea') }]
     .map((a) => {
       const list = doing.filter(({ c }) => (areaOf(c) ?? 0) === a.id)
       const fin = done.filter((c) => (areaOf(c) ?? 0) === a.id)
-      const scores = list.map(({ s }) => solScore(s, mode)).filter(Boolean)
+      const scores = list.map(({ c, s }) => solScore(s, modeOf(c))).filter(Boolean)
+      // Média só faz sentido num modo ICE; "Sem área" pode juntar projetos com modos diferentes.
+      const modes = [...new Set(list.map(({ c }) => modeOf(c)))]
       return {
         ...a,
+        mode: modes.length === 1 ? modes[0] : null,
         ok: list.filter((x) => !isLate(x)).length,
         late: list.filter(isLate).length,
         ice: scores.length ? scores.reduce((x, y) => x + y, 0) / scores.length : 0,
@@ -132,7 +138,7 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
     .map(([id, r]) => ({ key: String(id), label: id ? (ctx.members.get(id)?.name ?? '?') : t('bi.unassigned'), ...r, onClick: () => (id ? drill('fazer', { t: 'pessoa', v: String(id) }) : drill('fazer', { t: 'sit', v: 'sem' })) }))
     .sort((a, b) => b.ok + b.late - (a.ok + a.late))
 
-  const byPrio: Row[] = DECISIONS.map((d) => ({ key: d, label: t(`decisions.${d}`), ok: doing.filter(({ s }) => decision(solScore(s, mode), mode) === d).length, late: 0, onClick: () => drill('fazer', { t: 'nota', v: d }, { t: 'sit', v: 'uso' }) }))
+  const byPrio: Row[] = DECISIONS.map((d) => ({ key: d, label: t(`decisions.${d}`), ok: doing.filter(({ c, s }) => decision(solScore(s, modeOf(c)), modeOf(c)) === d).length, late: 0, onClick: () => drill('fazer', { t: 'nota', v: d }, { t: 'sit', v: 'uso' }) }))
 
   const measured = live.filter((c) => c.stage === 3 || c.stage === 4).sort((a, b) => a.stage - b.stage || (a.measureEnd || '').localeCompare(b.measureEnd || ''))
 
@@ -152,7 +158,7 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
           </button>
           {ctx.project.areas.map((a) => (
             <button key={a.id} type="button" aria-pressed={areaOn === String(a.id)} onClick={() => toggle('area', String(a.id))} className={chip(areaOn === String(a.id))}>
-              {a.name}
+              {areaLabel(a)}
             </button>
           ))}
         </div>
@@ -206,7 +212,7 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
                       <td className="pr-6"><Stack ok={a.ok} late={a.late} max={areaMax} /></td>
                       <td className="text-right tabular-nums">{a.ok + a.late}</td>
                       <td className={cn('text-right tabular-nums', a.late > 0 && 'text-danger-2')}>{a.late}</td>
-                      <td className="text-right tabular-nums">{nota(a.ice, mode, locale)}</td>
+                      <td className="text-right tabular-nums">{a.mode ? nota(a.ice, a.mode, locale) : '–'}</td>
                       <td className="text-right tabular-nums">{a.goals}</td>
                     </tr>
                   )

@@ -39,7 +39,7 @@ export const en: Messages = {
     measureOver: 'Measurement over, result missing',
   },
   nav: {
-    home: 'Rumo, home', project: 'Project', newProject: 'New project…', screens: 'Screens', board: 'Board', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI',
+    home: 'Rumo, home', project: 'Project', newProject: 'New project…', allProjects: 'All projects', screens: 'Screens', board: 'Board', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI',
     settings: 'Settings', account: "{name}'s account", profile: 'Profile', notifications: 'Notifications', signOut: 'Sign out', newProblem: 'New problem',
     theme: 'Theme', light: 'Light', dark: 'Dark', system: 'System', language: 'Language', auto: 'Automatic',
   },

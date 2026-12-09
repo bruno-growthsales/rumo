@@ -30,7 +30,7 @@ export function Measure({ cards }: { cards: Card[] }) {
               <button type="button" onClick={() => ctx.openCard(c.id)} className="text-left text-sm font-semibold hover:underline">
                 {c.title}
               </button>
-              <p className="mt-0.5 text-xs text-muted-foreground">{c.kpi || t('measure.noKpi')}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{ctx.all ? `${ctx.scopeOf(c).name} · ` : ''}{c.kpi || t('measure.noKpi')}</p>
             </div>
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">

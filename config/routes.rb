@@ -39,6 +39,8 @@ Rails.application.routes.draw do
   end
   patch "projects/:id", to: "projects#update"
   delete "projects/:id", to: "projects#destroy"
+  # "Todos os projetos": as mesmas telas, juntando os projetos de quem está logado. Vem antes de :id.
+  get "projects/todos(/:view)", to: "projects#index", as: :all_projects, constraints: { view: /quadro|decidir|fazer|medir|bi/ }
   get "projects/:id(/:view)", to: "projects#show", as: :project, constraints: { view: /quadro|decidir|fazer|medir|bi/ }
   get "projects/:project_id/configuracoes(/:tab)", to: "settings#show", as: :settings
 

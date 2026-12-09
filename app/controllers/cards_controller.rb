@@ -16,7 +16,9 @@ class CardsController < ApplicationController
         card.log!(kind: "acao", what: "idea.created", to: sol.title, solution: sol)
       end
     end
-    redirect_to project_path(project, card: card.id), notice: t("flash.card_created")
+    # Criado a partir de "Todos os projetos", volta para lá com o card aberto.
+    target = params[:back] == "todos" ? all_projects_path(card: card.id) : project_path(project, card: card.id)
+    redirect_to target, notice: t("flash.card_created")
   rescue ActiveRecord::RecordInvalid
     back_with_errors(card)
   end

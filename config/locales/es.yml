@@ -1,6 +1,8 @@
 es:
   pwa:
     description: "Problemas, ideas y soluciones por etapas"
+  projects:
+    all: Todos los proyectos
   stages:
     idea: Idea
     planning: Planificación

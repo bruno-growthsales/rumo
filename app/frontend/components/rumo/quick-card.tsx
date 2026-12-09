@@ -31,12 +31,14 @@ export function QuickCard({ card, onClose }: { card: Card | null; onClose: () =>
   if (!card) return <Dialog open={false} />
 
   const c = card
-  const mode = ctx.project.iceMode
+  // Modo ICE e permissões do projeto do card.
+  const scope = ctx.scopeOf(c)
+  const mode = scope.iceMode
   const dirty = !!draft.title.trim() || draft.ice.some(Boolean) || !!draft.evidence.trim()
   const lacks = [!draft.title.trim() && t('sol.missingName'), draft.ice.some((v) => !v) && t('sol.missingScores')].filter(Boolean) as string[]
   const miss = c.requirements.filter((r) => !r.ok)
   const next = ctx.stage(c.stage + 1)
-  const why = pendings([c], mode, ctx.today)[0]
+  const why = pendings([c], () => mode, ctx.today)[0]
   const sols = [...c.solutions].sort((a, b) => Number(b.inUse) - Number(a.inUse) || byRank(mode)(a, b))
   const canAdd = c.canEdit && c.stage < 3
 
@@ -132,7 +134,7 @@ export function QuickCard({ card, onClose }: { card: Card | null; onClose: () =>
             <Button variant="ghost" onClick={() => { onClose(); ctx.openCard(c.id) }}>
               {t('quick.seeCard')}
             </Button>
-            {ctx.permission.canMove && c.stage < 4 && (
+            {scope.permission.canMove && c.stage < 4 && (
               <Button disabled={dirty || miss.length > 0} onClick={() => { api.move(c.id, c.stage + 1, VIA); onClose() }}>
                 {t('card.goTo', { stage: next })}
               </Button>
