@@ -186,10 +186,11 @@ class Card < ApplicationRecord
 
     # Área, card de origem e responsável precisam ser do mesmo projeto.
     def references_belong_to_project
-      [ area, exec_area ].compact.each do |a|
-        errors.add(:base, :area_from_other_project) if a.project_id != project_id
+      # Id que não existe conta como de fora do projeto (senão a chave estrangeira estoura no banco).
+      [ [ area_id, area ], [ exec_area_id, exec_area ] ].each do |id, a|
+        errors.add(:base, :area_from_other_project) if id && (a.nil? || a.project_id != project_id)
       end
-      errors.add(:origin_card, :other_project) if origin_card && origin_card.project_id != project_id
+      errors.add(:origin_card, :other_project) if origin_card_id && (origin_card.nil? || origin_card.project_id != project_id)
       errors.add(:owner, :not_member) if owner_id_changed? && owner_id && !project.memberships.exists?(user_id: owner_id)
     end
 end

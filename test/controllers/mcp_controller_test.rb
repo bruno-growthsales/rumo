@@ -80,4 +80,12 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, data["total"]["open"]
     assert_equal [ @project.id ], data["projects"].map { |p| p["id"] }
   end
+
+  test "área que não existe volta como erro da ferramenta" do
+    error, message = call_tool("update_task", id: @card.id, area_id: 999_999)
+    assert error
+    assert_equal "Área de outro projeto", message
+    error, = call_tool("create_task", project_id: @project.id, title: "Nova", area_id: 999_999)
+    assert error
+  end
 end
