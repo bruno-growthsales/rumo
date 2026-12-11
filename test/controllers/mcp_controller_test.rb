@@ -50,6 +50,20 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_match "not found", message
   end
 
+  test "lista os projetos da pessoa num objeto" do
+    error, data = call_tool("list_projects")
+    assert_not error
+    assert_kind_of Hash, data
+    assert_equal [ @project.id ], data["projects"].map { |p| p["id"] }
+  end
+
+  test "toda resposta estruturada é um objeto" do
+    { "list_projects" => {}, "list_tasks" => {}, "analyze" => {}, "get_task" => { id: @card.id } }.each do |name, args|
+      result = rpc("tools/call", { name:, arguments: args })["result"]
+      assert_kind_of Hash, result["structuredContent"], name
+    end
+  end
+
   test "ação grava no histórico com origem mcp" do
     error, data = call_tool("create_task", project_id: @project.id, title: "Ligar para o fornecedor", first_subtask: "Mandar e-mail")
     assert_not error, data
