@@ -7,7 +7,9 @@ Capybara.enable_aria_label = true
 Capybara.enable_aria_role = true
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-  driven_by :cuprite, screen_size: [ 1400, 900 ], options: { headless: %w[0 false].exclude?(ENV["HEADLESS"]), process_timeout: 20, timeout: 10, browser_options: { "no-sandbox" => nil } }
+  # Na CI o Chrome às vezes leva mais de 20s pra abrir com os testes em
+  # paralelo; o limite maior só pesa quando ele trava de vez.
+  driven_by :cuprite, screen_size: [ 1400, 900 ], options: { headless: %w[0 false].exclude?(ENV["HEADLESS"]), process_timeout: ENV["CI"] ? 60 : 20, timeout: 10, browser_options: { "no-sandbox" => nil } }
 
   # O idioma sem login vem do navegador. Fixa pt-BR para o teste não depender
   # do Chrome da máquina (na CI ele vem em inglês). Vale para a sessão atual:
