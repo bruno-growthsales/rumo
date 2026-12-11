@@ -3,7 +3,7 @@ import { router } from '@inertiajs/react'
 import { ChevronDown, Lock, LockOpen } from 'lucide-react'
 import type { Card, Solution, Step } from '@/types'
 import { api } from '@/lib/actions'
-import { byRankAcross, day, decision, doingSol, involves, lateSol, nota, pc, solScore } from '@/lib/rumo'
+import { byRankAcross, day, decision, doingSol, dueOf, involves, lateSol, nota, openSols, pc, solScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -35,8 +35,14 @@ export function Execute({ cards }: { cards: Card[] }) {
   const rank = byRankAcross(modeOf)
   const byDue = (a: Item, b: Item) => (a.s.effectiveDue || '9999').localeCompare(b.s.effectiveDue || '9999')
   const sorted = [...filtered].sort(order === 'prazo' ? byDue : rank)
-  const running = sorted.filter(({ c }) => c.stage === 2)
-  const planned = sorted.filter(({ c }) => c.stage === 1)
+  // Tarefas (modo tarefas) estão em andamento em qualquer etapa antes de Finalizado.
+  const running = sorted.filter(({ c }) => (c.task ? c.stage < 4 : c.stage === 2))
+  const planned = sorted.filter(({ c }) => !c.task && c.stage === 1)
+  // Tarefas sem subtarefa em aberto: a própria tarefa é o que fazer (responsável e prazo do card).
+  const loose = cards
+    .filter((c) => c.task && c.stage < 4 && !openSols(c).length && (!mine || c.ownerId === ctx.meId))
+    .sort((a, b) => (dueOf(a) ?? '9999').localeCompare(dueOf(b) ?? '9999'))
+  const looseToday = loose.filter((c) => !!c.dueDate && c.dueDate <= today)
   const weak = filtered.filter(({ c, s }) => ctx.iceOf(c) && decision(solScore(s, modeOf(c)), modeOf(c)) !== 'start')
 
   // Hoje: o que já começou e não terminou, na ordem da nota.
@@ -68,6 +74,30 @@ export function Execute({ cards }: { cards: Card[] }) {
     // Prazo que já mudou fica visível: quem remarca muito precisa ser visto.
     const text = s.dueMoved ? `${due} · ${t('sol.dueMoved', { count: s.dueMoved })}` : due
     return { text, hot: late || !s.effectiveDue || !s.assigneeIds.length }
+  }
+
+  // Concluir a tarefa leva o card para Finalizado (precisa poder mover).
+  const TaskRow = ({ c }: { c: Card }) => {
+    const late = !!c.dueDate && c.dueDate < today
+    const txt = !c.dueDate ? t('execute.noDue') : late ? t('execute.lateSince', { date: fmt(c.dueDate) }) : t('execute.until', { date: fmt(c.dueDate) })
+    const id = `task-${c.id}`
+    return (
+      <section className="border-b">
+        <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_3rem_minmax(9rem,auto)_2rem]">
+          <span className="col-start-1 row-start-1 flex justify-center sm:col-auto sm:row-auto">
+            <Checkbox id={id} disabled={!ctx.scopeOf(c).permission.canMove} onCheckedChange={() => api.move(c.id, 4, 'do')} aria-label={t('execute.finishTask', { title: c.title })} />
+          </span>
+          <button type="button" onClick={() => ctx.openCard(c.id)} className="col-start-2 row-start-1 min-w-0 text-left sm:col-auto sm:row-auto">
+            <span className="block truncate text-[15px] font-medium">{c.title}</span>
+            <span className="block truncate text-sm text-muted-foreground">{[ctx.stage(c.stage), ctx.all ? ctx.scopeOf(c).name : null].filter(Boolean).join(' · ')}</span>
+          </button>
+          <span className="hidden sm:block"><Faces people={peopleOf(ctx, c.ownerId ? [c.ownerId] : [])} need size="md" /></span>
+          <span className="hidden sm:block" />
+          <span className={cn('col-start-2 row-start-2 text-sm sm:col-auto sm:row-auto', late || !c.dueDate || !c.ownerId ? 'text-danger-2' : 'text-ink-3')}>{txt}</span>
+          <span className="hidden sm:block" />
+        </div>
+      </section>
+    )
   }
 
   const Row = ({ c, s }: Item) => {
@@ -110,7 +140,7 @@ export function Execute({ cards }: { cards: Card[] }) {
               const id = `st-${s.id}-${stp?.id ?? 'sol'}`
               return (
                 <div key={id} className="grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[1.25rem_minmax(0,1fr)_2rem_7.5rem_minmax(0,1.2fr)]">
-                  <Checkbox id={id} checked={isDone} disabled={!c.canEdit || c.stage !== 2} onCheckedChange={toggle} />
+                  <Checkbox id={id} checked={isDone} disabled={!c.canEdit || (c.task ? c.stage > 3 : c.stage !== 2)} onCheckedChange={toggle} />
                   <label htmlFor={id} className={cn('truncate text-sm', isDone && 'text-muted-foreground line-through decoration-muted-2')}>
                     {stp ? stp.title : t('execute.solutionDone')}
                   </label>
@@ -151,7 +181,13 @@ export function Execute({ cards }: { cards: Card[] }) {
     )
   }
 
-  const empty = !running.length && !planned.length
+  const empty = !running.length && !planned.length && !loose.length
+  // Por prazo, tarefas e subtarefas se intercalam; por prioridade, as tarefas vêm depois (sem nota).
+  const mixed: { c: Card; s?: Solution; due: string }[] = [
+    ...running.map(({ c, s }) => ({ c, s, due: s.effectiveDue ?? '9999' })),
+    ...loose.map((c) => ({ c, due: c.dueDate ?? '9999' })),
+  ]
+  if (order === 'prazo') mixed.sort((a, b) => a.due.localeCompare(b.due))
 
   return (
     <div className="space-y-4">
@@ -159,7 +195,7 @@ export function Execute({ cards }: { cards: Card[] }) {
         <Segmented<Order>
           value={order}
           label={t('board.order')}
-          options={[...(ctx.ice ? [['prioridade', t('execute.priority')] as [Order, string]] : []), ['prazo', t('execute.due')], ['hoje', `${t('execute.today')} ${agenda.length}`]]}
+          options={[...(ctx.ice ? [['prioridade', t('execute.priority')] as [Order, string]] : []), ['prazo', t('execute.due')], ['hoje', `${t('execute.today')} ${agenda.length + looseToday.length}`]]}
           onChange={setOrder}
         />
         <div className="flex items-center gap-2">
@@ -175,7 +211,7 @@ export function Execute({ cards }: { cards: Card[] }) {
 
       {order === 'hoje' ? (
         <>
-          <p className="text-sm text-muted-foreground">{agenda.length ? t('execute.agendaNote') : t('execute.nothingToday')}</p>
+          <p className="text-sm text-muted-foreground">{agenda.length || looseToday.length ? t('execute.agendaNote') : t('execute.nothingToday')}</p>
           <ul className="border-t">
             {agenda.map((p) => {
               const isLate = !!p.due && p.due < today
@@ -205,13 +241,14 @@ export function Execute({ cards }: { cards: Card[] }) {
               )
             })}
           </ul>
+          {looseToday.length > 0 && <div className="border-t">{looseToday.map((c) => <TaskRow key={c.id} c={c} />)}</div>}
         </>
       ) : (
         <>
           {empty && <Empty>{mine ? t('execute.emptyMine') : t('execute.empty')}</Empty>}
-          {running.length > 0 && (
+          {(running.length > 0 || loose.length > 0) && (
             <div className="border-t">
-              {running.map((x) => <Row key={x.s.id} {...x} />)}
+              {mixed.map((x) => (x.c && x.s ? <Row key={`s${x.s.id}`} c={x.c} s={x.s} /> : <TaskRow key={`t${x.c.id}`} c={x.c} />))}
             </div>
           )}
           {planned.length > 0 && (
