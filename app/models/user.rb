@@ -17,6 +17,7 @@ class User < ApplicationRecord
   has_many :notification_preferences, dependent: :destroy
   has_many :notification_reads, dependent: :delete_all
   has_many :comments, dependent: :destroy
+  has_many :api_tokens, dependent: :delete_all
   has_one :avatar, dependent: :delete
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }

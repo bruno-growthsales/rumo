@@ -8,7 +8,7 @@ class Card < ApplicationRecord
   TRACKED = {
     "title" => "campo", "impact" => "campo", "area_id" => "campo",
     "owner_id" => "pessoa", "exec_area_id" => "pessoa",
-    "measure_start" => "prazo", "measure_end" => "prazo",
+    "measure_start" => "prazo", "measure_end" => "prazo", "due_date" => "prazo",
     "kpi" => "meta", "goal" => "meta", "pivot" => "meta",
     "result_real" => "meta", "hit" => "meta",
     "impediments" => "acao", "delivery" => "acao",
@@ -52,7 +52,9 @@ class Card < ApplicationRecord
   # A nota do card é a da melhor ideia.
   def score = solutions.map { |s| s.score(ice_mode) }.max || 0
 
+  # Prazo próprio do card (modo tarefas) ou o mais próximo das soluções em uso.
   def due_on
+    return due_date if due_date
     list = open_solutions.presence || used_solutions
     list.map(&:effective_due).compact.min
   end
@@ -65,12 +67,15 @@ class Card < ApplicationRecord
   # O que falta para avançar de etapa. Cada item: { key:, ok:, field:, params: }.
   # O texto vem das traduções (req.<key>), no servidor e no cliente.
   def requirements(today = Date.current)
+    # Tarefas andam livres entre as etapas.
+    return [] if project.tasks?
     req = ->(key, ok, field = nil, params = {}) { { key:, ok: !!ok, field:, params: } }
     idea = [ req.("problem", title.present?, "title"), req.("impact", impact.present?, "impact"), req.("area", area_id.present?, "area_id") ]
     used = used_solutions
     case stage
     when "idea"
-      idea + [ req.("idea_scored", score.positive?) ]
+      # Sem ICE no projeto, a nota não é exigida.
+      project.ice_enabled? ? idea + [ req.("idea_scored", score.positive?) ] : idea
     when "planning"
       [
         req.("choose_solution", used.any?),
@@ -135,6 +140,16 @@ class Card < ApplicationRecord
     owner_id == user.id || solutions.any? { |s| s.involves?(user) }
   end
 
+  # Nova ideia ou solução, com o registro no histórico.
+  def add_solution!(attrs)
+    transaction do
+      sol = solutions.create!(attrs.to_h.merge(position: solutions.size))
+      log!(kind: "acao", what: idea? ? "idea.created" : "solution.created", to: sol.title, solution: sol)
+      sol.sync_done_from_steps!
+      sol
+    end
+  end
+
   def log!(kind:, what:, from: nil, to: nil, solution: nil, stage: nil)
     ActivityLog.record!(card: self, kind:, what:, from:, to:, solution:, stage:)
   end
@@ -164,7 +179,7 @@ class Card < ApplicationRecord
       case field
       when "area_id", "exec_area_id" then Area.find_by(id: value)&.name.to_s
       when "owner_id" then User.find_by(id: value)&.name.to_s
-      when "measure_start", "measure_end" then value&.to_date&.iso8601.to_s
+      when "measure_start", "measure_end", "due_date" then value&.to_date&.iso8601.to_s
       else value.to_s
       end
     end

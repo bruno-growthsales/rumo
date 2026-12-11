@@ -40,6 +40,7 @@ export const ptBR = {
     measureOver: 'Medição encerrada, falta o resultado',
   },
   nav: {
+    combine: 'Escolher projetos…', combined: '{count} projetos', combineTitle: 'Projetos no mesmo quadro', combineHint: 'Marque os projetos que aparecem juntos. A escolha fica guardada até você mudar.', combineApply: 'Ver juntos', combineAll: 'Todos', combinePick: 'Marque pelo menos um projeto', newTask: 'Nova tarefa',
     home: 'Rumo, início', project: 'Projeto', newProject: 'Novo projeto…', allProjects: 'Todos os projetos', screens: 'Telas', board: 'Quadro', decide: 'Decidir', do: 'Fazer', measure: 'Medir', bi: 'BI',
     settings: 'Configurações', account: 'Conta de {name}', profile: 'Perfil', notifications: 'Notificações', signOut: 'Sair', newProblem: 'Novo problema',
     theme: 'Tema', light: 'Claro', dark: 'Escuro', system: 'Do sistema', language: 'Idioma', auto: 'Automático',
@@ -78,7 +79,7 @@ export const ptBR = {
   board: {
     noIdeas: 'Sem ideias', kanban: 'Kanban', list: 'Lista', order: 'Ordem', byScore: 'Por nota', manual: 'Manual', canceled: 'Ver cancelados · {count}', hideCanceled: 'Esconder cancelados',
     noSolution: 'Sem solução em uso', measureUntil: 'Medição até {date}', defineMeasure: 'Definir medição', noResult: 'Sem resultado',
-    newIdeaIn: 'Nova ideia em {title}', newSolutionIn: 'Nova solução em {title}', dragHint: 'Arraste para reordenar',
+    newSubtaskIn: 'Nova subtarefa em {title}', byDue: 'Por prazo', newIdeaIn: 'Nova ideia em {title}', newSolutionIn: 'Nova solução em {title}', dragHint: 'Arraste para reordenar',
     layout: 'Visualização', move: 'Mover {title}', up: 'Subir na coluna', down: 'Descer na coluna', movedTo: '{title} está em {stage}',
   },
   list: {
@@ -86,6 +87,7 @@ export const ptBR = {
     expand: 'Expandir', collapse: 'Recolher',
   },
   sol: {
+    markDone: 'Concluir', reopen: 'Reabrir', newSubtask: 'Nova subtarefa', 
     missingScores: 'as três notas', badRange: 'o prazo vem antes do início', badStepRange: 'um passo termina antes de começar', stepAfterDue: 'um passo passa do prazo da solução', stopUsing: 'Tirar de uso', inUse: 'Em uso', queued: 'Na fila', done: 'Concluída', blocked: 'Travada', use: 'Usar', until: 'até {date}', stepsDone: '{done}/{count} passos', dueMoved: { one: 'remarcada 1 vez', other: 'remarcada {count} vezes' },
     newIdea: 'Nova ideia', newSolution: 'Nova solução', editIdea: 'Editar ideia', editSolution: 'Editar solução', idea: 'Ideia', solution: 'Solução',
     titlePlaceholder: 'Comece com um verbo', iceScore: 'Nota ICE', noScore: 'Sem nota', useThis: 'Usar esta ideia', useThisSolution: 'Usar esta solução',
@@ -118,12 +120,13 @@ export const ptBR = {
     byDecision: 'Soluções por decisão do ICE', onTime: 'em dia ou sem prazo', lateLegend: 'atrasadas', delays: 'Maiores atrasos', sinceDue: 'Dias desde o prazo', nothingLate: 'Nada atrasado.', noData: 'Sem dados.', unassigned: 'Sem responsável',
   },
   card: {
+    subtasks: 'Subtarefas', noSubtasks: 'Nenhuma subtarefa ainda. Quebre a tarefa em partes, se ajudar.', 
     originLabel: 'Nasceu de', childrenLabel: 'Gerou', newFromHere: 'Novo problema a partir daqui', bornFrom: 'Nasce de: {title}', optional: 'Campos opcionais', histKinds: { all: 'Tudo', stages: 'Etapas', solutions: 'Soluções', fields: 'Campos' }, back: 'Voltar etapa', goTo: 'Ir pra {stage}', history: 'Histórico', prev: 'Card anterior', next: 'Próximo card', more: 'Mais ações', backTo: 'Voltar para {stage}', cancel: 'Cancelar card', reopen: 'Reabrir como Ideia',
     cancelTitle: 'Cancelar este card?', reasonLabel: 'Motivo do cancelamento', reasonHint: 'Por que isso não será feito', confirmCancel: 'Confirmar cancelamento', canceled: 'Cancelado: {reason}', toGo: 'Para ir para {stage}, falta:', ready: 'Pronto para {stage}.', moveTo: 'Mover para {stage}',
     ideas: 'Ideias', solutions: 'Soluções', noIdeas: 'Nenhuma ideia ainda. Anote as ideias e dê as notas ICE com o time.',
-    sections: { problem: 'Problema', plan: 'Plano', execution: 'Execução', result: 'Resultado' },
+    sections: { task: 'Tarefa', problem: 'Problema', plan: 'Plano', execution: 'Execução', result: 'Resultado' },
     fields: {
-      title: 'Problema', impact: 'Impacto desejado', area: 'Área', owner: 'Responsável pelo card', ownerHint: 'Uma pessoa', exec: 'Área que executa', kpi: 'KPI', kpiHint: 'Indicador, unidade e fonte',
+      description: 'Descrição', dueDate: 'Prazo', task: 'Tarefa', title: 'Problema', impact: 'Impacto desejado', area: 'Área', owner: 'Responsável pelo card', ownerHint: 'Uma pessoa', exec: 'Área que executa', kpi: 'KPI', kpiHint: 'Indicador, unidade e fonte',
       goal: 'Meta', goalHint: 'Ex.: 85% ou mais', measure: 'Medição', pivot: 'Se não bater a meta', pivotHint: 'Opcional: pra onde mudamos', impediments: 'Impedimentos', delivery: 'Entrega realizada',
       deliveryHint: 'Link ou resumo', evidence: 'Evidências', real: 'Resultado real', realHint: 'Valor medido', hit: 'Atingimento', learned: 'Aprendizado', learnedHint: 'O que ficou dessa ação',
     },
@@ -133,7 +136,7 @@ export const ptBR = {
   log: {
     created: 'Criado em', stage: 'Etapa',
     field: {
-      title: 'Problema', impact: 'Impacto desejado', area_id: 'Área', owner_id: 'Responsável pelo card', exec_area_id: 'Área que executa', measure_start: 'Início da medição',
+      due_date: 'Prazo', title: 'Problema', impact: 'Impacto desejado', area_id: 'Área', owner_id: 'Responsável pelo card', exec_area_id: 'Área que executa', measure_start: 'Início da medição',
       measure_end: 'Fim da medição', kpi: 'KPI', goal: 'Meta', pivot: 'Se não bater a meta', result_real: 'Resultado real', hit: 'Atingimento', impediments: 'Impedimentos',
       delivery: 'Entrega realizada', evidence_data: 'Evidências', learned: 'Aprendizado', cancel_reason: 'Motivo do cancelamento',
     },
@@ -146,7 +149,7 @@ export const ptBR = {
     step: { done: { on: 'Passo concluído', off: 'Passo reaberto' } },
     usage: { in_use: 'em uso', queued: 'na fila' },
     empty: 'vazio',
-    via: { board: 'Quadro', list: 'Lista', card: 'Cartão', quick: 'Abertura rápida', decide: 'Decidir', do: 'Fazer', measure: 'Medir', bi: 'BI', queue: 'Pendências', new_problem: 'Novo problema', mobile: 'Celular', import: 'Importação' },
+    via: { mcp: 'MCP (IA)', board: 'Quadro', list: 'Lista', card: 'Cartão', quick: 'Abertura rápida', decide: 'Decidir', do: 'Fazer', measure: 'Medir', bi: 'BI', queue: 'Pendências', new_problem: 'Novo problema', mobile: 'Celular', import: 'Importação' },
     system: 'Sistema',
   },
   notices: {
@@ -162,6 +165,7 @@ export const ptBR = {
     },
   },
   newProblem: {
+    titleTask: 'Nova tarefa', subtitleTask: 'O que precisa ser feito, por quem e até quando.', whatTask: 'Qual é a tarefa?', whatTaskHint: 'Ex.: Enviar a proposta para o cliente', description: 'Descrição (opcional)', due: 'Prazo', firstSubtask: 'Primeira subtarefa (opcional)', haveSubtask: 'Quebrar em subtarefas', createTask: 'Criar tarefa', saveAndSubtasks: 'Salvar e criar subtarefas', 
     title: 'Novo problema', subtitle: 'Comece pelo que incomoda. As soluções vêm depois, como ideias com nota.', what: 'Qual é o problema?', whatHint: 'Ex.: Boletos vencem sem nenhum aviso',
     impact: 'Impacto desejado', impactHint: 'Ex.: Receber mais pagamentos em dia', area: 'Área', firstIdea: 'Primeira ideia (opcional)', haveIdea: 'Já tenho uma ideia', create: 'Criar problema', project: 'Projeto', saveAndIdeas: 'Salvar e criar ideias',
   },
@@ -174,9 +178,10 @@ export const ptBR = {
   },
   invitations: { title: 'Convites para você', hint: 'Você só entra no projeto se aceitar.', from: '{inviter} convidou você para {project}.', to: 'Você foi convidado para {project}.', accept: 'Aceitar', decline: 'Recusar', acceptIn: 'Aceitar convite para {project}', declineIn: 'Recusar convite para {project}' },
   projectNew: { title: 'Novo projeto', subtitle: 'Escolha um modelo para começar com as áreas certas. Dá para mudar depois.', name: 'Nome do projeto', template: 'Modelo', create: 'Criar projeto' },
-  templates: { company: 'Empresa', digital_product: 'Produto digital', event: 'Evento', campaign: 'Campanha', blank: 'Em branco' },
+  templates: { tasks: 'Tarefas', company: 'Empresa', digital_product: 'Produto digital', event: 'Evento', campaign: 'Campanha', blank: 'Em branco' },
   settings: {
     title: 'Configurações', sections: 'Seções',
+    mcp: { title: 'Acesso por MCP (assistentes de IA)', hint: 'Com um token, assistentes como Claude ou Cursor consultam, analisam e mexem nas suas tarefas, com as mesmas permissões que você tem em cada projeto. Tudo entra no histórico com a origem MCP.', url: 'Endereço do servidor', name: 'Nome do token', namePlaceholder: 'Ex.: Claude no notebook', create: 'Criar token', empty: 'Nenhum token criado.', created: 'Criado em {date}', lastUsed: 'Último uso em {date}', never: 'Nunca usado', revoke: 'Revogar', revokeOf: 'Revogar {name}', newToken: 'Seu token novo. Copie agora: ele não aparece de novo.', copy: 'Copiar', copied: 'Copiado', howTo: 'No Claude Code, rode:' },
     tabs: { perfil: 'Perfil', avisos: 'Notificações', usuarios: 'Usuários', areas: 'Áreas', quadro: 'Quadro', projeto: 'Projeto', historico: 'Histórico', sistema: 'Sistema' },
     profile: { addPhoto: 'Adicionar foto', changePhoto: 'Trocar foto', removePhoto: 'Remover foto', photoHint: 'PNG, JPG ou WebP. A foto aparece no lugar das iniciais.', photoError: 'Não deu pra ler essa imagem.', password: 'Senha', passwordHint: 'Para trocar a senha, confirme a atual.', confirmPassword: 'Confirmar nova senha', changePassword: 'Alterar senha', emailHint: 'Para trocar o e-mail, confirme a senha atual.', roleTitle: 'Tipo de cadastro: {role}', roleIn: '{role} em {project}', job: 'Cargo', newPassword: 'Nova senha', keepPassword: 'Deixe em branco para manter', color: 'Cor das iniciais', save: 'Salvar perfil', language: 'Idioma da interface', currentPassword: 'Senha atual', currentPasswordHint: 'Para trocar o e-mail ou a senha, confirme a senha atual.', area: 'Minha área', areaHint: 'Sua área em {project}.', initials: 'Iniciais do avatar', initialsHint: 'Até 3 letras. Em branco, usa as do nome.' },
     leave: { title: 'Sair do projeto', hint: 'Você perde o acesso a {project}. Para voltar, alguém precisa convidar você de novo.', button: 'Sair do projeto', confirm: 'Sair de {project}?', confirmBtn: 'Sair' },
@@ -194,7 +199,7 @@ export const ptBR = {
       dialog: 'Colunas e cores', dialogHint: 'Vale para todo o projeto: quadro e lista.',
     },
     project: {
-      name: 'Nome do projeto', ice: 'Cálculo da nota ICE', media: 'Média dos três critérios (0 a 10)', produto: 'Produto I × C × F (0 a 1000)',
+      flow: 'Como o projeto funciona', flows: { problems: 'Problemas em etapas: o card só avança quando tem o que a etapa pede', tasks: 'Tarefas: os cards andam livres entre as etapas' }, iceEnabled: 'Usar priorização ICE', iceEnabledHint: 'Desligado, as notas ICE somem das telas e deixam de ser exigidas.', name: 'Nome do projeto', ice: 'Cálculo da nota ICE', media: 'Média dos três critérios (0 a 10)', produto: 'Produto I × C × F (0 a 1000)',
       import: 'Importar planilha ICE', importHint: 'CSV com uma linha por ideia. Linhas com o mesmo problema viram ideias do mesmo card.', importBtn: 'Importar', template: 'Baixar modelo de planilha',
       remove: 'Remover projeto', removeHint: 'Apaga cards, soluções e histórico. Não tem volta. Digite o nome do projeto para confirmar.', confirmName: 'Nome do projeto para confirmar',
     },

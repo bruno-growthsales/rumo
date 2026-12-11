@@ -58,6 +58,9 @@ Each stage has a gate: a card only moves on when it has what the next stage need
 | **Roles** | Admin, manager, contributor and viewer. |
 | **Import** | ICE spreadsheet as CSV, headers in English, Portuguese or Spanish. |
 | **Your board** | Custom stage names and colors, and list columns, per project. |
+| **Tasks mode** | A project can work as a task list: cards move freely between stages, with owner, due date and subtasks. ICE can be turned off per project and disappears from the screens. |
+| **Projects together** | Choose which projects (or companies) show on the same board, with each one's permissions. |
+| **MCP for AI** | Assistants such as Claude or Cursor query, analyze and act on tasks with a personal token (Settings › Profile), with your permissions and everything in the history. |
 | **Everywhere** | Three languages, dark theme, installable on phones (PWA). |
 
 <table>
@@ -98,6 +101,16 @@ bin/brakeman             # security
 ```bash
 bin/rails "rumo:verify[rumo-history.json]"
 ```
+
+### MCP (AI assistants)
+
+Create a personal token in Settings › Profile. The server lives at `/mcp` (HTTP, JSON-RPC, stateless) and answers with the permissions of the token's owner. In Claude Code:
+
+```sh
+claude mcp add --transport http rumo https://your-rumo/mcp --header "Authorization: Bearer rumo_..."
+```
+
+Tools: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `update_task`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`. Every change goes into the history with the MCP origin.
 
 ## Configuration
 

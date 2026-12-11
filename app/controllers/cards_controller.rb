@@ -1,5 +1,5 @@
 class CardsController < ApplicationController
-  FIELDS = %i[title impact area_id exec_area_id owner_id kpi goal pivot measure_start measure_end impediments delivery evidence_data result_real hit learned].freeze
+  FIELDS = %i[title impact area_id exec_area_id owner_id kpi goal pivot measure_start measure_end impediments delivery evidence_data result_real hit learned due_date].freeze
 
   before_action :set_card, except: %i[create reorder]
 
@@ -7,15 +7,8 @@ class CardsController < ApplicationController
     project = Current.user.projects.find(params[:project_id])
     return deny! unless Permission.new(Current.user, project).can_create?
 
-    card = project.cards.new(params.permit(:title, :impact, :area_id, :origin_card_id).merge(creator: Current.user, stage: :idea, position: project.cards.idea.count))
-    Card.transaction do
-      card.save!
-      idea = params[:idea]
-      if idea.present? && idea[:title].present?
-        sol = card.solutions.create!(idea.permit(:title, :impact, :confidence, :ease, :evidence))
-        card.log!(kind: "acao", what: "idea.created", to: sol.title, solution: sol)
-      end
-    end
+    idea = params[:idea].presence&.permit(:title, :impact, :confidence, :ease, :evidence)
+    card = project.create_card!(params.permit(:title, :impact, :area_id, :origin_card_id, :owner_id, :due_date), creator: Current.user, idea:)
     # "Todos os projetos" volta para lá; "Salvar e criar ideias" abre o modal rápido do card novo.
     todos = params[:back] == "todos"
     if params[:then] == "quick"
@@ -24,8 +17,8 @@ class CardsController < ApplicationController
     else
       redirect_to todos ? all_projects_path(card: card.id) : project_path(project, card: card.id), notice: t("flash.card_created")
     end
-  rescue ActiveRecord::RecordInvalid
-    back_with_errors(card)
+  rescue ActiveRecord::RecordInvalid => e
+    back_with_errors(e.record)
   end
 
   def update

@@ -39,6 +39,7 @@ export const en: Messages = {
     measureOver: 'Measurement over, result missing',
   },
   nav: {
+    combine: 'Choose projects…', combined: '{count} projects', combineTitle: 'Projects on the same board', combineHint: 'Check the projects shown together. The choice is kept until you change it.', combineApply: 'Show together', combineAll: 'All', combinePick: 'Check at least one project', newTask: 'New task',
     home: 'Rumo, home', project: 'Project', newProject: 'New project…', allProjects: 'All projects', screens: 'Screens', board: 'Board', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI',
     settings: 'Settings', account: "{name}'s account", profile: 'Profile', notifications: 'Notifications', signOut: 'Sign out', newProblem: 'New problem',
     theme: 'Theme', light: 'Light', dark: 'Dark', system: 'System', language: 'Language', auto: 'Automatic',
@@ -77,7 +78,7 @@ export const en: Messages = {
   board: {
     noIdeas: 'No ideas', kanban: 'Kanban', list: 'List', order: 'Order', byScore: 'By score', manual: 'Manual', canceled: 'Show canceled · {count}', hideCanceled: 'Hide canceled',
     noSolution: 'No solution in use', measureUntil: 'Measuring until {date}', defineMeasure: 'Set measurement', noResult: 'No result',
-    newIdeaIn: 'New idea in {title}', newSolutionIn: 'New solution in {title}', dragHint: 'Drag to reorder',
+    newSubtaskIn: 'New subtask in {title}', byDue: 'By due date', newIdeaIn: 'New idea in {title}', newSolutionIn: 'New solution in {title}', dragHint: 'Drag to reorder',
     layout: 'View', move: 'Move {title}', up: 'Move up in column', down: 'Move down in column', movedTo: '{title} is in {stage}',
   },
   list: {
@@ -85,6 +86,7 @@ export const en: Messages = {
     expand: 'Expand', collapse: 'Collapse',
   },
   sol: {
+    markDone: 'Mark done', reopen: 'Reopen', newSubtask: 'New subtask', 
     missingScores: 'all three scores', badRange: 'the due date is before the start', badStepRange: 'a step ends before it starts', stepAfterDue: 'a step goes past the solution due date', stopUsing: 'Stop using', inUse: 'In use', queued: 'Queued', done: 'Done', blocked: 'Blocked', use: 'Use', until: 'until {date}', stepsDone: '{done}/{count} steps', dueMoved: { one: 'rescheduled once', other: 'rescheduled {count} times' },
     newIdea: 'New idea', newSolution: 'New solution', editIdea: 'Edit idea', editSolution: 'Edit solution', idea: 'Idea', solution: 'Solution',
     titlePlaceholder: 'Start with a verb', iceScore: 'ICE score', noScore: 'No score', useThis: 'Use this idea', useThisSolution: 'Use this solution',
@@ -117,12 +119,13 @@ export const en: Messages = {
     byDecision: 'Solutions by ICE decision', onTime: 'on time or no due date', lateLegend: 'late', delays: 'Biggest delays', sinceDue: 'Days past due', nothingLate: 'Nothing late.', noData: 'No data.', unassigned: 'No owner',
   },
   card: {
+    subtasks: 'Subtasks', noSubtasks: 'No subtasks yet. Break the task into parts if it helps.', 
     originLabel: 'Came from', childrenLabel: 'Led to', newFromHere: 'New problem from here', bornFrom: 'Comes from: {title}', optional: 'Optional fields', histKinds: { all: 'All', stages: 'Stages', solutions: 'Solutions', fields: 'Fields' }, back: 'Back one stage', goTo: 'Go to {stage}', history: 'History', prev: 'Previous card', next: 'Next card', more: 'More actions', backTo: 'Back to {stage}', cancel: 'Cancel card', reopen: 'Reopen as Idea',
     cancelTitle: 'Cancel this card?', reasonLabel: 'Reason for canceling', reasonHint: 'Why this will not be done', confirmCancel: 'Confirm cancellation', canceled: 'Canceled: {reason}', toGo: 'To move to {stage}, missing:', ready: 'Ready for {stage}.', moveTo: 'Move to {stage}',
     ideas: 'Ideas', solutions: 'Solutions', noIdeas: 'No ideas yet. Write down ideas and score them with the team.',
-    sections: { problem: 'Problem', plan: 'Plan', execution: 'Execution', result: 'Result' },
+    sections: { task: 'Task', problem: 'Problem', plan: 'Plan', execution: 'Execution', result: 'Result' },
     fields: {
-      title: 'Problem', impact: 'Desired impact', area: 'Area', owner: 'Card owner', ownerHint: 'One person', exec: 'Executing area', kpi: 'KPI', kpiHint: 'Indicator, unit and source',
+      description: 'Description', dueDate: 'Due date', task: 'Task', title: 'Problem', impact: 'Desired impact', area: 'Area', owner: 'Card owner', ownerHint: 'One person', exec: 'Executing area', kpi: 'KPI', kpiHint: 'Indicator, unit and source',
       goal: 'Goal', goalHint: 'E.g.: 85% or more', measure: 'Measurement', pivot: 'If we miss the goal', pivotHint: 'Optional: where we pivot to', impediments: 'Impediments', delivery: 'Delivery',
       deliveryHint: 'Link or summary', evidence: 'Evidence', real: 'Actual result', realHint: 'Measured value', hit: 'Goal hit?', learned: 'Lesson learned', learnedHint: 'What we keep from this',
     },
@@ -132,7 +135,7 @@ export const en: Messages = {
   log: {
     created: 'Created in', stage: 'Stage',
     field: {
-      title: 'Problem', impact: 'Desired impact', area_id: 'Area', owner_id: 'Card owner', exec_area_id: 'Executing area', measure_start: 'Measurement start',
+      due_date: 'Due date', title: 'Problem', impact: 'Desired impact', area_id: 'Area', owner_id: 'Card owner', exec_area_id: 'Executing area', measure_start: 'Measurement start',
       measure_end: 'Measurement end', kpi: 'KPI', goal: 'Goal', pivot: 'If we miss the goal', result_real: 'Actual result', hit: 'Goal hit?', impediments: 'Impediments',
       delivery: 'Delivery', evidence_data: 'Evidence', learned: 'Lesson learned', cancel_reason: 'Cancel reason',
     },
@@ -145,7 +148,7 @@ export const en: Messages = {
     step: { done: { on: 'Step done', off: 'Step reopened' } },
     usage: { in_use: 'in use', queued: 'queued' },
     empty: 'empty',
-    via: { board: 'Board', list: 'List', card: 'Card', quick: 'Quick view', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI', queue: 'To-dos', new_problem: 'New problem', mobile: 'Mobile', import: 'Import' },
+    via: { mcp: 'MCP (AI)', board: 'Board', list: 'List', card: 'Card', quick: 'Quick view', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI', queue: 'To-dos', new_problem: 'New problem', mobile: 'Mobile', import: 'Import' },
     system: 'System',
   },
   notices: {
@@ -161,6 +164,7 @@ export const en: Messages = {
     },
   },
   newProblem: {
+    titleTask: 'New task', subtitleTask: 'What needs to be done, by whom and by when.', whatTask: 'What is the task?', whatTaskHint: 'E.g. Send the proposal to the client', description: 'Description (optional)', due: 'Due date', firstSubtask: 'First subtask (optional)', haveSubtask: 'Break into subtasks', createTask: 'Create task', saveAndSubtasks: 'Save and add subtasks', 
     title: 'New problem', subtitle: 'Start with what bothers you. Solutions come later, as scored ideas.', what: 'What is the problem?', whatHint: 'E.g.: Invoices go overdue without any reminder',
     impact: 'Desired impact', impactHint: 'E.g.: Get more payments on time', area: 'Area', firstIdea: 'First idea (optional)', haveIdea: 'I already have an idea', create: 'Create problem', project: 'Project', saveAndIdeas: 'Save and add ideas',
   },
@@ -173,9 +177,10 @@ export const en: Messages = {
   },
   invitations: { title: 'Invitations for you', hint: 'You only join the project if you accept.', from: '{inviter} invited you to {project}.', to: 'You were invited to {project}.', accept: 'Accept', decline: 'Decline', acceptIn: 'Accept invitation to {project}', declineIn: 'Decline invitation to {project}' },
   projectNew: { title: 'New project', subtitle: 'Pick a template to start with the right areas. You can change it later.', name: 'Project name', template: 'Template', create: 'Create project' },
-  templates: { company: 'Company', digital_product: 'Digital product', event: 'Event', campaign: 'Campaign', blank: 'Blank' },
+  templates: { tasks: 'Tasks', company: 'Company', digital_product: 'Digital product', event: 'Event', campaign: 'Campaign', blank: 'Blank' },
   settings: {
     title: 'Settings', sections: 'Sections',
+    mcp: { title: 'MCP access (AI assistants)', hint: 'With a token, assistants such as Claude or Cursor can query, analyze and change your tasks, with the same permissions you have in each project. Everything goes into the history with the MCP origin.', url: 'Server address', name: 'Token name', namePlaceholder: 'E.g. Claude on my laptop', create: 'Create token', empty: 'No tokens yet.', created: 'Created on {date}', lastUsed: 'Last used on {date}', never: 'Never used', revoke: 'Revoke', revokeOf: 'Revoke {name}', newToken: 'Your new token. Copy it now: it will not be shown again.', copy: 'Copy', copied: 'Copied', howTo: 'In Claude Code, run:' },
     tabs: { perfil: 'Profile', avisos: 'Notifications', usuarios: 'Users', areas: 'Areas', quadro: 'Board', projeto: 'Project', historico: 'History', sistema: 'System' },
     profile: { addPhoto: 'Add photo', changePhoto: 'Change photo', removePhoto: 'Remove photo', photoHint: 'PNG, JPG or WebP. The photo replaces your initials.', photoError: 'Could not read this image.', password: 'Password', passwordHint: 'To change your password, confirm the current one.', confirmPassword: 'Confirm new password', changePassword: 'Change password', emailHint: 'To change your email, confirm your current password.', roleTitle: 'Account type: {role}', roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language', currentPassword: 'Current password', currentPasswordHint: 'To change your email or password, confirm your current password.', area: 'My area', areaHint: 'Your area in {project}.', initials: 'Avatar initials', initialsHint: 'Up to 3 letters. Leave blank to use the ones from your name.' },
     leave: { title: 'Leave project', hint: 'You lose access to {project}. To come back, someone needs to invite you again.', button: 'Leave project', confirm: 'Leave {project}?', confirmBtn: 'Leave' },
@@ -193,7 +198,7 @@ export const en: Messages = {
       dialog: 'Columns and colors', dialogHint: 'Applies to the whole project: board and list.',
     },
     project: {
-      name: 'Project name', ice: 'ICE score calculation', media: 'Average of the three criteria (0 to 10)', produto: 'Product I × C × E (0 to 1000)',
+      flow: 'How the project works', flows: { problems: 'Problems in stages: a card only advances when it has what the stage asks for', tasks: 'Tasks: cards move freely between stages' }, iceEnabled: 'Use ICE prioritization', iceEnabledHint: 'When off, ICE scores disappear from the screens and are no longer required.', name: 'Project name', ice: 'ICE score calculation', media: 'Average of the three criteria (0 to 10)', produto: 'Product I × C × E (0 to 1000)',
       import: 'Import ICE spreadsheet', importHint: 'CSV with one row per idea. Rows with the same problem become ideas of the same card.', importBtn: 'Import', template: 'Download spreadsheet template',
       remove: 'Remove project', removeHint: 'Deletes cards, solutions and history. There is no undo. Type the project name to confirm.', confirmName: 'Project name to confirm',
     },

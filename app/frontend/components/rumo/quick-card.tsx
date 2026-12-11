@@ -51,12 +51,15 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
   // Modo ICE e permissões do projeto do card.
   const scope = ctx.scopeOf(c)
   const mode = scope.iceMode
+  // Sem ICE, nada de notas; no modo tarefas, subtarefas sem escolha e sem campos de etapa.
+  const ice = scope.iceEnabled
+  const task = scope.flow === 'tasks'
   const dirty = !!draft.title.trim() || draft.ice.some(Boolean) || !!draft.evidence.trim()
-  const lacks = [!draft.title.trim() && t('sol.missingName'), draft.ice.some((v) => !v) && t('sol.missingScores')].filter(Boolean) as string[]
+  const lacks = [!draft.title.trim() && t('sol.missingName'), ice && draft.ice.some((v) => !v) && t('sol.missingScores')].filter(Boolean) as string[]
   const miss = c.requirements.filter((r) => !r.ok)
   const missing = (field: string) => miss.some((r) => r.field === field)
   const next = ctx.stage(c.stage + 1)
-  const why = queue?.item ?? pendings([c], () => mode, ctx.today)[0]
+  const why = queue?.item ?? pendings([c], () => mode, ctx.today, () => ice)[0]
   const sols = [...c.solutions].sort((a, b) => Number(b.inUse) - Number(a.inUse) || byRank(mode)(a, b))
   const canAdd = c.canEdit && c.stage < 3
   const showForm = canAdd && (c.stage === 0 || adding)
@@ -105,7 +108,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
   )
 
   // Campos de cada etapa, como no protótipo (quickFor).
-  const fields =
+  const fields = task ? null :
     c.stage === 0 ? (
       (asked.has('impact') || asked.has('area_id')) && (
         <>
@@ -169,21 +172,21 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
         {c.stage < 3 && (
           <section className="px-4 sm:px-6">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold">{c.stage === 0 ? t('card.ideas') : t('card.solutions')}</h3>
+              <h3 className="text-base font-semibold">{task ? t('card.subtasks') : c.stage === 0 ? t('card.ideas') : t('card.solutions')}</h3>
               {canAdd && !showForm && (
                 <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-                  <Plus /> {t('sol.newSolution')}
+                  <Plus /> {task ? t('sol.newSubtask') : t('sol.newSolution')}
                 </Button>
               )}
             </div>
             {showForm && (
               <div className="grid gap-4 rounded-xl border bg-paper-3 p-4 sm:p-5">
                 <div className="grid gap-1.5">
-                  <Label htmlFor="quick-title">{c.stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}</Label>
+                  <Label htmlFor="quick-title">{task ? t('sol.newSubtask') : c.stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}</Label>
                   <Input id="quick-title" autoFocus={add || adding} placeholder={t('sol.titlePlaceholder')} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
                 </div>
-                <IceSliders value={draft.ice} onChange={(ice) => setDraft({ ...draft, ice })} mode={mode} />
-                {showEvidence ? (
+                {ice && <IceSliders value={draft.ice} onChange={(v) => setDraft({ ...draft, ice: v })} mode={mode} />}
+                {!ice ? null : showEvidence ? (
                   <div className="grid gap-1.5">
                     <Label htmlFor="quick-ev">{t('sol.evidence')}</Label>
                     <Input id="quick-ev" placeholder={t('sol.evidenceHint')} value={draft.evidence} onChange={(e) => setDraft({ ...draft, evidence: e.target.value })} />
@@ -199,7 +202,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
                     {t('quick.discard')}
                   </Button>
                   <Button disabled={lacks.length > 0 || saving} onClick={save}>
-                    {c.stage === 0 ? t('quick.saveIdea') : t('quick.saveSolution')}
+                    {task ? t('common.save') : c.stage === 0 ? t('quick.saveIdea') : t('quick.saveSolution')}
                   </Button>
                 </div>
               </div>
@@ -211,12 +214,12 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
                 const d = decision(sc, mode)
                 return (
                   <li key={s.id} className="flex items-center gap-4 py-3">
-                    <span className={cn('w-14 shrink-0 font-editorial text-[32px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, mode, locale)}</span>
+                    {ice && <span className={cn('w-14 shrink-0 font-editorial text-[32px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, mode, locale)}</span>}
                     <button type="button" className="min-w-0 flex-1 text-left" onClick={() => ctx.editSolution(c, s)}>
                       <span className={cn('block truncate text-[15px] font-medium', s.done && 'line-through decoration-muted-2')}>{s.title}</span>
-                      <span className="block truncate text-sm text-muted-foreground">{s.inUse ? (s.done ? t('sol.done') : t('sol.inUse')) : t(`decisions.${d}`)}</span>
+                      <span className="block truncate text-sm text-muted-foreground">{s.inUse ? (s.done ? t('sol.done') : t('sol.inUse')) : ice ? t(`decisions.${d}`) : ''}</span>
                     </button>
-                    {sc > 0 && (
+                    {ice && sc > 0 && (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <button type="button" className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground hover:text-ink" aria-label={iceText(s.ice, mode, locale)}>
@@ -226,7 +229,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
                         <TooltipContent>{iceText(s.ice, mode, locale)}{s.evidence ? ` · ${s.evidence}` : ''}</TooltipContent>
                       </Tooltip>
                     )}
-                    {c.canEdit && !s.done && (
+                    {c.canEdit && !s.done && !task && (
                       <Button variant={s.inUse ? 'secondary' : 'outline'} size="sm" aria-pressed={s.inUse} onClick={() => api.toggle(s.id, 'in_use', via)}>
                         {s.inUse ? t('sol.inUse') : t('sol.use')}
                       </Button>

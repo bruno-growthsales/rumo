@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_120001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -35,6 +35,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_160000) do
     t.index ["project_id", "seq"], name: "index_activity_logs_on_project_id_and_seq", unique: true
     t.index ["project_id"], name: "index_activity_logs_on_project_id"
     t.index ["solution_id"], name: "index_activity_logs_on_solution_id"
+  end
+
+  create_table "api_tokens", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_api_tokens_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_api_tokens_on_user_id"
   end
 
   create_table "areas", force: :cascade do |t|
@@ -92,6 +103,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_160000) do
     t.string "cancel_reason"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.date "due_date"
     t.index ["area_id"], name: "index_cards_on_area_id"
     t.index ["creator_id"], name: "index_cards_on_creator_id"
     t.index ["exec_area_id"], name: "index_cards_on_exec_area_id"
@@ -156,6 +168,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.jsonb "board", default: {}, null: false
+    t.string "flow", default: "problems", null: false
+    t.boolean "ice_enabled", default: true, null: false
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -236,6 +250,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_160000) do
   add_foreign_key "activity_logs", "projects"
   add_foreign_key "activity_logs", "solutions", on_delete: :nullify
   add_foreign_key "activity_logs", "users", column: "actor_id"
+  add_foreign_key "api_tokens", "users"
   add_foreign_key "areas", "projects"
   add_foreign_key "assignments", "users"
   add_foreign_key "avatars", "users"
