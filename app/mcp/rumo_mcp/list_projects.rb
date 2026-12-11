@@ -5,6 +5,7 @@ module RumoMcp
     input_schema(properties: {})
     annotations(read_only_hint: true, destructive_hint: false, idempotent_hint: true, open_world_hint: false)
 
-    def self.call(server_context:) = RumoMcp.respond(server_context, &:projects)
+    # O protocolo exige um objeto na resposta estruturada; lista solta é rejeitada pelo cliente.
+    def self.call(server_context:) = RumoMcp.respond(server_context) { |api| { projects: api.projects } }
   end
 end
