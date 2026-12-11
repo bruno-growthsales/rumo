@@ -19,15 +19,25 @@ class ProjectsController < ApplicationController
 
   # "Todos os projetos" (/projects/todos): a mesma página do projeto, com um projeto virtual
   # que junta só os projetos em que a pessoa é membro aceito (Current.user.projects).
+  # ?p=1,2 escolhe quais juntar (fica guardado na sessão); ?p= vazio volta a juntar todos.
   # Escuta o canal de cada um deles, então qualquer mudança em um atualiza a tela.
   def index
-    projects = Current.user.projects.order(:name).to_a
-    return redirect_to new_project_path if projects.empty?
-    snapshot = AllProjectsSnapshot.new(projects, Current.user)
+    mine = Current.user.projects.order(:name).to_a
+    return redirect_to new_project_path if mine.empty?
+    # Guarda a escolha e volta para o endereço limpo, que as outras telas também usam.
+    if params.key?(:p)
+      session[:combined] = params[:p].to_s.split(",").map(&:to_i).uniq
+      return redirect_to all_projects_path(params[:view], card: params[:card].presence)
+    end
+    chosen = mine.select { |p| Array(session[:combined]).include?(p.id) }
+    projects = chosen.presence || mine
+    combined = chosen.any? && chosen.size < mine.size ? chosen.map(&:id) : []
+    snapshot = AllProjectsSnapshot.new(projects, Current.user, combined: combined.any?)
     render inertia: "projects/show", props: {
       view: chosen_view,
       permission: snapshot.permission,
-      project: InertiaRails.live(streams: projects) { AllProjectsSnapshot.new(projects, Current.user).to_h },
+      project: InertiaRails.live(streams: projects) { AllProjectsSnapshot.new(projects, Current.user, combined: combined.any?).to_h },
+      combined:,
       openCardId: params[:card]&.to_i,
       history: -> { card_history(Card.where(project: projects), params[:card]) },
       createIn: -> { creatable_projects },
@@ -49,7 +59,7 @@ class ProjectsController < ApplicationController
 
   def update
     return deny! unless permission.can_admin?
-    attrs = params.permit(:name, :ice_mode).to_h
+    attrs = params.permit(:name, :ice_mode, :flow, :ice_enabled).to_h
     if params[:board].present?
       board = params.require(:board).permit(list_columns: [], stages: [ %i[name color] ], column_names: Project::LIST_COLUMNS).to_h
       # Formulário comum manda as etapas como hash indexado ("0" => {...}).
@@ -68,7 +78,7 @@ class ProjectsController < ApplicationController
   private
     def creatable_projects
       Permission.creatable_projects(Current.user).includes(:areas).order(:name).map do |p|
-        { id: p.id, name: p.name, areas: p.areas.map { |a| { id: a.id, name: a.name } } }
+        { id: p.id, name: p.name, flow: p.flow, areas: p.areas.map { |a| { id: a.id, name: a.name } } }
       end
     end
 

@@ -23,7 +23,7 @@ type Part = Item & { st: Step | null; due: string | null; who: number[] }
 export function Execute({ cards }: { cards: Card[] }) {
   const ctx = useProject()
   const { t, fmt, range, locale } = ctx.i18n
-  const [order, setOrder] = useState<Order>('prioridade')
+  const [order, setOrder] = useState<Order>(ctx.ice ? 'prioridade' : 'prazo')
   const [mine, setMine] = useState(false)
   const [open, setOpen] = useState<Record<number, boolean>>({})
   const [showPlanned, setShowPlanned] = useState(false)
@@ -37,7 +37,7 @@ export function Execute({ cards }: { cards: Card[] }) {
   const sorted = [...filtered].sort(order === 'prazo' ? byDue : rank)
   const running = sorted.filter(({ c }) => c.stage === 2)
   const planned = sorted.filter(({ c }) => c.stage === 1)
-  const weak = filtered.filter(({ c, s }) => decision(solScore(s, modeOf(c)), modeOf(c)) !== 'start')
+  const weak = filtered.filter(({ c, s }) => ctx.iceOf(c) && decision(solScore(s, modeOf(c)), modeOf(c)) !== 'start')
 
   // Hoje: o que já começou e não terminou, na ordem da nota.
   const agenda: Part[] = running
@@ -78,7 +78,7 @@ export function Execute({ cards }: { cards: Card[] }) {
     return (
       <section className={cn('border-b', s.blocked && 'bg-danger-50/40')}>
         <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_3rem_minmax(9rem,auto)_2rem]">
-          <span className="col-start-1 row-start-1 font-editorial text-2xl leading-none text-ink-3 tabular-nums sm:col-auto sm:row-auto">{nota(solScore(s, modeOf(c)), modeOf(c), locale)}</span>
+          <span className="col-start-1 row-start-1 font-editorial text-2xl leading-none text-ink-3 tabular-nums sm:col-auto sm:row-auto">{ctx.iceOf(c) ? nota(solScore(s, modeOf(c)), modeOf(c), locale) : ''}</span>
           <button type="button" onClick={() => ctx.editSolution(c, s)} className="col-start-2 row-start-1 min-w-0 text-left sm:col-auto sm:row-auto">
             <span className="block truncate text-[15px] font-medium">{s.title}</span>
             <span className="block truncate text-sm text-muted-foreground">{ctx.all ? `${c.title} · ${ctx.scopeOf(c).name}` : c.title}</span>
@@ -159,7 +159,7 @@ export function Execute({ cards }: { cards: Card[] }) {
         <Segmented<Order>
           value={order}
           label={t('board.order')}
-          options={[['prioridade', t('execute.priority')], ['prazo', t('execute.due')], ['hoje', `${t('execute.today')} ${agenda.length}`]]}
+          options={[...(ctx.ice ? [['prioridade', t('execute.priority')] as [Order, string]] : []), ['prazo', t('execute.due')], ['hoje', `${t('execute.today')} ${agenda.length}`]]}
           onChange={setOrder}
         />
         <div className="flex items-center gap-2">

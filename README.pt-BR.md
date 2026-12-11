@@ -58,6 +58,9 @@ Cada etapa tem uma trava: o card só avança quando tem o que a próxima etapa p
 | **Papéis** | Administrador, gestor, colaborador e leitor. |
 | **Importação** | Planilha ICE em CSV, com cabeçalhos em português, inglês ou espanhol. |
 | **Seu quadro** | Nomes e cores das etapas e colunas da lista, por projeto. |
+| **Modo tarefas** | Projeto que funciona como lista de tarefas: cards andam livres entre as etapas, com responsável, prazo e subtarefas. O ICE pode ser desligado por projeto e some das telas. |
+| **Vários projetos juntos** | Escolha quais projetos (ou empresas) aparecem no mesmo quadro, com a permissão de cada um. |
+| **MCP para IA** | Assistentes como Claude ou Cursor consultam, analisam e agem nas tarefas por um token pessoal (Configurações › Perfil), com as suas permissões e tudo no histórico. |
 | **Em todo lugar** | Três idiomas, tema escuro, instalável no celular (PWA). |
 
 <table>
@@ -98,6 +101,16 @@ bin/brakeman             # segurança
 ```bash
 bin/rails "rumo:verify[rumo-historico.json]"
 ```
+
+### MCP (assistentes de IA)
+
+Em Configurações › Perfil, crie um token pessoal. O servidor fica em `/mcp` (HTTP, JSON-RPC, sem sessão) e responde com as permissões de quem criou o token. No Claude Code:
+
+```sh
+claude mcp add --transport http rumo https://seu-rumo/mcp --header "Authorization: Bearer rumo_..."
+```
+
+Ferramentas: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `update_task`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`. Cada mudança entra no histórico com a origem MCP.
 
 ## Configuração
 

@@ -15,9 +15,12 @@ export function NewProblem({ open, initialTitle = '', originId = null, projects,
   const { t } = ctx.i18n
   const [withIdea, setWithIdea] = useState(true)
   const here = projects.some((p) => p.id === ctx.project.id) ? ctx.project.id : (projects[0]?.id ?? ctx.project.id)
-  const form = useForm({ project_id: here, title: '', impact: '', area_id: '', origin_card_id: '' as number | '', idea: { title: '' }, then: '' })
+  const form = useForm({ project_id: here, title: '', impact: '', area_id: '', due_date: '', origin_card_id: '' as number | '', idea: { title: '' }, then: '' })
   const origin = originId ? ctx.project.cards.find((c) => c.id === originId) : null
-  const areas = projects.find((p) => p.id === form.data.project_id)?.areas ?? ctx.project.areas
+  const chosen = projects.find((p) => p.id === form.data.project_id)
+  const areas = chosen?.areas ?? ctx.project.areas
+  // Projeto em modo tarefas: textos de tarefa, prazo e subtarefa no lugar de ideia.
+  const task = (chosen?.flow ?? ctx.project.flow) === 'tasks'
   useEffect(() => {
     if (open && initialTitle) form.setData('title', initialTitle)
     // Problema que nasce de outro card (ex.: o que sobrou de uma meta não atingida)
@@ -30,7 +33,7 @@ export function NewProblem({ open, initialTitle = '', originId = null, projects,
     e?.preventDefault()
     // O projeto vai no endereço; o servidor só aceita projetos da própria pessoa.
     // back: "todos" faz o servidor voltar para "Todos os projetos" em vez do projeto escolhido.
-    form.transform(({ project_id: _, ...d }) => ({ ...(withIdea && d.idea.title.trim() ? d : { ...d, idea: { title: '' } }), then, ...(ctx.all ? { back: 'todos' } : {}) }))
+    form.transform(({ project_id: _, due_date, ...d }) => ({ ...(withIdea && d.idea.title.trim() ? d : { ...d, idea: { title: '' } }), ...(task && due_date ? { due_date } : {}), then, ...(ctx.all ? { back: 'todos' } : {}) }))
     form.post(`/projects/${form.data.project_id}/cards`, {
       headers: { 'X-Rumo-Via': 'new_problem' },
       preserveScroll: true,
@@ -46,18 +49,24 @@ export function NewProblem({ open, initialTitle = '', originId = null, projects,
       <DialogContent className="bg-paper-3 sm:max-w-[560px]">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{t('newProblem.title')}</DialogTitle>
-            <DialogDescription>{origin ? t('card.bornFrom', { title: origin.title }) : t('newProblem.subtitle')}</DialogDescription>
+            <DialogTitle>{task ? t('newProblem.titleTask') : t('newProblem.title')}</DialogTitle>
+            <DialogDescription>{origin ? t('card.bornFrom', { title: origin.title }) : (task ? t('newProblem.subtitleTask') : t('newProblem.subtitle'))}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">
-            <Label htmlFor="np-title">{t('newProblem.what')}</Label>
-            <Input id="np-title" autoFocus value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} placeholder={t('newProblem.whatHint')} aria-invalid={!!form.errors.title} />
+            <Label htmlFor="np-title">{task ? t('newProblem.whatTask') : t('newProblem.what')}</Label>
+            <Input id="np-title" autoFocus value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} placeholder={task ? t('newProblem.whatTaskHint') : t('newProblem.whatHint')} aria-invalid={!!form.errors.title} />
             {form.errors.title && <p className="text-xs text-danger-2">{form.errors.title}</p>}
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="np-impact">{t('newProblem.impact')}</Label>
-            <Input id="np-impact" value={form.data.impact} onChange={(e) => form.setData('impact', e.target.value)} placeholder={t('newProblem.impactHint')} />
+            <Label htmlFor="np-impact">{task ? t('newProblem.description') : t('newProblem.impact')}</Label>
+            <Input id="np-impact" value={form.data.impact} onChange={(e) => form.setData('impact', e.target.value)} placeholder={task ? '' : t('newProblem.impactHint')} />
           </div>
+          {task && (
+            <div className="grid gap-1.5">
+              <Label htmlFor="np-due">{t('newProblem.due')}</Label>
+              <Input id="np-due" type="date" className="max-w-[220px]" value={form.data.due_date} onChange={(e) => form.setData('due_date', e.target.value)} />
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label>{t('newProblem.project')}</Label>
@@ -93,12 +102,12 @@ export function NewProblem({ open, initialTitle = '', originId = null, projects,
           </div>
           {withIdea ? (
             <div className="grid gap-1.5">
-              <Label htmlFor="np-idea">{t('newProblem.firstIdea')}</Label>
+              <Label htmlFor="np-idea">{task ? t('newProblem.firstSubtask') : t('newProblem.firstIdea')}</Label>
               <Input id="np-idea" value={form.data.idea.title} onChange={(e) => form.setData('idea', { title: e.target.value })} placeholder={t('sol.titlePlaceholder')} />
             </div>
           ) : (
             <button type="button" className="justify-self-start text-sm text-muted-foreground underline-offset-2 hover:underline" onClick={() => setWithIdea(true)}>
-              {t('newProblem.haveIdea')}
+              {task ? t('newProblem.haveSubtask') : t('newProblem.haveIdea')}
             </button>
           )}
           <DialogFooter>
@@ -106,10 +115,10 @@ export function NewProblem({ open, initialTitle = '', originId = null, projects,
               {t('common.cancel')}
             </Button>
             <Button type="submit" variant="outline" disabled={form.processing || !form.data.title.trim()}>
-              {t('newProblem.create')}
+              {task ? t('newProblem.createTask') : t('newProblem.create')}
             </Button>
             <Button type="button" disabled={form.processing || !form.data.title.trim()} onClick={() => submit(null, 'quick')}>
-              {t('newProblem.saveAndIdeas')}
+              {task ? t('newProblem.saveAndSubtasks') : t('newProblem.saveAndIdeas')}
             </Button>
           </DialogFooter>
         </form>

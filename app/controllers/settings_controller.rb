@@ -14,7 +14,7 @@ class SettingsController < ApplicationController
       tab:,
       systemAdmin: system_admin,
       permission: permission.to_h,
-      project: { id: project.id, name: project.name, iceMode: project.ice_mode, board: project.board_payload,
+      project: { id: project.id, name: project.name, iceMode: project.ice_mode, iceEnabled: project.ice_enabled, flow: project.flow, board: project.board_payload,
                  areas: project.areas.map { |a| { id: a.id, name: a.name, uses: a.usage_count } }, members: ProjectSnapshot.new(project, Current.user).members,
                  invitations: permission.can_admin? ? invitations(project) : [] },
       roles: Membership::ROLES,
@@ -25,7 +25,11 @@ class SettingsController < ApplicationController
       preferences: NotificationPreference::KINDS.index_with { |k| p = Current.user.preference(k); { bell: p.bell, mail: p.mail } },
       audit: InertiaRails.defer { { intact: project.activity_intact?, count: project.activity_logs.count, head: project.activity_head&.digest } },
       log: -> { tab == "historico" ? history_page(project) : nil },
-      templates: Project::TEMPLATES
+      templates: Project::TEMPLATES,
+      flows: Project::FLOWS,
+      # Tokens do MCP da própria pessoa (só nome e uso; o token em si não volta).
+      apiTokens: Current.user.api_tokens.order(:created_at).map(&:to_h),
+      mcpUrl: "#{request.base_url}/mcp"
     }.merge(system_admin ? { smtp: smtp_payload } : {})
   end
 

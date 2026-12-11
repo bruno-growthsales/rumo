@@ -40,7 +40,9 @@ export const byCardRank = (modeOf: (c: Card) => IceMode) => (a: Card, b: Card) =
 
 export const used = (c: Card) => c.solutions.filter((s) => s.inUse)
 export const openSols = (c: Card) => used(c).filter((s) => !s.done)
+// Prazo do card: o próprio (modo tarefas) ou o mais próximo das soluções em uso.
 export const dueOf = (c: Card) => {
+  if (c.dueDate) return c.dueDate
   const list = openSols(c).length ? openSols(c) : used(c)
   return list.map((s) => s.effectiveDue).filter(Boolean).sort()[0] as string | undefined
 }
@@ -48,8 +50,9 @@ export const progress = (c: Card): [number, number] => {
   const parts = used(c).flatMap((s) => (s.steps.length ? s.steps : [s]))
   return [parts.filter((x) => x.done).length, parts.length]
 }
-export const doingSol = (c: Card, s: Solution) => s.inUse && !s.done && (c.stage === 1 || c.stage === 2)
-export const lateSol = (c: Card, s: Solution, today: string) => c.stage === 2 && doingSol(c, s) && !!s.effectiveDue && s.effectiveDue < today
+// No modo tarefas (c.task), a subtarefa está em andamento em qualquer etapa antes de Finalizado.
+export const doingSol = (c: Card, s: Solution) => s.inUse && !s.done && (c.task ? c.stage < 4 : c.stage === 1 || c.stage === 2)
+export const lateSol = (c: Card, s: Solution, today: string) => (c.task || c.stage === 2) && doingSol(c, s) && !!s.effectiveDue && s.effectiveDue < today
 export const missing = (c: Card) => c.requirements.filter((r) => !r.ok)
 export const involves = (s: Solution, id: number) => s.assigneeIds.includes(id) || s.steps.some((st) => st.assigneeIds.includes(id))
 
@@ -87,7 +90,7 @@ export const memberMap = (members: Member[]) => new Map(members.map((m) => [m.id
 // Pendências na ordem de urgência (fila "Resolver pendências"). Mesma regra do
 // protótipo: atraso e trava primeiro, depois o que falta, depois o que está pronto.
 export type Pending = { id: number; key: 'late' | 'blocked' | 'loose' | 'measureOver' | 'readyMeasure' | 'planReady' | 'planIncomplete' | 'noScore' | 'toStart'; date?: string }
-export function pendings(cards: Card[], modeOf: (c: Card) => IceMode, today: string): Pending[] {
+export function pendings(cards: Card[], modeOf: (c: Card) => IceMode, today: string, iceOf: (c: Card) => boolean = () => true): Pending[] {
   const missing = (c: Card) => c.requirements.some((r) => !r.ok)
   const why = (c: Card): [number, Pending['key'], string?] | null => {
     const mode = modeOf(c)
@@ -98,6 +101,8 @@ export function pendings(cards: Card[], modeOf: (c: Card) => IceMode, today: str
     if (c.stage === 3 && c.measureEnd && c.measureEnd <= today) return [1, 'measureOver']
     if (c.stage === 2 && !missing(c)) return [2, 'readyMeasure']
     if (c.stage === 1) return missing(c) ? [3, 'planIncomplete'] : [2, 'planReady']
+    if (c.dueDate && c.stage < 4 && c.dueDate < today) return [0, 'late', c.dueDate]
+    if (!iceOf(c)) return null
     if (c.stage === 0 && !cardScore(c, mode)) return [4, 'noScore']
     if (c.stage === 0 && decision(cardScore(c, mode), mode) === 'start') return [5, 'toStart']
     return null

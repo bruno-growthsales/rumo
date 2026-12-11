@@ -59,14 +59,17 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
   // Modo ICE e pessoas do projeto do card (em "Todos os projetos" cada card tem o seu).
   const scope = ctx.scopeOf(card)
   const mode = scope.iceMode
-  const isIdea = card.stage === 0 && !d.in_use
-  const planned = card.stage > 0 || d.in_use
-  const editable = card.canEdit && card.stage < 3
+  const ice = scope.iceEnabled
+  // No modo tarefas é sempre subtarefa: em uso, com responsáveis e datas.
+  const task = scope.flow === 'tasks'
+  const isIdea = !task && card.stage === 0 && !d.in_use
+  const planned = task || card.stage > 0 || d.in_use
+  const editable = card.canEdit && card.stage < (task ? 4 : 3)
   const need = card.stage === 2 && d.in_use
   const live = d.steps.filter((x) => !x._destroy)
   const lacks = [
     !d.title.trim() && t('sol.missingName'),
-    d.ice.some((v) => !v) && t('sol.missingScores'),
+    ice && d.ice.some((v) => !v) && t('sol.missingScores'),
     need && !d.assignee_ids.length && t('sol.missingOwner'),
     need && !d.due_on && !live.some((x) => x.due_on) && t('sol.missingDue'),
     d.starts_on && d.due_on && d.due_on < d.starts_on && t('sol.badRange'),
@@ -101,22 +104,24 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto bg-paper-3 sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>{solution ? (editable ? t(isIdea ? 'sol.editIdea' : 'sol.editSolution') : t(isIdea ? 'sol.idea' : 'sol.solution')) : t(isIdea ? 'sol.newIdea' : 'sol.newSolution')}</DialogTitle>
+          <DialogTitle>{task ? (solution ? t('card.fields.task') : t('sol.newSubtask')) : solution ? (editable ? t(isIdea ? 'sol.editIdea' : 'sol.editSolution') : t(isIdea ? 'sol.idea' : 'sol.solution')) : t(isIdea ? 'sol.newIdea' : 'sol.newSolution')}</DialogTitle>
           <DialogDescription className="truncate">{card.title}</DialogDescription>
         </DialogHeader>
 
         <fieldset disabled={!editable} className="grid gap-5">
           <div className="grid gap-1.5">
-            <Label htmlFor="sol-title">{t(isIdea ? 'sol.idea' : 'sol.solution')}</Label>
+            <Label htmlFor="sol-title">{task ? t('card.fields.task') : t(isIdea ? 'sol.idea' : 'sol.solution')}</Label>
             <Input id="sol-title" autoFocus placeholder={t('sol.titlePlaceholder')} value={d.title} onChange={(e) => set({ title: e.target.value })} />
           </div>
 
-          <div className="grid gap-2">
-            <span className="text-sm font-medium">{t('sol.iceScore')}</span>
-            <IceSliders value={d.ice} onChange={(ice) => set({ ice })} mode={mode} disabled={!editable} />
-          </div>
+          {ice && (
+            <div className="grid gap-2">
+              <span className="text-sm font-medium">{t('sol.iceScore')}</span>
+              <IceSliders value={d.ice} onChange={(v) => set({ ice: v })} mode={mode} disabled={!editable} />
+            </div>
+          )}
 
-          {card.stage < 3 && (
+          {card.stage < 3 && !task && (
             <div className="flex items-center gap-2">
               <Checkbox id="sol-use" checked={d.in_use} onCheckedChange={(v) => set({ in_use: v === true })} />
               <Label htmlFor="sol-use">{t(isIdea ? 'sol.useThis' : 'sol.useThisSolution')}</Label>

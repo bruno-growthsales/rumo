@@ -66,3 +66,5 @@ gem "aws-sdk-s3"
 # Erros e jobs agendados: Sentry ou compatível (GlitchTip, Bugsink). Desligado sem SENTRY_DSN.
 gem "sentry-ruby"
 gem "sentry-rails"
+
+gem "mcp", ">= 1.13"

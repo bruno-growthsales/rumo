@@ -237,6 +237,9 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   // Modo ICE, permissões, pessoas e áreas vêm do projeto do card.
   const scope = ctx.scopeOf(card)
   const mode = scope.iceMode
+  // Sem ICE, nada de notas; no modo tarefas, um bloco só (Tarefa) e subtarefas sem escolha.
+  const ice = scope.iceEnabled
+  const task = scope.flow === 'tasks'
   const c = card
   const stage = c.stage
   const canceled = stage === 5
@@ -252,7 +255,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   const newFrom = scope.permission.canCreate ? ctx.newProblemFrom : undefined
   // Depois da Ideia, as não escolhidas ficam recolhidas (como no design).
   const chosen = sols.filter((s) => s.inUse)
-  const fold = stage > 0 && chosen.length > 0
+  const fold = !task && stage > 0 && chosen.length > 0
   const shownSols = fold && !showAll ? chosen : sols
   const hiddenSols = fold ? sols.length - chosen.length : 0
   const moveSol = (id: number, dir: -1 | 1) => {
@@ -341,7 +344,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
 
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
               <SheetTitle className="text-[28px] leading-tight font-bold tracking-[-0.02em]">{c.title}</SheetTitle>
-              {(c.ownerId || c.measureEnd) && (
+              {(c.ownerId || c.measureEnd || c.dueDate) && (
                 <div className="flex flex-wrap items-center gap-2 text-sm text-ink-3">
                   {c.ownerId && ctx.members.get(c.ownerId) && (
                     <span className="inline-flex items-center gap-2">
@@ -349,6 +352,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                     </span>
                   )}
                   {c.measureEnd && <span className="rounded-full bg-paper-2 px-2.5 py-1 text-xs">{t('board.measureUntil', { date: fmt(c.measureEnd) })}</span>}
+                  {c.dueDate && <span className={cn('rounded-full px-2.5 py-1 text-xs', stage < 4 && c.dueDate < ctx.today ? 'bg-danger-100 text-danger-2' : 'bg-paper-2')}>{t('sol.until', { date: fmt(c.dueDate) })}</span>}
                 </div>
               )}
 
@@ -356,29 +360,29 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
 
               <section className="grid grid-cols-1 gap-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold">{stage === 0 ? t('card.ideas') : t('card.solutions')}</h3>
-                  {c.canEdit && stage < 3 && (
+                  <h3 className="text-sm font-semibold">{task ? t('card.subtasks') : stage === 0 ? t('card.ideas') : t('card.solutions')}</h3>
+                  {c.canEdit && stage < (task ? 4 : 3) && (
                     <Button variant="outline" size="sm" onClick={() => ctx.editSolution(c, null)}>
-                      <Plus /> {stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}
+                      <Plus /> {task ? t('sol.newSubtask') : stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}
                     </Button>
                   )}
                 </div>
-                {sols.length === 0 && <p className="border-t py-4 text-sm text-muted-foreground">{t('card.noIdeas')}</p>}
+                {sols.length === 0 && <p className="border-t py-4 text-sm text-muted-foreground">{task ? t('card.noSubtasks') : t('card.noIdeas')}</p>}
                 {sols.length > 0 && (
                   <ul className="divide-y border-t">
                     {shownSols.map((s) => {
                       const i = sols.indexOf(s)
                       const sc = solScore(s, mode)
                       const d = decision(sc, mode)
-                      const doing = s.inUse && !s.done && stage >= 1
+                      const doing = s.inUse && !s.done && (task ? stage < 4 : stage >= 1)
                       return (
                         <li key={s.id} className="py-3">
                           <div className="flex items-center gap-3">
-                            <span className={cn('w-12 shrink-0 font-editorial text-[28px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, mode, locale)}</span>
+                            {ice && <span className={cn('w-12 shrink-0 font-editorial text-[28px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, mode, locale)}</span>}
                             <button type="button" onClick={() => ctx.editSolution(c, s)} className="min-w-0 flex-1 text-left">
                               <span className={cn('block truncate text-[15px] font-medium', s.done && 'line-through decoration-muted-2', !s.inUse && stage > 0 && 'text-muted-foreground')}>{s.title}</span>
                               <span className={cn('block truncate text-xs', s.blocked ? 'text-danger-2' : 'text-muted-foreground')}>
-                                {s.inUse ? (s.done ? t('sol.done') : s.blocked ? t('sol.blocked') : t('sol.inUse')) : t(`decisions.${d}`)}
+                                {s.inUse ? (s.done ? t('sol.done') : s.blocked ? t('sol.blocked') : t('sol.inUse')) : ice ? t(`decisions.${d}`) : t('sol.queued')}
                                 {s.effectiveDue ? ` · ${t('sol.until', { date: fmt(s.effectiveDue) })}` : ''}
                                 {doing && s.dueMoved ? ` · ${t('sol.dueMoved', { count: s.dueMoved })}` : ''}
                                 {s.steps.length ? ` · ${t('sol.stepsDone', { done: s.steps.filter((x) => x.done).length, count: s.steps.length })}` : ''}
@@ -395,7 +399,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                                 </Button>
                               </span>
                             )}
-                            {c.canEdit && stage < 3 && !s.done && !s.inUse && (
+                            {c.canEdit && stage < 3 && !s.done && !s.inUse && !task && (
                               <Button variant="outline" size="sm" onClick={() => api.toggle(s.id, 'in_use', ctx.via)}>
                                 {t('sol.use')}
                               </Button>
@@ -403,10 +407,10 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                           </div>
                           {/* Como no design: os passos da solução em uso aparecem aqui mesmo. */}
                           {s.inUse && s.steps.length > 0 && (
-                            <ul className="mt-2 ml-[3.75rem] space-y-1">
+                            <ul className={cn('mt-2 space-y-1', ice && 'ml-[3.75rem]')}>
                               {s.steps.map((st) => (
                                 <li key={st.id} className="flex min-h-8 items-center gap-2.5">
-                                  <Checkbox id={`dst-${st.id}`} checked={st.done} disabled={!c.canEdit || stage !== 2} onCheckedChange={() => api.toggleStep(s.id, st.id, ctx.via)} />
+                                  <Checkbox id={`dst-${st.id}`} checked={st.done} disabled={!c.canEdit || (task ? stage > 3 : stage !== 2)} onCheckedChange={() => api.toggleStep(s.id, st.id, ctx.via)} />
                                   <label htmlFor={`dst-${st.id}`} className={cn('min-w-0 flex-1 truncate text-sm', st.done && 'text-muted-foreground line-through decoration-muted-2')}>
                                     {st.title}
                                   </label>
@@ -417,11 +421,12 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                             </ul>
                           )}
                           {s.inUse && c.canEdit && stage < 4 && (
-                            <div className="mt-1.5 ml-[3.75rem] flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                            <div className={cn('mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm', ice && 'ml-[3.75rem]')}>
                               <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => ctx.editSolution(c, s)}>{t('common.edit')}</button>
                               {!s.done && <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => ctx.editSolution(c, s)}>{t('sol.addStep')}</button>}
                               {doing && <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => api.toggle(s.id, 'blocked', ctx.via)}>{s.blocked ? t('execute.unblock') : t('execute.blockedBtn')}</button>}
-                              {!s.done && stage < 3 && <button type="button" className="text-ink-3 hover:text-danger-2 hover:underline" onClick={() => api.toggle(s.id, 'in_use', ctx.via)}>{t('sol.stopUsing')}</button>}
+                              {!s.done && stage < 3 && !task && <button type="button" className="text-ink-3 hover:text-danger-2 hover:underline" onClick={() => api.toggle(s.id, 'in_use', ctx.via)}>{t('sol.stopUsing')}</button>}
+                              {task && !s.steps.length && <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => api.toggle(s.id, 'done', ctx.via)}>{s.done ? t('sol.reopen') : t('sol.markDone')}</button>}
                             </div>
                           )}
                         </li>
@@ -436,13 +441,34 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                 )}
               </section>
 
-              <StageBlock n={0} stage={stage} title={t('card.sections.problem')} summary={[[f('title'), c.title], [f('impact'), c.impact], [f('area'), areaName(ctx, c.areaId)]]}>
+              {task && (
+                <Section title={t('card.sections.task')} current>
+                  <TextField id="f-title" label={f('task')} field="title" value={c.title} card={c} />
+                  <TextField id="f-impact" label={f('description')} field="impact" value={c.impact} card={c} multiline />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-1.5">
+                      <Label>{f('owner')}</Label>
+                      <div className="flex h-9 items-center gap-2">
+                        <PeoplePicker members={scope.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} disabled={!c.canEdit} label={f('owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, ctx.via)} />
+                        <span className="text-sm text-ink-3">{c.ownerId ? ctx.members.get(c.ownerId)?.name : f('ownerHint')}</span>
+                      </div>
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="f-due">{f('dueDate')}</Label>
+                      <Input id="f-due" type="date" className="bg-paper-3" value={c.dueDate ?? ''} disabled={!c.canEdit} onChange={(e) => api.updateCard(c.id, { due_date: e.target.value }, ctx.via)} />
+                    </div>
+                  </div>
+                  {areaSelect('area_id', c.areaId, f('area'))}
+                </Section>
+              )}
+
+              {!task && <StageBlock n={0} stage={stage} title={t('card.sections.problem')} summary={[[f('title'), c.title], [f('impact'), c.impact], [f('area'), areaName(ctx, c.areaId)]]}>
                 <TextField id="f-title" label={f('title')} field="title" value={c.title} card={c} missing={missField.has('title')} />
                 <TextField id="f-impact" label={f('impact')} field="impact" value={c.impact} card={c} missing={missField.has('impact')} />
                 {areaSelect('area_id', c.areaId, f('area'))}
-              </StageBlock>
+              </StageBlock>}
 
-              {stage >= 1 && (
+              {!task && stage >= 1 && (
                 <StageBlock n={1} stage={stage} title={t('card.sections.plan')} summary={[[f('owner'), c.ownerId ? ctx.members.get(c.ownerId)?.name : null], [f('exec'), areaName(ctx, c.execAreaId)], [f('kpi'), c.kpi], [f('goal'), c.goal], [f('measure'), ctx.i18n.range(c.measureStart, c.measureEnd)], [f('pivot'), c.pivot]]} optional={<><TextField id="f-pivot" label={f('pivot')} hint={f('pivotHint')} field="pivot" value={c.pivot} card={c} /></>}>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="grid gap-1.5">
@@ -467,14 +493,14 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                 </StageBlock>
               )}
 
-              {stage >= 2 && (
+              {!task && stage >= 2 && (
                 <StageBlock n={2} stage={stage} title={t('card.sections.execution')} summary={[[f('delivery'), c.delivery], [f('impediments'), c.impediments]]} optional={<><TextField id="f-imp" label={f('impediments')} hint={t('common.optional')} field="impediments" value={c.impediments} card={c} multiline /></>}>
 
                   <TextField id="f-del" label={f('delivery')} hint={f('deliveryHint')} field="delivery" value={c.delivery} card={c} multiline missing={missField.has('delivery')} />
                 </StageBlock>
               )}
 
-              {stage >= 3 && (
+              {!task && stage >= 3 && (
                 <StageBlock n={3} stage={stage} title={t('card.sections.result')} summary={[[f('real'), c.resultReal], [f('hit'), c.hit ? t(`hits.${c.hit}`) : null], [f('learned'), c.learned]]} optional={<><TextField id="f-data" label={f('evidence')} hint={t('common.optional')} field="evidence_data" value={c.evidenceData} card={c} multiline /><TextField id="f-learn" label={f('learned')} hint={f('learnedHint')} field="learned" value={c.learned} card={c} multiline /></>}>
 
                   <div className="grid gap-3 sm:grid-cols-2">

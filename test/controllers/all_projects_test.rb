@@ -96,4 +96,25 @@ class AllProjectsTest < ActionDispatch::IntegrationTest
     def inertia_partial(prop)
       { "X-Inertia" => "true", "X-Inertia-Version" => ViteRuby.digest, "X-Inertia-Partial-Component" => "projects/show", "X-Inertia-Partial-Data" => prop }
     end
+
+  test "escolhe quais projetos juntar e guarda a escolha" do
+    sign_in_as users(:one)
+    get all_projects_path(p: @other.id.to_s)
+    assert_redirected_to all_projects_path
+    follow_redirect!
+    project = inertia_props["project"]
+    assert_equal [ "Produto" ], project["projects"].map { |p| p["name"] }
+    assert_equal [ @other.id ], inertia_props["combined"]
+    assert_equal "Produto", project["name"]
+    # Sem ?p, vale a última escolha; projeto alheio na lista é ignorado.
+    get all_projects_path("fazer")
+    assert_equal [ @other.id ], inertia_props["combined"]
+    get all_projects_path(p: "#{@alien.id},#{@mine.id}")
+    follow_redirect!
+    assert_equal [ "Financeiro" ], inertia_props["project"]["projects"].map { |p| p["name"] }
+    get all_projects_path(p: "")
+    follow_redirect!
+    assert_equal [], inertia_props["combined"]
+    assert_equal 2, inertia_props["project"]["projects"].size
+  end
 end

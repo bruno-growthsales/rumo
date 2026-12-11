@@ -1,4 +1,6 @@
 export type FlashData = {
+  // Token do MCP recém-criado: aparece uma vez só.
+  apiToken?: { id: number; token: string }
   notice?: string
   alert?: string
   moved?: { cardId: number; from: number; to: number }
@@ -12,6 +14,8 @@ export type FlashData = {
 
 export type Color = 'cinza' | 'azul' | 'dourado' | 'verde' | 'terracota' | 'preto'
 export type IceMode = 'media' | 'produto'
+// problems: etapas com travas; tasks: tarefas que andam livres.
+export type Flow = 'problems' | 'tasks'
 export type Role = 'admin' | 'gestor' | 'colaborador' | 'leitor'
 export type Decision = 'start' | 'wait' | 'skip' | 'none'
 export type NoticeKind = 'prazo' | 'falta' | 'resp' | 'etapa' | 'trava' | 'medicao' | 'mencao'
@@ -51,7 +55,7 @@ export type PendingInvitation = { id: number; email: string; role: Role }
 export type Member = { id: number; name: string; initials: string; avatarUrl: string | null; color: Color; job: string | null; email: string; role: Role; areaId: number | null; membershipId: number }
 export type Area = { id: number; name: string; projectId?: number }
 // Projeto onde a pessoa pode criar problema (seletor do Novo problema).
-export type CreatableProject = { id: number; name: string; areas: Area[] }
+export type CreatableProject = { id: number; name: string; flow: Flow; areas: Area[] }
 
 export type Step = { id: number; title: string; done: boolean; startsOn: string | null; dueOn: string | null; assigneeIds: number[] }
 
@@ -96,6 +100,10 @@ export type Card = {
   pivot: string | null
   measureStart: string | null
   measureEnd: string | null
+  // Prazo próprio do card (modo tarefas).
+  dueDate: string | null
+  // Card de projeto em modo tarefas.
+  task: boolean
   impediments: string | null
   delivery: string | null
   evidenceData: string | null
@@ -117,6 +125,8 @@ export type Project = {
   id: number
   name: string
   iceMode: IceMode
+  iceEnabled: boolean
+  flow: Flow
   board: Board
   areas: Area[]
   members: Member[]
@@ -129,7 +139,7 @@ export type Project = {
 export type Permission = { role: Role | null; admin: boolean; manager: boolean; canCreate: boolean; canMove: boolean }
 
 // O projeto de um card: modo ICE, permissões e quem pode ser responsável nele.
-export type ProjectScope = { id: number; name: string; iceMode: IceMode; permission: Permission; memberIds: number[] }
+export type ProjectScope = { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; flow: Flow; permission: Permission; memberIds: number[] }
 
 export type LogEntry = {
   seq: number

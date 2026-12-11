@@ -3,7 +3,10 @@
 # Cada card leva o projectId; modo ICE e permissões vêm do escopo do projeto dele
 # (`projects`), e no servidor cada ação continua passando pela Permission daquele projeto.
 class AllProjectsSnapshot
-  def initialize(projects, user, today: Date.current)
+  # combined: só alguns projetos escolhidos; o nome da tela vira o deles.
+  def initialize(projects, user, today: Date.current, combined: false)
+    @projects = projects
+    @combined = combined
     @snapshots = projects.map { |p| ProjectSnapshot.new(p, user, today:) }
     @permissions = projects.map { |p| Permission.new(user, p) }
   end
@@ -13,9 +16,12 @@ class AllProjectsSnapshot
     {
       id: 0,
       all: true,
-      name: I18n.t("projects.all"),
+      name: @combined ? @projects.map(&:name).to_sentence : I18n.t("projects.all"),
       # Só um padrão: o cliente usa o modo do projeto de cada card.
       iceMode: Project.new.ice_mode,
+      # A tela mostra ICE se algum projeto usa; e vira lista de tarefas se todos forem tarefas.
+      iceEnabled: parts.any? { |h| h[:iceEnabled] },
+      flow: parts.all? { |h| h[:flow] == "tasks" } ? "tasks" : "problems",
       # Cada projeto pode ter nomes e cores próprios nas etapas; juntos, valem os padrões.
       board: Project.new.board_payload,
       areas: parts.flat_map { |h| h[:areas] },

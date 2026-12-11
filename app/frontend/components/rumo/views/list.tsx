@@ -54,7 +54,8 @@ export function ListView({ cards }: { cards: Card[] }) {
   const { t, locale, fmt } = ctx.i18n
   const [closed, setClosed] = useState<Record<number, boolean>>({})
   const [all, setAll] = useState<Record<number, boolean>>({})
-  const cols = ctx.project.board.listColumns
+  // Sem ICE em nenhum projeto da tela, as colunas de nota e decisão somem.
+  const cols = ctx.project.board.listColumns.filter((c) => ctx.ice || (c !== 'ice' && c !== 'decisao'))
   const grid = { gridTemplateColumns: `minmax(260px,1fr) ${cols.map((c) => WIDTH[c] ?? '120px').join(' ')}` }
   const stageColor = (i: number): Color => ctx.project.board.stages[i]?.color ?? 'cinza'
   const stages: [string, string][] = [0, 1, 2, 3, 4].map((i) => [String(i), ctx.stage(i)])
@@ -66,12 +67,13 @@ export function ListView({ cards }: { cards: Card[] }) {
     const [done, total] = progress(c)
     const score = cardScore(c, mode)
     const due = dueOf(c)
-    const late = c.stage === 2 && c.solutions.some((s) => lateSol(c, s, ctx.today))
+    const task = scope.flow === 'tasks'
+    const late = (c.stage === 2 && c.solutions.some((s) => lateSol(c, s, ctx.today))) || (!!c.dueDate && c.stage < 4 && c.dueDate < ctx.today)
     return {
       etapa: <ColorSelect value={String(c.stage)} color={stageColor(c.stage)} options={stages} disabled={!scope.permission.canMove} label={t('list.stageOf', { title: c.title })} onChange={(v) => api.move(c.id, Number(v), VIA)} />,
-      ice: <span className="text-sm tabular-nums">{nota(score, mode, locale)}</span>,
+      ice: scope.iceEnabled ? <span className="text-sm tabular-nums">{nota(score, mode, locale)}</span> : null,
       decisao: null,
-      who: c.stage > 0 ? <PeoplePicker members={scope.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={c.stage === 1 && !c.ownerId} disabled={!c.canEdit} label={t('card.fields.owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, VIA)} /> : null,
+      who: task || c.stage > 0 ? <PeoplePicker members={scope.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={c.stage === 1 && !c.ownerId} disabled={!c.canEdit} label={t('card.fields.owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, VIA)} /> : null,
       due: late && due ? (
         <span className="inline-flex h-7 items-center rounded-full bg-danger-100 px-2.5 text-xs font-medium text-danger-2">{t('list.lateOn', { date: fmt(due) })}</span>
       ) : (
@@ -108,8 +110,8 @@ export function ListView({ cards }: { cards: Card[] }) {
       ) : (
         <ColorSelect value={s.inUse ? 'uso' : 'fila'} color={s.inUse ? 'azul' : 'cinza'} plain={!s.inUse} options={[['uso', t('sol.inUse')], ['fila', t('sol.queued')]]} disabled={!editable} label={t('list.usageOf', { title: s.title })} onChange={(v) => (v === 'uso') !== s.inUse && api.toggle(s.id, 'in_use', VIA)} />
       ),
-      ice: <button type="button" className="text-sm tabular-nums hover:underline" onClick={() => ctx.editSolution(c, s)}>{nota(sc, mode, locale)}</button>,
-      decisao: <Pill color={DECISION_COLOR[decision(sc, mode)]}>{t(`decisions.${decision(sc, mode)}`)}</Pill>,
+      ice: scope.iceEnabled ? <button type="button" className="text-sm tabular-nums hover:underline" onClick={() => ctx.editSolution(c, s)}>{nota(sc, mode, locale)}</button> : null,
+      decisao: !scope.iceEnabled ? null : <Pill color={DECISION_COLOR[decision(sc, mode)]}>{t(`decisions.${decision(sc, mode)}`)}</Pill>,
       who: s.inUse || s.assigneeIds.length ? <PeoplePicker members={scope.members} value={s.assigneeIds} need={s.inUse && !s.done && !s.assigneeIds.length} disabled={!c.canEdit} onChange={(ids) => api.updateSolution(s.id, { assignee_ids: ids }, VIA)} /> : null,
       due:
         s.inUse || s.dueOn ? (

@@ -40,6 +40,8 @@ pt-BR:
       areas: [Programação, Produção, Comunicação, Comercial, Atendimento]
     campaign:
       areas: [Estratégia, Criação, Mídia, Comercial]
+    tasks:
+      areas: [Geral]
     blank:
       areas: [Geral]
   import:
@@ -61,6 +63,8 @@ pt-BR:
       one: Vence em 1 dia
       other: "Vence em %{count} dias"
   flash:
+    api_token_created: "Token criado. Copie agora: ele não aparece de novo."
+    api_token_revoked: Token revogado
     denied: Seu tipo de cadastro não permite essa mudança
     saved: Salvo
     project_created: Projeto criado
@@ -103,6 +107,7 @@ pt-BR:
     smtp_test_sent: "E-mail de teste enviado para %{email}"
     smtp_test_failed: "O e-mail de teste não foi enviado. Confira servidor, porta, usuário e senha. Erro: %{error}"
   errors:
+    api_token_name: Dê um nome ao token
     project_name: Dê um nome ao projeto
   activerecord:
     errors:

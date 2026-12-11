@@ -25,6 +25,8 @@ import { QUEUE_EVENT, byRankAcross, doingSol, lateSol, nota, pendings, solScore,
 
 type Props = {
   view: View
+  // Só em "Todos os projetos": os projetos escolhidos para juntar (vazio = todos).
+  combined?: number[]
   permission: Permission
   project: Project
   openCardId: number | null
@@ -48,7 +50,7 @@ const savedFilters = (projectId: number | 'todos'): { filters: Filter[]; text: s
 }
 export const VIEW_PATH = (base: string, v: View) => (v === 'quadro' ? base : `${base}/${v}`)
 
-export default function ProjectShow({ view, permission, project, openCardId, history = { logs: [], comments: [] }, createIn = [], today, boardOptions }: Props) {
+export default function ProjectShow({ view, combined = [], permission, project, openCardId, history = { logs: [], comments: [] }, createIn = [], today, boardOptions }: Props) {
   const page = usePage()
   const i18n = useI18n()
   const { t, fmt } = i18n
@@ -72,6 +74,8 @@ export default function ProjectShow({ view, permission, project, openCardId, his
   const [queue, setQueue] = useState<{ items: Pending[]; i: number } | null>(null)
   const scopes = useMemo(() => makeScopes(project, permission), [project, permission])
   const modeOf = useCallback((c: Card) => scopes.get(c.projectId)?.iceMode ?? project.iceMode, [scopes, project.iceMode])
+  const iceOf = useCallback((c: Card) => scopes.get(c.projectId)?.iceEnabled ?? project.iceEnabled, [scopes, project.iceEnabled])
+  const taskOf = useCallback((c: Card) => (scopes.get(c.projectId)?.flow ?? project.flow) === 'tasks', [scopes, project.flow])
   // Textos de resumo usam o modo do projeto (ou o padrão, juntando projetos).
   const mode = project.iceMode
 
@@ -112,6 +116,10 @@ export default function ProjectShow({ view, permission, project, openCardId, his
       base,
       scopeOf,
       modeOf,
+      iceOf,
+      ice: project.iceEnabled,
+      taskOf,
+      tasks: project.flow === 'tasks',
       today,
       meId,
       i18n,
@@ -129,7 +137,7 @@ export default function ProjectShow({ view, permission, project, openCardId, his
     }
     // i18n muda junto com o idioma
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project, permission, scopes, modeOf, all, base, today, meId, view, i18n.locale])
+  }, [project, permission, scopes, modeOf, iceOf, taskOf, all, base, today, meId, view, i18n.locale])
 
   const lookup = { areaName: (id: number | null) => (id ? ctx.areas.get(id)?.name ?? '' : ''), memberName: (id: number) => ctx.members.get(id)?.name ?? '', modeOf, today }
   const live = project.cards.filter((c) => c.stage !== 5)
@@ -144,7 +152,7 @@ export default function ProjectShow({ view, permission, project, openCardId, his
   }
   useEffect(() => {
     const start = () => {
-      const items = pendings(project.cards.filter((c) => c.stage !== 5), modeOf, today)
+      const items = pendings(project.cards.filter((c) => c.stage !== 5), modeOf, today, iceOf)
       if (!items.length) return toast(t('queue.none'))
       setQueue({ items, i: 0 })
       setQuick({ id: items[0].id, add: false })
@@ -173,7 +181,7 @@ export default function ProjectShow({ view, permission, project, openCardId, his
       window.removeEventListener(QUEUE_EVENT, start)
       document.removeEventListener('keydown', key)
     }
-  }, [project.cards, base, settingsId, modeOf, today, ctx, t, permission.canCreate])
+  }, [project.cards, base, settingsId, modeOf, iceOf, today, ctx, t, permission.canCreate])
   const closeQuick = () => {
     setQuick(null)
     setQueue(null)
@@ -214,7 +222,7 @@ export default function ProjectShow({ view, permission, project, openCardId, his
 
   return (
     <ProjectContext.Provider value={ctx}>
-      <AppShell projectId={settingsId} all={all} tab={view} onNewProblem={permission.canCreate ? () => setNewProblem('') : undefined}>
+      <AppShell projectId={settingsId} all={all} combined={combined} noIce={!project.iceEnabled} newLabel={project.flow === 'tasks' ? t('nav.newTask') : undefined} tab={view} onNewProblem={permission.canCreate ? () => setNewProblem('') : undefined}>
         <Head title={project.name} />
         <PageHeading question={screens[view][0]} answer={screens[view][1]} help={HELP[view]}>
           {/* Como no design: busca na linha do título, à direita, junto dos controles da tela. */}
@@ -224,7 +232,7 @@ export default function ProjectShow({ view, permission, project, openCardId, his
             </div>
             {/* Ordem manual é por projeto: juntando projetos, só pela nota. */}
             {view === 'quadro' && layout === 'kanban' && !all && (
-              <Segmented<Order> value={order} label={t('board.order')} options={[['score', t('board.byScore')], ['manual', t('board.manual')]]} onChange={(v) => { setOrder(v); localStorage.setItem('rumo:order', v) }} />
+              <Segmented<Order> value={order} label={t('board.order')} options={[['score', ctx.ice ? t('board.byScore') : t('board.byDue')], ['manual', t('board.manual')]]} onChange={(v) => { setOrder(v); localStorage.setItem('rumo:order', v) }} />
             )}
             {view === 'quadro' && (
               <Segmented value={layout} label={t('board.layout')} options={[['kanban', t('board.kanban')], ['lista', t('board.list')]]} onChange={(v) => { setLayout(v); localStorage.setItem('rumo:layout', v) }} />

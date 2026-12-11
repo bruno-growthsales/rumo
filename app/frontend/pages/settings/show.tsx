@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Deferred, Form, Head, Link, router, usePage } from '@inertiajs/react'
 import { Camera, Download, Info, LogOut, Mail, ShieldAlert, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
-import type { Board, Color, IceMode, LogEntry, Member, PendingInvitation, Permission, Role } from '@/types'
+import type { Board, Color, Flow, IceMode, LogEntry, Member, PendingInvitation, Permission, Role } from '@/types'
 import { AppShell, PageHeading } from '@/layouts/app-shell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,7 +30,7 @@ type Smtp = {
 type Props = {
   tab: Tab
   permission: Permission
-  project: { id: number; name: string; iceMode: IceMode; board: Board; areas: { id: number; name: string; uses: number }[]; members: Member[]; invitations: PendingInvitation[] }
+  project: { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; flow: Flow; board: Board; areas: { id: number; name: string; uses: number }[]; members: Member[]; invitations: PendingInvitation[] }
   roles: Role[]
   colors: Color[]
   stageColors: Color[]
@@ -42,7 +42,11 @@ type Props = {
   templates: string[]
   systemAdmin: boolean
   smtp?: Smtp
+  flows: Flow[]
+  apiTokens: ApiToken[]
+  mcpUrl: string
 }
+type ApiToken = { id: number; name: string; createdAt: string; lastUsedAt: string | null }
 
 export default function Settings(props: Props) {
   const { t } = useI18n()
@@ -77,7 +81,7 @@ export default function Settings(props: Props) {
 
 const roleLabel = (i18n: I18n, r: Role) => i18n.list(`roles.${r}` as Key)
 
-function Profile({ colors, project, permission }: Props) {
+function Profile({ colors, project, permission, apiTokens, mcpUrl }: Props) {
   const i18n = useI18n()
   const { t } = i18n
   const { auth, locales } = usePage().props
@@ -183,6 +187,7 @@ function Profile({ colors, project, permission }: Props) {
         )}
       </Form>
       <PasswordForm />
+      <McpTokens tokens={apiTokens} url={mcpUrl} />
       {role && (
         <section className="border-t pt-6">
           <h2 className="font-semibold">{t('settings.profile.roleTitle', { role: role[0] })}</h2>
@@ -555,7 +560,70 @@ function BoardTab({ project, stageColors, listColumns }: Props) {
   return <BoardEditor projectId={project.id} board={project.board} stageColors={stageColors} allColumns={listColumns} />
 }
 
-function ProjectTab({ project }: Props) {
+// Tokens pessoais do MCP. O token em texto só aparece logo depois de criado (flash).
+function McpTokens({ tokens, url }: { tokens: ApiToken[]; url: string }) {
+  const { t, fmt } = useI18n()
+  const { flash } = usePage()
+  const fresh = flash.apiToken
+  const copy = (text: string) => navigator.clipboard?.writeText(text).then(() => toast.success(t('settings.mcp.copied')))
+  const command = `claude mcp add --transport http rumo ${url} --header "Authorization: Bearer ${fresh?.token ?? '<token>'}"`
+  return (
+    <section className="grid gap-4 border-t pt-6" aria-labelledby="mcp-title">
+      <div>
+        <h2 id="mcp-title" className="font-semibold">{t('settings.mcp.title')}</h2>
+        <p className="mt-1 text-sm text-ink-3">{t('settings.mcp.hint')}</p>
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="mcp-url">{t('settings.mcp.url')}</Label>
+        <div className="flex max-w-[560px] gap-2">
+          <Input id="mcp-url" readOnly value={url} className="font-mono text-xs" />
+          <Button type="button" variant="outline" onClick={() => copy(url)}>{t('settings.mcp.copy')}</Button>
+        </div>
+      </div>
+      {fresh && (
+        <div className="grid gap-2 rounded-xl border border-brand bg-brand-50 p-4" role="status">
+          <p className="text-sm font-medium text-ink">{t('settings.mcp.newToken')}</p>
+          <div className="flex gap-2">
+            <Input readOnly value={fresh.token} aria-label={t('settings.mcp.newToken')} className="bg-paper font-mono text-xs" />
+            <Button type="button" onClick={() => copy(fresh.token)}>{t('settings.mcp.copy')}</Button>
+          </div>
+          <p className="text-xs text-ink-3">{t('settings.mcp.howTo')}</p>
+          <code className="block overflow-x-auto rounded-md bg-paper p-2 font-mono text-xs whitespace-pre">{command}</code>
+        </div>
+      )}
+      {tokens.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t('settings.mcp.empty')}</p>
+      ) : (
+        <ul className="divide-y rounded-xl border bg-paper-3">
+          {tokens.map((tk) => (
+            <li key={tk.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+              <span className="min-w-0 flex-1 truncate font-medium">{tk.name}</span>
+              <span className="text-xs text-muted-foreground">{t('settings.mcp.created', { date: fmt(tk.createdAt) })}</span>
+              <span className="text-xs text-muted-foreground">{tk.lastUsedAt ? t('settings.mcp.lastUsed', { date: fmt(tk.lastUsedAt) }) : t('settings.mcp.never')}</span>
+              <Button variant="ghost" size="sm" className="text-danger-2" aria-label={t('settings.mcp.revokeOf', { name: tk.name })} onClick={() => router.delete(`/api_tokens/${tk.id}`, { preserveScroll: true })}>
+                {t('settings.mcp.revoke')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Form action="/api_tokens" method="post" options={{ preserveScroll: true }} resetOnSuccess className="flex max-w-[560px] flex-wrap items-end gap-2">
+        {({ processing, errors }) => (
+          <>
+            <div className="grid min-w-[220px] flex-1 gap-1.5">
+              <Label htmlFor="mcp-name">{t('settings.mcp.name')}</Label>
+              <Input id="mcp-name" name="name" required maxLength={60} placeholder={t('settings.mcp.namePlaceholder')} aria-invalid={!!errors.name} />
+              {errors.name && <p className="text-xs text-danger-2">{errors.name}</p>}
+            </div>
+            <Button type="submit" variant="outline" disabled={processing}>{t('settings.mcp.create')}</Button>
+          </>
+        )}
+      </Form>
+    </section>
+  )
+}
+
+function ProjectTab({ project, flows }: Props) {
   const { t } = useI18n()
   const [confirm, setConfirm] = useState('')
   return (
@@ -573,6 +641,23 @@ function ProjectTab({ project }: Props) {
                 <option value="media">{t('settings.project.media')}</option>
                 <option value="produto">{t('settings.project.produto')}</option>
               </select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="pr-flow">{t('settings.project.flow')}</Label>
+              <select id="pr-flow" name="flow" defaultValue={project.flow} className="h-9 max-w-[560px] rounded-md border border-input bg-paper px-2 text-sm text-ink">
+                {flows.map((f) => (
+                  <option key={f} value={f}>{t(`settings.project.flows.${f}`)}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-start gap-2">
+              {/* Desmarcado, o navegador não manda nada: o campo escondido manda o "0". */}
+              <input type="hidden" name="ice_enabled" value="0" />
+              <input id="pr-ice-on" type="checkbox" name="ice_enabled" value="1" defaultChecked={project.iceEnabled} className="mt-0.5 size-4 accent-brand" />
+              <div className="grid gap-0.5">
+                <Label htmlFor="pr-ice-on">{t('settings.project.iceEnabled')}</Label>
+                <p className="text-xs text-muted-foreground">{t('settings.project.iceEnabledHint')}</p>
+              </div>
             </div>
             <div>
               <Button type="submit" disabled={processing}>

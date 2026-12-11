@@ -30,8 +30,10 @@ export function Board({ cards, canceled, order }: { cards: Card[]; canceled: Car
   const manual = order === 'manual'
   const rank = byCardRank(ctx.modeOf)
 
+  // Sem nota (ICE desligado ou empate), vale o prazo mais próximo e depois a ordem manual.
+  const byDue = (a: Card, b: Card) => (dueOf(a) ?? '9999').localeCompare(dueOf(b) ?? '9999')
   const columnCards = (i: number) =>
-    cards.filter((c) => c.stage === i).sort((a, b) => (manual ? a.position - b.position || a.id - b.id : i < 3 ? rank(a, b) : 0))
+    cards.filter((c) => c.stage === i).sort((a, b) => (manual ? a.position - b.position || a.id - b.id : i < 4 ? rank(a, b) || byDue(a, b) || a.position - b.position : 0))
 
   const drop = (col: number, before: number | null, id: number) => {
     const card = cards.find((c) => c.id === id)
@@ -153,19 +155,24 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
   // Modo ICE, permissões e pessoas vêm do projeto do card (na visão "Todos os projetos" variam).
   const scope = ctx.scopeOf(c)
   const mode = scope.iceMode
+  const ice = scope.iceEnabled
+  const task = scope.flow === 'tasks'
   const sols = (used(c).length ? used(c) : [...c.solutions].sort(byRank(mode))).slice(0, 2)
   const more = (used(c).length ? used(c).length : c.solutions.length) - sols.length
   const [done, total] = progress(c)
   const due = dueOf(c)
-  const late = c.stage === 2 && openSols(c).some((s) => lateSol(c, s, ctx.today))
+  const late = (c.stage === 2 && openSols(c).some((s) => lateSol(c, s, ctx.today))) || (!!c.dueDate && c.stage < 4 && c.dueDate < ctx.today)
   const owner = peopleOf(ctx, c.ownerId ? [c.ownerId] : [])
   // Rodapé por etapa, como no protótipo: plano (requisitos), andamento, medição, resultado.
   const reqs = c.requirements
   const left = c.measureEnd ? day(c.measureEnd) - day(ctx.today) : 0
   const bar: [number, number] | null =
-    c.stage === 1 ? [reqs.filter((r) => r.ok).length, reqs.length] : c.stage === 2 ? [done, total] : c.stage === 3 && c.measureStart && c.measureEnd ? [day(ctx.today) - day(c.measureStart), day(c.measureEnd) - day(c.measureStart) || 1] : null
-  const footer =
-    c.stage === 0
+    task ? (c.stage < 4 && total ? [done, total] : null) : c.stage === 1 ? [reqs.filter((r) => r.ok).length, reqs.length] : c.stage === 2 ? [done, total] : c.stage === 3 && c.measureStart && c.measureEnd ? [day(ctx.today) - day(c.measureStart), day(c.measureEnd) - day(c.measureStart) || 1] : null
+  // Tarefa: andamento das subtarefas e prazo, em qualquer etapa.
+  const taskFooter = [total ? `${done}/${total}` : '', due ? fmt(due) : ''].filter(Boolean).join(' · ')
+  const footer = task && c.stage < 4
+    ? taskFooter
+    : c.stage === 0
       ? c.solutions.length ? t('n.ideas', { count: c.solutions.length }) : t('board.noIdeas')
       : c.stage === 1
         ? `${reqs.filter((r) => r.ok).length}/${reqs.length}`
@@ -195,7 +202,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
             <li key={s.id}>
               <button type="button" onClick={() => ctx.editSolution(c, s)} className="flex w-full items-start gap-2 rounded-md py-1 text-left text-[13px] text-ink-3 hover:text-ink">
                 <span className={cn('line-clamp-2 flex-1', s.done && 'line-through decoration-muted-2')}>{s.title}</span>
-                <span className="text-muted-foreground tabular-nums">{nota(solScore(s, mode), mode, locale)}</span>
+                {ice && <span className="text-muted-foreground tabular-nums">{nota(solScore(s, mode), mode, locale)}</span>}
               </button>
             </li>
           ))}
@@ -203,8 +210,8 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
         </ul>
       )}
       <div className="mt-2.5 flex items-center gap-2">
-        {c.stage > 0 && c.stage < 5 && (
-          <PeoplePicker members={scope.members} value={owner.map((m) => m.id)} multiple={false} need={c.stage === 1 && !owner.length} disabled={!c.canEdit || c.stage > 2} label={t('card.fields.owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, 'board')} />
+        {(task || c.stage > 0) && c.stage < 5 && (
+          <PeoplePicker members={scope.members} value={owner.map((m) => m.id)} multiple={false} need={!task && c.stage === 1 && !owner.length} disabled={!c.canEdit || (!task && c.stage > 2)} label={t('card.fields.owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, 'board')} />
         )}
         <span className={cn('flex min-w-0 flex-1 items-center gap-2 text-xs', tone)}>
           {bar && bar[1] > 0 && <Bar value={Math.max(0, Math.min(bar[0], bar[1]))} total={bar[1]} late={late} className="w-14" />}
@@ -246,12 +253,12 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {c.canEdit && c.stage < 3 && (
+        {c.canEdit && c.stage < (task ? 4 : 3) && (
           <button
             type="button"
             onClick={() => ctx.quickCard(c.id, true)}
             className="inline-flex size-7 items-center justify-center rounded-md text-brand hover:bg-brand-50"
-            aria-label={c.stage === 0 ? t('board.newIdeaIn', { title: c.title }) : t('board.newSolutionIn', { title: c.title })}
+            aria-label={task ? t('board.newSubtaskIn', { title: c.title }) : c.stage === 0 ? t('board.newIdeaIn', { title: c.title }) : t('board.newSolutionIn', { title: c.title })}
           >
             <Plus className="size-4" aria-hidden="true" />
           </button>

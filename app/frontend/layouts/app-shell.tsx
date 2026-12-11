@@ -6,6 +6,8 @@ import { Toaster } from '@/components/ui/sonner'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -30,7 +32,8 @@ export type Tab = (typeof TABS)[number]['value']
 
 // all: visão "Todos os projetos". projectId continua sendo um projeto de verdade, usado
 // em Configurações, Perfil e Avisos, que sempre pedem um projeto concreto.
-type Props = { projectId: number; all?: boolean; tab: Tab; onNewProblem?: () => void; children: ReactNode }
+// noIce: nenhum projeto da tela usa ICE, então a aba Decidir some. combined: projetos escolhidos.
+type Props = { projectId: number; all?: boolean; combined?: number[]; noIce?: boolean; newLabel?: string; tab: Tab; onNewProblem?: () => void; children: ReactNode }
 
 // Toasts das mensagens do servidor (notice/alert).
 export function useFlashToasts() {
@@ -83,12 +86,16 @@ export function PreferenceItems() {
   )
 }
 
-export function AppShell({ projectId, all = false, tab, onNewProblem, children }: Props) {
+export function AppShell({ projectId, all = false, combined = [], noIce = false, newLabel, tab, onNewProblem, children }: Props) {
   const { t } = useI18n()
   const { auth, projects = [] } = usePage().props
   useFlashToasts()
   const user = auth?.user
   const base = all ? '/projects/todos' : `/projects/${projectId}`
+  const [combining, setCombining] = useState(false)
+  // Um projeto só escolhido mostra o nome dele; vários, quantos são.
+  const allLabel = combined.length === 1 ? (projects.find((p) => p.id === combined[0])?.name ?? '') : combined.length ? t('nav.combined', { count: combined.length }) : t('nav.allProjects')
+  const tabs = TABS.filter((x) => !(noIce && x.value === 'decidir'))
   const href = (v: Tab) => (v === 'ajustes' ? `/projects/${projectId}/configuracoes` : v === 'quadro' ? base : `${base}/${v}`)
 
   return (
@@ -102,13 +109,15 @@ export function AppShell({ projectId, all = false, tab, onNewProblem, children }
             <Link href="/" aria-label={t('nav.home')}>
               <Logo compact />
             </Link>
-            <Select value={all ? 'todos' : String(projectId)} onValueChange={(v) => router.visit(v === 'novo' ? '/projects/new' : `/projects/${v}`)}>
-              <SelectTrigger className="h-9 w-[150px] bg-paper-3 sm:w-[200px]" aria-label={`${t('nav.project')}: ${all ? t('nav.allProjects') : (projects.find((p) => p.id === projectId)?.name ?? '')}`}>
+            <Select value={all ? 'todos' : String(projectId)} onValueChange={(v) => (v === 'combinar' ? setCombining(true) : router.visit(v === 'novo' ? '/projects/new' : v === 'todos' ? '/projects/todos?p=' : `/projects/${v}`))}>
+              <SelectTrigger className="h-9 w-[150px] bg-paper-3 sm:w-[200px]" aria-label={`${t('nav.project')}: ${all ? allLabel : (projects.find((p) => p.id === projectId)?.name ?? '')}`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {/* Como no protótipo: junta os cards de todos os projetos em que a pessoa é membro. */}
-                <SelectItem value="todos">{t('nav.allProjects')}</SelectItem>
+                {/* Com projetos escolhidos, o item mostra quantos; escolher "todos" volta a juntar todos. */}
+                <SelectItem value="todos">{all ? allLabel : t('nav.allProjects')}</SelectItem>
+                {projects.length > 1 && <SelectItem value="combinar">{t('nav.combine')}</SelectItem>}
                 <SelectSeparator />
                 {projects.map((p) => (
                   <SelectItem key={p.id} value={String(p.id)}>
@@ -120,7 +129,7 @@ export function AppShell({ projectId, all = false, tab, onNewProblem, children }
               </SelectContent>
             </Select>
             <nav aria-label={t('nav.screens')} className="order-last flex w-full gap-1 overflow-x-auto rounded-lg bg-paper-2 p-1 [scrollbar-width:none] md:order-none md:w-auto">
-              {TABS.map((x) => (
+              {tabs.map((x) => (
                 <Link
                   key={x.value}
                   href={href(x.value)}
@@ -166,8 +175,8 @@ export function AppShell({ projectId, all = false, tab, onNewProblem, children }
                 </DropdownMenu>
               )}
               {onNewProblem && (
-                <Button onClick={onNewProblem} className="ml-1 h-9" aria-label={t('nav.newProblem')}>
-                  <Plus aria-hidden="true" /> <span className="hidden sm:inline">{t('nav.newProblem')}</span>
+                <Button onClick={onNewProblem} className="ml-1 h-9" aria-label={newLabel ?? t('nav.newProblem')}>
+                  <Plus aria-hidden="true" /> <span className="hidden sm:inline">{newLabel ?? t('nav.newProblem')}</span>
                 </Button>
               )}
             </div>
@@ -178,6 +187,7 @@ export function AppShell({ projectId, all = false, tab, onNewProblem, children }
           {children}
         </main>
         <Toaster position="bottom-center" />
+        <CombineDialog open={combining} projects={projects} selected={combined} onClose={() => setCombining(false)} />
       </div>
     </TooltipProvider>
   )
@@ -204,5 +214,44 @@ export function PageHeading({ question, answer, help, children }: { question: st
       </div>
       {children}
     </div>
+  )
+}
+
+// Escolher quais projetos aparecem juntos em "Todos os projetos". A escolha vai na URL (?p=)
+// e o servidor guarda na sessão, então as outras telas continuam com os mesmos projetos.
+function CombineDialog({ open, projects, selected, onClose }: { open: boolean; projects: { id: number; name: string }[]; selected: number[]; onClose: () => void }) {
+  const { t } = useI18n()
+  const [ids, setIds] = useState<number[]>([])
+  useEffect(() => {
+    if (open) setIds(selected.length ? selected : projects.map((p) => p.id))
+  }, [open, selected, projects])
+  const toggle = (id: number) => setIds((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]))
+  const apply = () => {
+    const allChosen = ids.length === projects.length
+    router.visit(`/projects/todos?p=${allChosen ? '' : ids.join(',')}`)
+    onClose()
+  }
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="bg-paper-3 sm:max-w-[440px]">
+        <DialogHeader>
+          <DialogTitle>{t('nav.combineTitle')}</DialogTitle>
+          <DialogDescription>{t('nav.combineHint')}</DialogDescription>
+        </DialogHeader>
+        <ul className="grid max-h-[50vh] gap-1 overflow-y-auto">
+          {projects.map((p) => (
+            <li key={p.id} className="flex min-h-9 items-center gap-2.5">
+              <Checkbox id={`cmb-${p.id}`} checked={ids.includes(p.id)} onCheckedChange={() => toggle(p.id)} />
+              <label htmlFor={`cmb-${p.id}`} className="min-w-0 flex-1 truncate text-sm">{p.name}</label>
+            </li>
+          ))}
+        </ul>
+        <DialogFooter className="items-center">
+          {!ids.length && <p className="mr-auto text-xs text-muted-foreground">{t('nav.combinePick')}</p>}
+          <Button type="button" variant="ghost" onClick={() => setIds(projects.map((p) => p.id))}>{t('nav.combineAll')}</Button>
+          <Button type="button" disabled={!ids.length} onClick={apply}>{t('nav.combineApply')}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

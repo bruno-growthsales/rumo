@@ -43,6 +43,9 @@ Duas sessões nunca editam a mesma pasta. A segunda trabalha num git worktree: `
 - `Project` tem `Area`s, `Membership`s (papéis `admin`, `gestor`, `colaborador`, `leitor`) e `Card`s.
 - `Card` é um problema que passa pelas etapas. Ele tem várias `Solution`s, e cada solução pode ter `Step`s. Soluções e passos usam `Assignable` pra ter responsáveis.
 - Priorização ICE em `Ice`. O projeto escolhe o modo `media` ou `produto`, e a nota do card é a da melhor solução.
+- `Project#flow`: `problems` (etapas com travas em `Card#requirements`) ou `tasks` (sem travas, `cards.due_date` próprio, subtarefa nasce em uso). `Project#ice_enabled` desligado tira a nota exigida e esconde o ICE no cliente (`ctx.iceOf`).
+- "Todos os projetos" (`projects#index`) junta os projetos escolhidos em `?p=` (guardado em `session[:combined]`).
+- MCP em `/mcp` (`McpController`, `app/mcp/rumo_mcp`): token pessoal (`ApiToken`, só o hash no banco), regras em `TaskApi`, origem `mcp` no histórico. Ação nova vai como método de modelo, usado pela interface e pelo `TaskApi`.
 - Datas curtas ("8 dez", "8 Dec", "8 dic") vêm de `fmt`/`range` no cliente e de `Fmt` no servidor (e-mails).
 - `Project#board`: nomes/cores das etapas e colunas da lista por projeto. Nome vazio = tradução padrão.
 - `Comment` com menções `@Nome` (notificação `mencao`). `IceImport` lê CSV; `ActivityExport` exporta e confere a cadeia (`bin/rails rumo:verify[arquivo]`).

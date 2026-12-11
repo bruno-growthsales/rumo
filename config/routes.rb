@@ -64,6 +64,10 @@ Rails.application.routes.draw do
     end
   end
 
+  # MCP para assistentes de IA (token pessoal em Configurações › Perfil)
+  match "mcp", to: "mcp#create", via: %i[get post delete]
+  resources :api_tokens, only: %i[create destroy]
+
   # PWA: instalar no celular
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker

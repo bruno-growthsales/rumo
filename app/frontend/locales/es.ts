@@ -39,6 +39,7 @@ export const es: Messages = {
     measureOver: 'Medición terminada, falta el resultado',
   },
   nav: {
+    combine: 'Elegir proyectos…', combined: '{count} proyectos', combineTitle: 'Proyectos en el mismo tablero', combineHint: 'Marca los proyectos que aparecen juntos. La elección se guarda hasta que la cambies.', combineApply: 'Ver juntos', combineAll: 'Todos', combinePick: 'Marca al menos un proyecto', newTask: 'Nueva tarea',
     home: 'Rumo, inicio', project: 'Proyecto', newProject: 'Nuevo proyecto…', allProjects: 'Todos los proyectos', screens: 'Pantallas', board: 'Tablero', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI',
     settings: 'Configuración', account: 'Cuenta de {name}', profile: 'Perfil', notifications: 'Notificaciones', signOut: 'Salir', newProblem: 'Nuevo problema',
     theme: 'Tema', light: 'Claro', dark: 'Oscuro', system: 'Del sistema', language: 'Idioma', auto: 'Automático',
@@ -77,7 +78,7 @@ export const es: Messages = {
   board: {
     noIdeas: 'Sin ideas', kanban: 'Kanban', list: 'Lista', order: 'Orden', byScore: 'Por puntaje', manual: 'Manual', canceled: 'Ver canceladas · {count}', hideCanceled: 'Ocultar canceladas',
     noSolution: 'Sin solución en uso', measureUntil: 'Medición hasta el {date}', defineMeasure: 'Definir medición', noResult: 'Sin resultado',
-    newIdeaIn: 'Nueva idea en {title}', newSolutionIn: 'Nueva solución en {title}', dragHint: 'Arrastra para reordenar',
+    newSubtaskIn: 'Nueva subtarea en {title}', byDue: 'Por plazo', newIdeaIn: 'Nueva idea en {title}', newSolutionIn: 'Nueva solución en {title}', dragHint: 'Arrastra para reordenar',
     layout: 'Vista', move: 'Mover {title}', up: 'Subir en la columna', down: 'Bajar en la columna', movedTo: '{title} está en {stage}',
   },
   list: {
@@ -85,6 +86,7 @@ export const es: Messages = {
     expand: 'Expandir', collapse: 'Contraer',
   },
   sol: {
+    markDone: 'Terminar', reopen: 'Reabrir', newSubtask: 'Nueva subtarea', 
     missingScores: 'las tres notas', badRange: 'el plazo es antes del inicio', badStepRange: 'un paso termina antes de empezar', stepAfterDue: 'un paso pasa del plazo de la solución', stopUsing: 'Dejar de usar', inUse: 'En uso', queued: 'En la fila', done: 'Terminada', blocked: 'Trabada', use: 'Usar', until: 'hasta el {date}', stepsDone: '{done}/{count} pasos', dueMoved: { one: 'reprogramada 1 vez', other: 'reprogramada {count} veces' },
     newIdea: 'Nueva idea', newSolution: 'Nueva solución', editIdea: 'Editar idea', editSolution: 'Editar solución', idea: 'Idea', solution: 'Solución',
     titlePlaceholder: 'Empieza con un verbo', iceScore: 'Puntaje ICE', noScore: 'Sin puntaje', useThis: 'Usar esta idea', useThisSolution: 'Usar esta solución',
@@ -117,12 +119,13 @@ export const es: Messages = {
     byDecision: 'Soluciones por decisión ICE', onTime: 'al día o sin plazo', lateLegend: 'atrasadas', delays: 'Mayores atrasos', sinceDue: 'Días desde el plazo', nothingLate: 'Nada atrasado.', noData: 'Sin datos.', unassigned: 'Sin responsable',
   },
   card: {
+    subtasks: 'Subtareas', noSubtasks: 'Aún no hay subtareas. Divide la tarea en partes si ayuda.', 
     originLabel: 'Nació de', childrenLabel: 'Generó', newFromHere: 'Nuevo problema a partir de aquí', bornFrom: 'Nace de: {title}', optional: 'Campos opcionales', histKinds: { all: 'Todo', stages: 'Etapas', solutions: 'Soluciones', fields: 'Campos' }, back: 'Volver etapa', goTo: 'Ir a {stage}', history: 'Historial', prev: 'Tarjeta anterior', next: 'Tarjeta siguiente', more: 'Más acciones', backTo: 'Volver a {stage}', cancel: 'Cancelar tarjeta', reopen: 'Reabrir como Idea',
     cancelTitle: '¿Cancelar esta tarjeta?', reasonLabel: 'Motivo de la cancelación', reasonHint: 'Por qué no se hará', confirmCancel: 'Confirmar cancelación', canceled: 'Cancelada: {reason}', toGo: 'Para pasar a {stage}, falta:', ready: 'Lista para {stage}.', moveTo: 'Mover a {stage}',
     ideas: 'Ideas', solutions: 'Soluciones', noIdeas: 'Ninguna idea todavía. Anota ideas y pónganles puntaje ICE en equipo.',
-    sections: { problem: 'Problema', plan: 'Plan', execution: 'Ejecución', result: 'Resultado' },
+    sections: { task: 'Tarea', problem: 'Problema', plan: 'Plan', execution: 'Ejecución', result: 'Resultado' },
     fields: {
-      title: 'Problema', impact: 'Impacto deseado', area: 'Área', owner: 'Responsable de la tarjeta', ownerHint: 'Una persona', exec: 'Área que ejecuta', kpi: 'KPI', kpiHint: 'Indicador, unidad y fuente',
+      description: 'Descripción', dueDate: 'Plazo', task: 'Tarea', title: 'Problema', impact: 'Impacto deseado', area: 'Área', owner: 'Responsable de la tarjeta', ownerHint: 'Una persona', exec: 'Área que ejecuta', kpi: 'KPI', kpiHint: 'Indicador, unidad y fuente',
       goal: 'Meta', goalHint: 'Ej.: 85% o más', measure: 'Medición', pivot: 'Si no se cumple la meta', pivotHint: 'Opcional: hacia dónde cambiamos', impediments: 'Impedimentos', delivery: 'Entrega realizada',
       deliveryHint: 'Enlace o resumen', evidence: 'Evidencias', real: 'Resultado real', realHint: 'Valor medido', hit: '¿Se cumplió?', learned: 'Aprendizaje', learnedHint: 'Lo que queda de esta acción',
     },
@@ -132,7 +135,7 @@ export const es: Messages = {
   log: {
     created: 'Creada en', stage: 'Etapa',
     field: {
-      title: 'Problema', impact: 'Impacto deseado', area_id: 'Área', owner_id: 'Responsable de la tarjeta', exec_area_id: 'Área que ejecuta', measure_start: 'Inicio de la medición',
+      due_date: 'Plazo', title: 'Problema', impact: 'Impacto deseado', area_id: 'Área', owner_id: 'Responsable de la tarjeta', exec_area_id: 'Área que ejecuta', measure_start: 'Inicio de la medición',
       measure_end: 'Fin de la medición', kpi: 'KPI', goal: 'Meta', pivot: 'Si no se cumple la meta', result_real: 'Resultado real', hit: '¿Se cumplió?', impediments: 'Impedimentos',
       delivery: 'Entrega realizada', evidence_data: 'Evidencias', learned: 'Aprendizaje', cancel_reason: 'Motivo de cancelación',
     },
@@ -145,7 +148,7 @@ export const es: Messages = {
     step: { done: { on: 'Paso terminado', off: 'Paso reabierto' } },
     usage: { in_use: 'en uso', queued: 'en la fila' },
     empty: 'vacío',
-    via: { board: 'Tablero', list: 'Lista', card: 'Tarjeta', quick: 'Vista rápida', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI', queue: 'Pendientes', new_problem: 'Nuevo problema', mobile: 'Celular', import: 'Importación' },
+    via: { mcp: 'MCP (IA)', board: 'Tablero', list: 'Lista', card: 'Tarjeta', quick: 'Vista rápida', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI', queue: 'Pendientes', new_problem: 'Nuevo problema', mobile: 'Celular', import: 'Importación' },
     system: 'Sistema',
   },
   notices: {
@@ -161,6 +164,7 @@ export const es: Messages = {
     },
   },
   newProblem: {
+    titleTask: 'Nueva tarea', subtitleTask: 'Qué hay que hacer, quién y para cuándo.', whatTask: '¿Cuál es la tarea?', whatTaskHint: 'Ej.: Enviar la propuesta al cliente', description: 'Descripción (opcional)', due: 'Plazo', firstSubtask: 'Primera subtarea (opcional)', haveSubtask: 'Dividir en subtareas', createTask: 'Crear tarea', saveAndSubtasks: 'Guardar y crear subtareas', 
     title: 'Nuevo problema', subtitle: 'Empieza por lo que molesta. Las soluciones vienen después, como ideas con puntaje.', what: '¿Cuál es el problema?', whatHint: 'Ej.: Las facturas vencen sin ningún aviso',
     impact: 'Impacto deseado', impactHint: 'Ej.: Recibir más pagos a tiempo', area: 'Área', firstIdea: 'Primera idea (opcional)', haveIdea: 'Ya tengo una idea', create: 'Crear problema', project: 'Proyecto', saveAndIdeas: 'Guardar y crear ideas',
   },
@@ -173,9 +177,10 @@ export const es: Messages = {
   },
   invitations: { title: 'Invitaciones para ti', hint: 'Solo entras al proyecto si aceptas.', from: '{inviter} te invitó a {project}.', to: 'Te invitaron a {project}.', accept: 'Aceptar', decline: 'Rechazar', acceptIn: 'Aceptar invitación a {project}', declineIn: 'Rechazar invitación a {project}' },
   projectNew: { title: 'Nuevo proyecto', subtitle: 'Elige una plantilla para empezar con las áreas correctas. Puedes cambiarlo después.', name: 'Nombre del proyecto', template: 'Plantilla', create: 'Crear proyecto' },
-  templates: { company: 'Empresa', digital_product: 'Producto digital', event: 'Evento', campaign: 'Campaña', blank: 'En blanco' },
+  templates: { tasks: 'Tareas', company: 'Empresa', digital_product: 'Producto digital', event: 'Evento', campaign: 'Campaña', blank: 'En blanco' },
   settings: {
     title: 'Configuración', sections: 'Secciones',
+    mcp: { title: 'Acceso por MCP (asistentes de IA)', hint: 'Con un token, asistentes como Claude o Cursor consultan, analizan y modifican tus tareas, con los mismos permisos que tienes en cada proyecto. Todo queda en el historial con el origen MCP.', url: 'Dirección del servidor', name: 'Nombre del token', namePlaceholder: 'Ej.: Claude en el portátil', create: 'Crear token', empty: 'Ningún token creado.', created: 'Creado el {date}', lastUsed: 'Último uso el {date}', never: 'Nunca usado', revoke: 'Revocar', revokeOf: 'Revocar {name}', newToken: 'Tu token nuevo. Cópialo ahora: no se volverá a mostrar.', copy: 'Copiar', copied: 'Copiado', howTo: 'En Claude Code, ejecuta:' },
     tabs: { perfil: 'Perfil', avisos: 'Notificaciones', usuarios: 'Usuarios', areas: 'Áreas', quadro: 'Tablero', projeto: 'Proyecto', historico: 'Historial', sistema: 'Sistema' },
     profile: { addPhoto: 'Agregar foto', changePhoto: 'Cambiar foto', removePhoto: 'Quitar foto', photoHint: 'PNG, JPG o WebP. La foto reemplaza tus iniciales.', photoError: 'No se pudo leer esta imagen.', password: 'Contraseña', passwordHint: 'Para cambiar la contraseña, confirma la actual.', confirmPassword: 'Confirmar nueva contraseña', changePassword: 'Cambiar contraseña', emailHint: 'Para cambiar el correo, confirma tu contraseña actual.', roleTitle: 'Tipo de cuenta: {role}', roleIn: '{role} en {project}', job: 'Cargo', newPassword: 'Nueva contraseña', keepPassword: 'Déjala en blanco para mantenerla', color: 'Color de las iniciales', save: 'Guardar perfil', language: 'Idioma de la interfaz', currentPassword: 'Contraseña actual', currentPasswordHint: 'Para cambiar el correo o la contraseña, confirma tu contraseña actual.', area: 'Mi área', areaHint: 'Tu área en {project}.', initials: 'Iniciales del avatar', initialsHint: 'Hasta 3 letras. En blanco, usa las de tu nombre.' },
     leave: { title: 'Salir del proyecto', hint: 'Pierdes el acceso a {project}. Para volver, alguien tiene que invitarte de nuevo.', button: 'Salir del proyecto', confirm: '¿Salir de {project}?', confirmBtn: 'Salir' },
@@ -193,7 +198,7 @@ export const es: Messages = {
       dialog: 'Columnas y colores', dialogHint: 'Vale para todo el proyecto: tablero y lista.',
     },
     project: {
-      name: 'Nombre del proyecto', ice: 'Cálculo del puntaje ICE', media: 'Promedio de los tres criterios (0 a 10)', produto: 'Producto I × C × F (0 a 1000)',
+      flow: 'Cómo funciona el proyecto', flows: { problems: 'Problemas por etapas: la tarjeta solo avanza cuando tiene lo que pide la etapa', tasks: 'Tareas: las tarjetas pasan libremente entre etapas' }, iceEnabled: 'Usar priorización ICE', iceEnabledHint: 'Desactivado, las notas ICE desaparecen de las pantallas y dejan de exigirse.', name: 'Nombre del proyecto', ice: 'Cálculo del puntaje ICE', media: 'Promedio de los tres criterios (0 a 10)', produto: 'Producto I × C × F (0 a 1000)',
       import: 'Importar planilla ICE', importHint: 'CSV con una fila por idea. Las filas con el mismo problema se vuelven ideas de la misma tarjeta.', importBtn: 'Importar', template: 'Descargar plantilla de planilla',
       remove: 'Eliminar proyecto', removeHint: 'Borra tarjetas, soluciones e historial. No se puede deshacer. Escribe el nombre del proyecto para confirmar.', confirmName: 'Nombre del proyecto para confirmar',
     },

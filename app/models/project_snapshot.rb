@@ -12,6 +12,8 @@ class ProjectSnapshot
       id: @project.id,
       name: @project.name,
       iceMode: @project.ice_mode,
+      iceEnabled: @project.ice_enabled,
+      flow: @project.flow,
       board: @project.board_payload,
       areas: @project.areas.map { |a| { id: a.id, name: a.name, projectId: @project.id } },
       members: members,
@@ -22,7 +24,7 @@ class ProjectSnapshot
   # O que a visão "Todos os projetos" precisa do projeto de cada card: nome, modo ICE,
   # permissões e quem pode ser escolhido como responsável.
   def scope
-    { id: @project.id, name: @project.name, iceMode: @project.ice_mode, permission: @permission.to_h, memberIds: @project.memberships.map(&:user_id) }
+    { id: @project.id, name: @project.name, iceMode: @project.ice_mode, iceEnabled: @project.ice_enabled, flow: @project.flow, permission: @permission.to_h, memberIds: @project.memberships.map(&:user_id) }
   end
 
   def members
@@ -45,7 +47,7 @@ class ProjectSnapshot
         id: c.id, projectId: c.project_id, stage: c.stage_number, position: c.position, title: c.title, impact: c.impact,
         areaId: c.area_id, execAreaId: c.exec_area_id, ownerId: c.owner_id, originCardId: c.origin_card_id,
         kpi: c.kpi, goal: c.goal, pivot: c.pivot,
-        measureStart: c.measure_start&.iso8601, measureEnd: c.measure_end&.iso8601,
+        measureStart: c.measure_start&.iso8601, measureEnd: c.measure_end&.iso8601, dueDate: c.due_date&.iso8601, task: @project.tasks?,
         impediments: c.impediments, delivery: c.delivery, evidenceData: c.evidence_data,
         resultReal: c.result_real, hit: c.hit, learned: c.learned, cancelReason: c.cancel_reason,
         createdAt: c.created_at.iso8601, updatedAt: c.updated_at.iso8601,

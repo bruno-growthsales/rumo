@@ -2,7 +2,7 @@ class ApplicationController < ActionController::Base
   include Authentication
   allow_browser versions: :modern
 
-  VIAS = %w[board list card quick decide do measure bi queue new_problem mobile import].freeze
+  VIAS = %w[board list card quick decide do measure bi queue new_problem mobile import mcp].freeze
 
   around_action :switch_locale
   before_action :set_via

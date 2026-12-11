@@ -1,6 +1,8 @@
 class Project < ApplicationRecord
   ICE_MODES = %w[media produto].freeze
-  TEMPLATES = %w[company digital_product event campaign blank].freeze
+  # problems: etapas com travas (o que falta para avançar); tasks: tarefas que andam livres.
+  FLOWS = %w[problems tasks].freeze
+  TEMPLATES = %w[company digital_product event campaign tasks blank].freeze
   STAGE_COLORS = %w[cinza azul dourado verde terracota preto].freeze
   LIST_COLUMNS = %w[etapa ice decisao who due progresso area goal].freeze
   DEFAULT_LIST_COLUMNS = %w[etapa ice decisao who due progresso area].freeze
@@ -15,6 +17,7 @@ class Project < ApplicationRecord
 
   validates :name, presence: true
   validates :ice_mode, inclusion: { in: ICE_MODES }
+  validates :flow, inclusion: { in: FLOWS }
   validate :board_shape
 
   # Nome de coluna vazio volta para a tradução padrão: não fica guardado.
@@ -23,8 +26,9 @@ class Project < ApplicationRecord
   # Áreas iniciais vêm traduzidas no idioma de quem cria o projeto.
   def self.create_from_template!(name:, template:, admin:)
     transaction do
-      project = create!(name: name)
       key = TEMPLATES.include?(template) ? template : "blank"
+      # O modelo "Tarefas" já começa sem travas e sem ICE.
+      project = key == "tasks" ? create!(name:, flow: "tasks", ice_enabled: false) : create!(name:)
       Array(I18n.t("templates.#{key}.areas")).each_with_index do |area, i|
         project.areas.create!(name: area, position: i)
       end
@@ -37,6 +41,17 @@ class Project < ApplicationRecord
     board = board.to_h.deep_stringify_keys
     names = board["column_names"]
     names.is_a?(Hash) ? board.merge("column_names" => names.transform_values { it.to_s.strip }.compact_blank) : board
+  end
+
+  def tasks? = flow == "tasks"
+
+  # Card novo na etapa Ideia; com idea, já nasce com a primeira ideia (ou subtarefa).
+  def create_card!(attrs, creator:, idea: nil)
+    transaction do
+      card = cards.create!(attrs.to_h.merge(creator:, stage: :idea, position: cards.idea.count))
+      card.add_solution!(idea) if idea.present? && idea[:title].present?
+      card
+    end
   end
 
   # Nome personalizado da etapa, se houver; senão, nil (o cliente usa a tradução).
