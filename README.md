@@ -58,7 +58,7 @@ Each stage has a gate: a card only moves on when it has what the next stage need
 | **Roles** | Admin, manager, contributor and viewer. |
 | **Import** | ICE spreadsheet as CSV, headers in English, Portuguese or Spanish. |
 | **Your board** | Custom stage names and colors, and list columns, per project. |
-| **Tasks mode** | A project can work as a task list: cards move freely between stages, with owner, due date and subtasks. ICE can be turned off per project and disappears from the screens. |
+| **Tasks mode** | A project can work as a task list: cards move freely between stages, with owner, due date and subtasks, and show up in Do even without subtasks. ICE can be turned off per project and disappears from the screens. |
 | **Projects together** | Choose which projects (or companies) show on the same board, with each one's permissions. |
 | **MCP for AI** | Assistants such as Claude or Cursor query, analyze and act on tasks with a personal token (Settings › Profile), with your permissions and everything in the history. |
 | **Everywhere** | Three languages, dark theme, installable on phones (PWA). |
@@ -104,13 +104,41 @@ bin/rails "rumo:verify[rumo-history.json]"
 
 ### MCP (AI assistants)
 
-Create a personal token in Settings › Profile. The server lives at `/mcp` (HTTP, JSON-RPC, stateless) and answers with the permissions of the token's owner. In Claude Code:
+Assistants such as Claude Code, Claude (web and desktop) and Cursor query, analyze and act on tasks through Rumo's MCP server at `/mcp` (HTTP, JSON-RPC, stateless). It answers with the permissions of the token's owner, and every change goes into the history with the MCP origin.
+
+1. In **Settings › Profile › MCP access**, create a token. It is shown only once: copy it right away. One token per place makes it easy to revoke just the one you need.
+2. Connect the assistant:
+
+**Claude Code** (`--scope user` makes it available in every project; without it, only in the current folder):
 
 ```sh
-claude mcp add --transport http rumo https://your-rumo/mcp --header "Authorization: Bearer rumo_..."
+claude mcp add --transport http rumo --scope user https://your-rumo/mcp --header "Authorization: Bearer rumo_..."
+claude mcp list   # should show "✔ Connected"
 ```
 
-Tools: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `update_task`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`. Every change goes into the history with the MCP origin.
+To keep the token out of the command, use a `.mcp.json` in the project and export `RUMO_TOKEN` in your shell:
+
+```json
+{ "mcpServers": { "rumo": { "type": "http", "url": "https://your-rumo/mcp", "headers": { "Authorization": "Bearer ${RUMO_TOKEN}" } } } }
+```
+
+**Claude on the web or in the app** (Rumo must be reachable from the internet): Settings › Connectors › Add custom connector, with the URL `https://your-rumo/mcp`, **API key** authentication, the token as the key, sent as **Authorization: Bearer**.
+
+**Claude Desktop through the config file** (needs Node.js): in Settings › Developer › Edit Config, add this and restart the app:
+
+```json
+{
+  "mcpServers": {
+    "rumo": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://your-rumo/mcp", "--header", "Authorization:${RUMO_AUTH}"],
+      "env": { "RUMO_AUTH": "Bearer rumo_..." }
+    }
+  }
+}
+```
+
+Tools: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `update_task`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`.
 
 ## Configuration
 
