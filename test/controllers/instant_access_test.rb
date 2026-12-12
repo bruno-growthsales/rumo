@@ -20,8 +20,6 @@ class InstantAccessTest < ActionDispatch::IntegrationTest
   end
 
   test "conta que já existe entra no projeto sem trocar a senha" do
-    # Conta antiga, sem projeto nem sessão aberta: mesmo assim a senha é dela
-    users(:two).update!(created_at: 1.day.ago)
     post project_memberships_path(@project), params: { email: "two@example.com", instant: "1" }
     assert @project.users.include?(users(:two))
     assert_nil flash.inertia[:access]
@@ -35,6 +33,17 @@ class InstantAccessTest < ActionDispatch::IntegrationTest
     post activate_project_membership_path(@project, invitation)
     assert invitation.reload.accepted_at
     assert User.authenticate_by(email_address: "nova@example.com", password: flash.inertia[:access][:password])
+  end
+
+  test "quem já criou a senha pelo link do convite não tem a senha trocada" do
+    post project_memberships_path(@project), params: { email: "nova@example.com" }
+    user = User.find_by!(email_address: "nova@example.com")
+    user.update!(password: "minha-senha-1")
+
+    post activate_project_membership_path(@project, @project.invitations.sole)
+    assert @project.users.include?(user)
+    assert_nil flash.inertia[:access]
+    assert User.authenticate_by(email_address: "nova@example.com", password: "minha-senha-1")
   end
 
   test "sem a permissão, o convite segue pendente com e-mail e não há ativação" do

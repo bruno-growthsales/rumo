@@ -244,6 +244,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_120000) do
     t.string "avatar_version"
     t.string "avatar_initials"
     t.boolean "instant_invite", default: false, null: false
+    t.boolean "invite_password", default: false, null: false
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 

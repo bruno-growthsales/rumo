@@ -12,7 +12,7 @@ class MembershipsController < ApplicationController
     user = User.find_by(email_address: email)
     created = false
     unless user
-      user = User.create(email_address: email, name: params[:name].presence || email.split("@").first.capitalize, password: SecureRandom.base58(24), locale: I18n.locale.to_s)
+      user = User.create(email_address: email, name: params[:name].presence || email.split("@").first.capitalize, password: SecureRandom.base58(24), invite_password: true, locale: I18n.locale.to_s)
       return back_with_errors(user) unless user.persisted?
       created = true
     end
