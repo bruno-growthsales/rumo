@@ -46,6 +46,17 @@ class InstantAccessTest < ActionDispatch::IntegrationTest
     assert User.authenticate_by(email_address: "nova@example.com", password: "minha-senha-1")
   end
 
+  test "conta com convite de outro projeto não ganha senha provisória" do
+    post project_memberships_path(@project), params: { email: "nova@example.com" }
+    user = User.find_by!(email_address: "nova@example.com")
+    build_project(admin: users(:two)).invitations.create!(user:, role: "colaborador")
+
+    post activate_project_membership_path(@project, @project.invitations.sole)
+    assert @project.users.include?(user)
+    assert_nil flash.inertia[:access]
+    assert user.reload.invite_password?
+  end
+
   test "sem a permissão, o convite segue pendente com e-mail e não há ativação" do
     users(:one).update!(instant_invite: false)
     post project_memberships_path(@project), params: { email: "nova@example.com", instant: "1" }
