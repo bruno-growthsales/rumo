@@ -19,6 +19,8 @@ class Permission
   def can_create? = member? && !viewer?
   def can_move?(_card = nil) = manager?
   def can_admin? = admin?
+  # Acesso na hora com senha provisória: só admin do projeto que recebeu essa permissão.
+  def can_instant_invite? = admin? && user.instant_invite?
 
   # Colaborador mexe nas ideias e nos cards em que é responsável.
   def can_edit?(card)

@@ -190,6 +190,9 @@ export const ptBR = {
       rolesInfo: 'O que cada tipo de cadastro pode fazer', name: 'Nome', email: 'E-mail', area: 'Área', role: 'Tipo de cadastro', areaOf: 'Área de {name}', roleOf: 'Tipo de cadastro de {name}', removeFrom: 'Remover {name} do projeto',
       add: 'Convidar pessoa', addHint: 'A pessoa recebe um e-mail com o convite e só entra no projeto se aceitar. Quem ainda não tem conta cria a senha por ele.', addBtn: 'Convidar', alreadyIn: 'Já está no projeto ou já foi convidado', roles: 'Tipos de cadastro', newRole: 'Tipo de cadastro da nova pessoa',
       pending: 'Convites pendentes', pendingHint: 'Quem ainda não aceitou. A pessoa entra no projeto quando aceitar.', cancelInvite: 'Cancelar convite', cancelInviteFor: 'Cancelar convite de {email}',
+      instant: 'Dar acesso na hora, com senha provisória (sem e-mail)', instantHint: 'A pessoa entra no projeto agora. Quem ainda não tem conta ganha uma senha provisória, que você passa por mensagem.', instantBtn: 'Dar acesso',
+      activate: 'Ativar', activateFor: 'Ativar {email} com senha provisória', tempPassword: 'Senha provisória', accessTitle: 'Acesso de {email} criado. Senha provisória:',
+      accessHint: 'Ela aparece só agora. Peça para a pessoa trocar em Configurações › Perfil depois de entrar.', copyMessage: 'Copiar mensagem', accessMessage: 'Seu acesso ao Rumo: {url}\nE-mail: {email}\nSenha provisória: {password}\nDepois de entrar, troque a senha em Configurações › Perfil.',
     },
     areas: { new: 'Nova área', nameOf: 'Nome da área {name}', noUse: 'sem uso', hint: 'Área em uso pode ser renomeada, mas não removida.', removeName: 'Remover {name}' },
     board: {
@@ -197,6 +200,7 @@ export const ptBR = {
       columns: 'Colunas da lista', reset: 'Voltar ao padrão', save: 'Salvar quadro',
       columnsHint: 'Marque as que aparecem, mude a ordem com as setas. Nome em branco usa o padrão do idioma.', showColumn: 'Mostrar {name}', columnName: 'Nome da coluna {name}', columnUp: 'Subir {name}', columnDown: 'Descer {name}',
       dialog: 'Colunas e cores', dialogHint: 'Vale para todo o projeto: quadro e lista.',
+      ice: 'Critérios do ICE', iceHint: 'Dê a cada critério o nome do que este projeto prioriza. Em branco, usa o padrão do idioma.',
     },
     project: {
       flow: 'Como o projeto funciona', flows: { problems: 'Problemas em etapas: o card só avança quando tem o que a etapa pede', tasks: 'Tarefas: os cards andam livres entre as etapas' }, iceEnabled: 'Usar priorização ICE', iceEnabledHint: 'Desligado, as notas ICE somem das telas e deixam de ser exigidas.', name: 'Nome do projeto', ice: 'Cálculo da nota ICE', media: 'Média dos três critérios (0 a 10)', produto: 'Produto I × C × F (0 a 1000)',

@@ -62,6 +62,21 @@ class User < ApplicationRecord
     save
   end
 
+  # Conta que a pessoa já usa. A que nasceu de um convite (criada junto com ele) e nunca entrou
+  # em projeto nem abriu sessão ainda não tem senha conhecida por ninguém.
+  def activated?
+    first_invite = Membership.where(user_id: id).minimum(:created_at)
+    memberships.exists? || sessions.exists? || first_invite.nil? || first_invite > created_at + 1.minute
+  end
+
+  # Senha provisória legível (sem 0/O, 1/l), para passar por mensagem. Derruba sessões abertas.
+  def reset_temporary_password!
+    password = Array.new(3) { SecureRandom.base58(4) }.join("-")
+    update!(password:)
+    sessions.destroy_all
+    password
+  end
+
   def role_in(project)
     memberships.find_by(project: project)&.role
   end

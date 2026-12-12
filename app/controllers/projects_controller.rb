@@ -61,7 +61,7 @@ class ProjectsController < ApplicationController
     return deny! unless permission.can_admin?
     attrs = params.permit(:name, :ice_mode, :flow, :ice_enabled).to_h
     if params[:board].present?
-      board = params.require(:board).permit(list_columns: [], stages: [ %i[name color] ], column_names: Project::LIST_COLUMNS).to_h
+      board = params.require(:board).permit(list_columns: [], stages: [ %i[name color] ], column_names: Project::LIST_COLUMNS, ice_names: Project::ICE_KEYS).to_h
       # Formulário comum manda as etapas como hash indexado ("0" => {...}).
       board[:stages] = board[:stages].values if board[:stages].is_a?(Hash)
       attrs[:board] = current_project.board.merge(board)

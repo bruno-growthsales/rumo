@@ -189,6 +189,9 @@ export const es: Messages = {
       rolesInfo: 'Qué puede hacer cada tipo de cuenta', name: 'Nombre', email: 'Correo', area: 'Área', role: 'Tipo de usuario', areaOf: 'Área de {name}', roleOf: 'Tipo de usuario de {name}', removeFrom: 'Quitar a {name} del proyecto',
       add: 'Invitar persona', addHint: 'La persona recibe un correo con la invitación y solo entra al proyecto si acepta. Quien todavía no tiene cuenta crea la contraseña desde él.', addBtn: 'Invitar', alreadyIn: 'Ya está en el proyecto o ya fue invitada', roles: 'Tipos de usuario', newRole: 'Tipo de usuario de la nueva persona',
       pending: 'Invitaciones pendientes', pendingHint: 'Quienes todavía no aceptaron. La persona entra al proyecto cuando acepta.', cancelInvite: 'Cancelar invitación', cancelInviteFor: 'Cancelar invitación de {email}',
+      instant: 'Dar acceso ahora, con contraseña provisional (sin correo)', instantHint: 'La persona entra al proyecto ahora. Quien aún no tiene cuenta recibe una contraseña provisional que le pasas por mensaje.', instantBtn: 'Dar acceso',
+      activate: 'Activar', activateFor: 'Activar {email} con contraseña provisional', tempPassword: 'Contraseña provisional', accessTitle: 'Acceso de {email} creado. Contraseña provisional:',
+      accessHint: 'Solo aparece ahora. Pide a la persona que la cambie en Configuración › Perfil después de entrar.', copyMessage: 'Copiar mensaje', accessMessage: 'Tu acceso a Rumo: {url}\nCorreo: {email}\nContraseña provisional: {password}\nDespués de entrar, cambia la contraseña en Configuración › Perfil.',
     },
     areas: { new: 'Nueva área', nameOf: 'Nombre del área {name}', noUse: 'sin uso', hint: 'Un área en uso se puede renombrar, pero no eliminar.', removeName: 'Eliminar {name}' },
     board: {
@@ -196,6 +199,7 @@ export const es: Messages = {
       columns: 'Columnas de la lista', reset: 'Volver a lo predeterminado', save: 'Guardar tablero',
       columnsHint: 'Marca las que se muestran y cambia el orden con las flechas. Un nombre en blanco usa el predeterminado del idioma.', showColumn: 'Mostrar {name}', columnName: 'Nombre de la columna {name}', columnUp: 'Subir {name}', columnDown: 'Bajar {name}',
       dialog: 'Columnas y colores', dialogHint: 'Vale para todo el proyecto: tablero y lista.',
+      ice: 'Criterios del ICE', iceHint: 'Da a cada criterio el nombre de lo que este proyecto prioriza. En blanco, usa el predeterminado del idioma.',
     },
     project: {
       flow: 'Cómo funciona el proyecto', flows: { problems: 'Problemas por etapas: la tarjeta solo avanza cuando tiene lo que pide la etapa', tasks: 'Tareas: las tarjetas pasan libremente entre etapas' }, iceEnabled: 'Usar priorización ICE', iceEnabledHint: 'Desactivado, las notas ICE desaparecen de las pantallas y dejan de exigirse.', name: 'Nombre del proyecto', ice: 'Cálculo del puntaje ICE', media: 'Promedio de los tres criterios (0 a 10)', produto: 'Producto I × C × F (0 a 1000)',

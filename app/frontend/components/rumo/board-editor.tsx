@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, SlidersHorizontal } from 'lucide-react'
 import type { Board, Color } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { send } from '@/lib/actions'
@@ -11,18 +12,22 @@ import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Col = { id: string; on: boolean; name: string }
-type Props = { projectId: number; board: Board; stageColors: Color[]; allColumns: string[]; via?: string; onSaved?: () => void }
+type Props = { projectId: number; board: Board; stageColors: Color[]; allColumns: string[]; ice?: boolean; via?: string; onSaved?: () => void }
+
+const ICE_KEYS = ['impact', 'confidence', 'ease'] as const
 
 // Visíveis primeiro, na ordem escolhida; as ocultas depois, na ordem padrão.
 const initialCols = (board: Board, all: string[]): Col[] =>
   [...board.listColumns, ...all.filter((c) => !board.listColumns.includes(c))].map((id) => ({ id, on: board.listColumns.includes(id), name: board.columnNames[id] ?? '' }))
 
-// Etapas (nome e cor) e colunas da lista (mostrar, nome, ordem). Grava em Project#board.
-export function BoardEditor({ projectId, board, stageColors, allColumns, via, onSaved }: Props) {
+// Etapas (nome e cor), colunas da lista (mostrar, nome, ordem) e nomes dos critérios do ICE.
+// Grava em Project#board.
+export function BoardEditor({ projectId, board, stageColors, allColumns, ice, via, onSaved }: Props) {
   const i18n = useI18n()
   const { t } = i18n
   const [stages, setStages] = useState(board.stages.map((s) => ({ name: s.name ?? '', color: s.color })))
   const [cols, setCols] = useState<Col[]>(() => initialCols(board, allColumns))
+  const [iceNames, setIceNames] = useState<Record<string, string>>(() => Object.fromEntries(ICE_KEYS.map((k) => [k, board.iceNames?.[k] ?? ''])))
   const putCol = (i: number, d: Partial<Col>) => setCols(cols.map((c, j) => (j === i ? { ...c, ...d } : c)))
   const moveCol = (i: number, n: number) => {
     const l = cols.slice()
@@ -30,9 +35,9 @@ export function BoardEditor({ projectId, board, stageColors, allColumns, via, on
     setCols(l)
   }
   const save = () =>
-    send('patch', `/projects/${projectId}`, { board: { stages, list_columns: cols.filter((c) => c.on).map((c) => c.id), column_names: Object.fromEntries(cols.map((c) => [c.id, c.name])) } }, { via, onSuccess: onSaved })
+    send('patch', `/projects/${projectId}`, { board: { stages, list_columns: cols.filter((c) => c.on).map((c) => c.id), column_names: Object.fromEntries(cols.map((c) => [c.id, c.name])), ice_names: iceNames } }, { via, onSuccess: onSaved })
   const reset = () =>
-    send('patch', `/projects/${projectId}`, { board: { stages: stages.map(() => ({ name: '', color: '' })), list_columns: [], column_names: Object.fromEntries(allColumns.map((c) => [c, ''])) } }, { via, onSuccess: onSaved })
+    send('patch', `/projects/${projectId}`, { board: { stages: stages.map(() => ({ name: '', color: '' })), list_columns: [], column_names: Object.fromEntries(allColumns.map((c) => [c, ''])), ice_names: Object.fromEntries(ICE_KEYS.map((k) => [k, ''])) } }, { via, onSuccess: onSaved })
   const defaultName = (id: string) => columnName(i18n, null, id)
 
   return (
@@ -72,6 +77,23 @@ export function BoardEditor({ projectId, board, stageColors, allColumns, via, on
           ))}
         </ul>
       </section>
+      {ice && (
+        <section className="rounded-xl border bg-paper-3 p-5">
+          <h2 className="font-semibold">{t('settings.board.ice')}</h2>
+          <p className="mb-4 text-sm text-muted-foreground">{t('settings.board.iceHint')}</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {ICE_KEYS.map((k) => {
+              const standard = i18n.list(`criteria.${k}`)[0]
+              return (
+                <div key={k} className="grid gap-1.5">
+                  <Label htmlFor={`ice-name-${k}`}>{standard}</Label>
+                  <Input id={`ice-name-${k}`} maxLength={40} value={iceNames[k]} placeholder={standard} onChange={(e) => setIceNames({ ...iceNames, [k]: e.target.value })} />
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
       <div className="flex gap-2">
         <Button onClick={save}>{t('settings.board.save')}</Button>
         <Button variant="ghost" onClick={reset}>

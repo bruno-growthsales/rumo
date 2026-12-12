@@ -185,7 +185,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
                   <Label htmlFor="quick-title">{task ? t('sol.newSubtask') : c.stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}</Label>
                   <Input id="quick-title" autoFocus={add || adding} placeholder={t('sol.titlePlaceholder')} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
                 </div>
-                {ice && <IceSliders value={draft.ice} onChange={(v) => setDraft({ ...draft, ice: v })} mode={mode} />}
+                {ice && <IceSliders value={draft.ice} onChange={(v) => setDraft({ ...draft, ice: v })} mode={mode} names={scope.iceNames} />}
                 {!ice ? null : showEvidence ? (
                   <div className="grid gap-1.5">
                     <Label htmlFor="quick-ev">{t('sol.evidence')}</Label>

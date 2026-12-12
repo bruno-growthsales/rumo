@@ -18,11 +18,19 @@ class MembershipsController < ApplicationController
     end
     invitation = current_project.invitations.new(user:, invited_by: Current.user, role: Membership::ROLES.include?(params[:role]) ? params[:role] : "colaborador", area_id: current_project.areas.find_by(id: params[:area_id])&.id)
     return back_with_errors(invitation) unless invitation.save
+    # Com o e-mail desligado, quem tem a permissão dá o acesso na hora, com senha provisória.
+    return grant_access(invitation) if params[:instant] == "1" && permission.can_instant_invite?
 
     # Conta nova define a senha antes; conta existente aceita ou recusa ao entrar
     mail = created ? PasswordsMailer.invite(user, current_project, Current.user) : NotificationsMailer.invited(user, current_project, Current.user)
     mail.deliver_later
     redirect_back_or_to settings_path(current_project, tab: "usuarios"), notice: t("flash.member_added", email:)
+  end
+
+  # Convite pendente vira acesso na hora (mesma regra do convite com senha provisória).
+  def activate
+    return deny! unless permission.can_instant_invite?
+    grant_access(current_project.invitations.find(params[:id]))
   end
 
   def update
@@ -39,6 +47,14 @@ class MembershipsController < ApplicationController
   end
 
   private
+    # A senha volta uma vez só, no flash; conta que já tem senha entra com a dela.
+    def grant_access(invitation)
+      password = invitation.activate!
+      email = invitation.user.email_address
+      flash.inertia[:access] = { email:, password: } if password
+      redirect_back_or_to settings_path(current_project, tab: "usuarios"), notice: t(password ? "flash.access_granted" : "flash.access_granted_existing", email:)
+    end
+
     def membership_params
       attrs = {}
       attrs[:role] = params[:role] if Membership::ROLES.include?(params[:role])

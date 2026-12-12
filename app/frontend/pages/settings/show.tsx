@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Deferred, Form, Head, Link, router, usePage } from '@inertiajs/react'
-import { Camera, Download, Info, LogOut, Mail, ShieldAlert, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
+import { Camera, Download, Info, KeyRound, LogOut, Mail, ShieldAlert, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
 import type { Board, Color, Flow, IceMode, LogEntry, Member, PendingInvitation, Permission, Role } from '@/types'
 import { AppShell, PageHeading } from '@/layouts/app-shell'
 import { Button } from '@/components/ui/button'
@@ -41,6 +41,7 @@ type Props = {
   log?: { entries: LogEntry[]; page: number; pages: number; total: number } | null
   templates: string[]
   systemAdmin: boolean
+  instantInvite: boolean
   smtp?: Smtp
   flows: Flow[]
   apiTokens: ApiToken[]
@@ -370,11 +371,14 @@ function Notices({ notificationKinds, preferences }: Props) {
   )
 }
 
-function Users({ project, roles }: Props) {
+function Users({ project, roles, instantInvite }: Props) {
   const i18n = useI18n()
   const { t } = i18n
-  const me = usePage().props.auth!.user.id
+  const page = usePage()
+  const me = page.props.auth!.user.id
+  const access = page.flash.access
   const [role, setRole] = useState<Role>('colaborador')
+  const [instant, setInstant] = useState(instantInvite)
   const roleSelect = (value: Role, onChange: (v: string) => void, label: string) => (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger className="w-full bg-paper" aria-label={label}>
@@ -391,6 +395,7 @@ function Users({ project, roles }: Props) {
   )
   return (
     <div className="grid gap-6">
+      {access && <TemporaryAccess {...access} />}
       <section className="overflow-x-auto rounded-xl border bg-paper-3">
         <div className="min-w-[680px]">
           <div className="grid grid-cols-[36px_1fr_1fr_150px_150px_40px] gap-3 border-b px-4 py-2 text-xs text-muted-foreground">
@@ -444,6 +449,11 @@ function Users({ project, roles }: Props) {
               <li key={inv.id} className="flex flex-wrap items-center gap-3 border-b px-4 py-2 last:border-0">
                 <span className="min-w-0 flex-1 truncate text-sm">{inv.email}</span>
                 <span className="text-xs text-muted-foreground">{roleLabel(i18n, inv.role)[0]}</span>
+                {instantInvite && (
+                  <Button variant="outline" size="sm" aria-label={t('settings.users.activateFor', { email: inv.email })} onClick={() => send('post', `/projects/${project.id}/memberships/${inv.id}/activate`)}>
+                    <KeyRound /> {t('settings.users.activate')}
+                  </Button>
+                )}
                 <Button variant="ghost" size="sm" aria-label={t('settings.users.cancelInviteFor', { email: inv.email })} onClick={() => send('delete', `/projects/${project.id}/memberships/${inv.id}`)}>
                   <X /> {t('settings.users.cancelInvite')}
                 </Button>
@@ -455,7 +465,7 @@ function Users({ project, roles }: Props) {
 
       <section className="rounded-xl border bg-paper-3 p-5">
         <h2 className="mb-1 font-semibold">{t('settings.users.add')}</h2>
-        <p className="mb-4 text-sm text-muted-foreground">{t('settings.users.addHint')}</p>
+        <p className="mb-4 text-sm text-muted-foreground">{instant ? t('settings.users.instantHint') : t('settings.users.addHint')}</p>
         <Form action={`/projects/${project.id}/memberships`} method="post" options={{ preserveScroll: true }} resetOnSuccess className="grid gap-3 sm:grid-cols-[1fr_1fr_170px_auto] sm:items-end">
           {({ processing, errors }) => (
             <>
@@ -474,14 +484,38 @@ function Users({ project, roles }: Props) {
                 {roleSelect(role, (v) => setRole(v as Role), t('settings.users.newRole'))}
               </div>
               <Button type="submit" disabled={processing}>
-                {t('settings.users.addBtn')}
+                {instant ? t('settings.users.instantBtn') : t('settings.users.addBtn')}
               </Button>
+              {instantInvite && (
+                <div className="flex items-center gap-2 sm:col-span-full">
+                  {instant && <input type="hidden" name="instant" value="1" />}
+                  <Checkbox id="m-instant" checked={instant} onCheckedChange={(v) => setInstant(!!v)} />
+                  <Label htmlFor="m-instant" className="font-normal">{t('settings.users.instant')}</Label>
+                </div>
+              )}
             </>
           )}
         </Form>
       </section>
 
     </div>
+  )
+}
+
+// Senha provisória recém-criada: aparece uma vez só, para passar à pessoa por mensagem.
+function TemporaryAccess({ email, password }: { email: string; password: string }) {
+  const { t } = useI18n()
+  const text = t('settings.users.accessMessage', { url: window.location.origin, email, password })
+  const copy = () => navigator.clipboard?.writeText(text).then(() => toast.success(t('settings.mcp.copied')))
+  return (
+    <section role="status" className="grid gap-2 rounded-xl border border-brand bg-brand-50 p-4">
+      <p className="text-sm font-medium text-ink">{t('settings.users.accessTitle', { email })}</p>
+      <div className="flex max-w-[560px] gap-2">
+        <Input readOnly value={password} aria-label={t('settings.users.tempPassword')} className="bg-paper font-mono" />
+        <Button type="button" onClick={copy}>{t('settings.users.copyMessage')}</Button>
+      </div>
+      <p className="text-xs text-ink-3">{t('settings.users.accessHint')}</p>
+    </section>
   )
 }
 
@@ -557,7 +591,7 @@ function AreaRow({ projectId, area }: { projectId: number; area: { id: number; n
 
 // Nomes e cores das etapas e colunas da lista, por projeto.
 function BoardTab({ project, stageColors, listColumns }: Props) {
-  return <BoardEditor projectId={project.id} board={project.board} stageColors={stageColors} allColumns={listColumns} />
+  return <BoardEditor projectId={project.id} board={project.board} stageColors={stageColors} allColumns={listColumns} ice={project.iceEnabled} />
 }
 
 // Tokens pessoais do MCP. O token em texto só aparece logo depois de criado (flash).

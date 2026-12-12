@@ -117,7 +117,7 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
           {ice && (
             <div className="grid gap-2">
               <span className="text-sm font-medium">{t('sol.iceScore')}</span>
-              <IceSliders value={d.ice} onChange={(v) => set({ ice: v })} mode={mode} disabled={!editable} />
+              <IceSliders value={d.ice} onChange={(v) => set({ ice: v })} mode={mode} disabled={!editable} names={scope.iceNames} />
             </div>
           )}
 

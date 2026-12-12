@@ -46,7 +46,7 @@ export function useProject() {
 
 // Escopos por projeto. Num projeto só, o escopo é ele mesmo com a permissão da página.
 export function makeScopes(project: Project, permission: Permission): Map<number, Scope> {
-  const list: ProjectScope[] = project.projects ?? [{ id: project.id, name: project.name, iceMode: project.iceMode, iceEnabled: project.iceEnabled, flow: project.flow, permission, memberIds: project.members.map((m) => m.id) }]
+  const list: ProjectScope[] = project.projects ?? [{ id: project.id, name: project.name, iceMode: project.iceMode, iceEnabled: project.iceEnabled, iceNames: project.board.iceNames, flow: project.flow, permission, memberIds: project.members.map((m) => m.id) }]
   return new Map(
     list.map((p) => {
       const ids = new Set(p.memberIds)
