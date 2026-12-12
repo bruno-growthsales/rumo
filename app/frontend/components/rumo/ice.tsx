@@ -1,4 +1,4 @@
-import type { IceMode } from '@/types'
+import type { IceMode, IceNames } from '@/types'
 import { Slider } from '@/components/ui/slider'
 import { decision, iceScore, nota } from '@/lib/rumo'
 import { useI18n, type Key } from '@/lib/i18n'
@@ -9,13 +9,15 @@ const KEYS = ['impact', 'confidence', 'ease'] as const
 const meaningIdx = (v: number) => (v <= 3 ? 0 : v <= 7 ? 1 : 2)
 
 // Três sliders numa linha (1 a 10; 0 = sem nota) e a nota ao vivo, como no design.
-export function IceSliders({ value, onChange, mode, disabled }: { value: Ice; onChange: (v: Ice) => void; mode: IceMode; disabled?: boolean }) {
+// names: o nome que o projeto deu a cada critério (o que ele prioriza).
+export function IceSliders({ value, onChange, mode, disabled, names = {} }: { value: Ice; onChange: (v: Ice) => void; mode: IceMode; disabled?: boolean; names?: IceNames }) {
   const { t, list, locale } = useI18n()
   const score = iceScore(value, mode)
   return (
     <div className="grid gap-x-6 gap-y-4 sm:grid-cols-[1fr_1fr_1fr_auto]">
       {KEYS.map((key, i) => {
-        const [name, ...meanings] = list(`criteria.${key}` as Key)
+        const [standard, ...meanings] = list(`criteria.${key}` as Key)
+        const name = names[key] || standard
         const v = value[i]
         return (
           <div key={key} className="grid content-start gap-2">

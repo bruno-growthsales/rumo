@@ -24,7 +24,7 @@ class ProjectSnapshot
   # O que a visão "Todos os projetos" precisa do projeto de cada card: nome, modo ICE,
   # permissões e quem pode ser escolhido como responsável.
   def scope
-    { id: @project.id, name: @project.name, iceMode: @project.ice_mode, iceEnabled: @project.ice_enabled, flow: @project.flow, permission: @permission.to_h, memberIds: @project.memberships.map(&:user_id) }
+    { id: @project.id, name: @project.name, iceMode: @project.ice_mode, iceEnabled: @project.ice_enabled, iceNames: @project.ice_names, flow: @project.flow, permission: @permission.to_h, memberIds: @project.memberships.map(&:user_id) }
   end
 
   def members

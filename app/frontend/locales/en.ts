@@ -189,6 +189,9 @@ export const en: Messages = {
       rolesInfo: 'What each account type can do', name: 'Name', email: 'Email', area: 'Area', role: 'Role', areaOf: "{name}'s area", roleOf: "{name}'s role", removeFrom: 'Remove {name} from the project',
       add: 'Invite person', addHint: "The person gets an email with the invitation and only joins the project after accepting. People without an account create their password from it.", addBtn: 'Invite', alreadyIn: 'Already in the project or already invited', roles: 'Roles', newRole: "New person's role",
       pending: 'Pending invitations', pendingHint: 'People who have not accepted yet. They join the project when they accept.', cancelInvite: 'Cancel invitation', cancelInviteFor: 'Cancel invitation for {email}',
+      instant: 'Give access now, with a temporary password (no email)', instantHint: 'The person joins the project right away. Anyone without an account gets a temporary password for you to send them.', instantBtn: 'Give access',
+      activate: 'Activate', activateFor: 'Activate {email} with a temporary password', tempPassword: 'Temporary password', accessTitle: 'Access for {email} created. Temporary password:',
+      accessHint: 'It is shown only now. Ask them to change it in Settings › Profile after signing in.', copyMessage: 'Copy message', accessMessage: 'Your Rumo access: {url}\nEmail: {email}\nTemporary password: {password}\nAfter signing in, change your password in Settings › Profile.',
     },
     areas: { new: 'New area', nameOf: 'Name of area {name}', noUse: 'unused', hint: 'An area in use can be renamed, but not removed.', removeName: 'Remove {name}' },
     board: {
@@ -196,6 +199,7 @@ export const en: Messages = {
       columns: 'List columns', reset: 'Reset to default', save: 'Save board',
       columnsHint: "Check the ones to show and change the order with the arrows. A blank name uses the language's default.", showColumn: 'Show {name}', columnName: '{name} column name', columnUp: 'Move {name} up', columnDown: 'Move {name} down',
       dialog: 'Columns and colors', dialogHint: 'Applies to the whole project: board and list.',
+      ice: 'ICE criteria', iceHint: 'Name each criterion after what this project prioritizes. Leave blank to use the language default.',
     },
     project: {
       flow: 'How the project works', flows: { problems: 'Problems in stages: a card only advances when it has what the stage asks for', tasks: 'Tasks: cards move freely between stages' }, iceEnabled: 'Use ICE prioritization', iceEnabledHint: 'When off, ICE scores disappear from the screens and are no longer required.', name: 'Project name', ice: 'ICE score calculation', media: 'Average of the three criteria (0 to 10)', produto: 'Product I × C × E (0 to 1000)',

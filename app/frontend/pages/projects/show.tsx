@@ -238,7 +238,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
               <Segmented value={layout} label={t('board.layout')} options={[['kanban', t('board.kanban')], ['lista', t('board.list')]]} onChange={(v) => { setLayout(v); localStorage.setItem('rumo:layout', v) }} />
             )}
             {/* Como em Configurações › Quadro: só quem administra o projeto. */}
-            {view === 'quadro' && permission.admin && !all && <BoardEditorDialog projectId={project.id} board={project.board} stageColors={boardOptions.stageColors} allColumns={boardOptions.listColumns} via={layout === 'lista' ? 'list' : 'board'} />}
+            {view === 'quadro' && permission.admin && !all && <BoardEditorDialog projectId={project.id} board={project.board} stageColors={boardOptions.stageColors} allColumns={boardOptions.listColumns} ice={project.iceEnabled} via={layout === 'lista' ? 'list' : 'board'} />}
           </div>
         </PageHeading>
         {(filters.length > 0 || text) && !shown.length && <p role="status" className="mb-4 text-sm text-muted-foreground">{t('filter.none')}</p>}

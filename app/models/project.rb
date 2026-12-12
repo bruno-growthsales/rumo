@@ -6,6 +6,8 @@ class Project < ApplicationRecord
   STAGE_COLORS = %w[cinza azul dourado verde terracota preto].freeze
   LIST_COLUMNS = %w[etapa ice decisao who due progresso area goal].freeze
   DEFAULT_LIST_COLUMNS = %w[etapa ice decisao who due progresso area].freeze
+  # Critérios do ICE: cada projeto pode dar o nome do que prioriza (vazio = tradução padrão).
+  ICE_KEYS = %w[impact confidence ease].freeze
 
   # Membros são só os que aceitaram; convites pendentes não aparecem nem recebem nada
   has_many :memberships, -> { accepted }, dependent: :destroy
@@ -39,8 +41,11 @@ class Project < ApplicationRecord
 
   def self.normalize_board(board)
     board = board.to_h.deep_stringify_keys
-    names = board["column_names"]
-    names.is_a?(Hash) ? board.merge("column_names" => names.transform_values { it.to_s.strip }.compact_blank) : board
+    %w[column_names ice_names].each do |key|
+      names = board[key]
+      board = board.merge(key => names.transform_values { it.to_s.strip }.compact_blank) if names.is_a?(Hash)
+    end
+    board
   end
 
   def tasks? = flow == "tasks"
@@ -60,12 +65,14 @@ class Project < ApplicationRecord
   def stage_color(n) = board.dig("stages", n, "color").presence || Card::STAGE_COLORS[n]
   def list_columns = board["list_columns"].presence || DEFAULT_LIST_COLUMNS
   def column_names = board["column_names"].to_h.slice(*LIST_COLUMNS)
+  def ice_names = board["ice_names"].to_h.slice(*ICE_KEYS)
 
   def board_payload
     {
       stages: 5.times.map { |n| { name: custom_stage_name(n), color: stage_color(n) } },
       listColumns: list_columns,
-      columnNames: column_names
+      columnNames: column_names,
+      iceNames: ice_names
     }
   end
 
@@ -86,7 +93,9 @@ class Project < ApplicationRecord
       stages = Array(board["stages"])
       errors.add(:board, :invalid) if stages.size > 5 || stages.any? { |s| !s.is_a?(Hash) || (s["color"].present? && !STAGE_COLORS.include?(s["color"])) || s["name"].to_s.size > 40 }
       errors.add(:board, :invalid) if (Array(board["list_columns"]) - LIST_COLUMNS).any?
-      names = board["column_names"]
-      errors.add(:board, :invalid) if names && (!names.is_a?(Hash) || (names.keys - LIST_COLUMNS).any? || names.values.any? { |n| n.to_s.size > 40 })
+      { "column_names" => LIST_COLUMNS, "ice_names" => ICE_KEYS }.each do |key, allowed|
+        names = board[key]
+        errors.add(:board, :invalid) if names && (!names.is_a?(Hash) || (names.keys - allowed).any? || names.values.any? { |n| n.to_s.size > 40 })
+      end
     end
 end

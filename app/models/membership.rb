@@ -22,6 +22,16 @@ class Membership < ApplicationRecord
   def pending? = accepted_at.nil?
   def accept! = update!(accepted_at: Time.current)
 
+  # Dá acesso na hora, sem e-mail: aceita o convite e, se a conta nunca foi usada, cria uma
+  # senha provisória. Devolve a senha, ou nil quando a pessoa já tem a dela (não é trocada).
+  def activate!
+    transaction do
+      password = user.activated? ? nil : user.reset_temporary_password!
+      accept!
+      password
+    end
+  end
+
   # Último administrador aceito não sai nem é removido: o projeto ficaria sem dono.
   def last_admin? = admin? && !pending? && !project.memberships.where(role: "admin").where.not(id: id).exists?
 

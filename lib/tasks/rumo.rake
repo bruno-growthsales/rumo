@@ -42,3 +42,22 @@ namespace :rumo do
     end
   end
 end
+
+# Acesso na hora com senha provisória (sem e-mail): também só pelo servidor.
+namespace :rumo do
+  desc "Permite dar acesso com senha provisória: bin/rails 'rumo:instant_invite[email]'"
+  task :instant_invite, [ :email ] => :environment do |_, args|
+    user = User.find_by(email_address: args.fetch(:email).strip.downcase) or abort("Nenhuma conta com o e-mail #{args[:email]}")
+    user.update!(instant_invite: true)
+    puts "#{user.email_address} agora pode dar acesso com senha provisória"
+  end
+
+  namespace :instant_invite do
+    desc "Tira a permissão: bin/rails 'rumo:instant_invite:revoke[email]'"
+    task :revoke, [ :email ] => :environment do |_, args|
+      user = User.find_by(email_address: args.fetch(:email).strip.downcase) or abort("Nenhuma conta com o e-mail #{args[:email]}")
+      user.update!(instant_invite: false)
+      puts "#{user.email_address} não pode mais dar acesso com senha provisória"
+    end
+  end
+end

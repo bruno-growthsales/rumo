@@ -83,6 +83,8 @@ pt-BR:
     avatar_removed: Foto removida
     avatar_invalid: Envie uma imagem PNG, JPG ou WebP de até 512 KB
     member_added: "%{email} foi convidado para o projeto e vai receber um e-mail."
+    access_granted: "%{email} já pode entrar com a senha provisória."
+    access_granted_existing: "%{email} já tinha conta e entra com a própria senha."
     last_admin: O projeto precisa de pelo menos um administrador
     member_removed: Removido do projeto
     invitation_canceled: Convite cancelado

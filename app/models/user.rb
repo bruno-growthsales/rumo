@@ -62,6 +62,23 @@ class User < ApplicationRecord
     save
   end
 
+  # Qualquer troca de senha (link do convite, "esqueci a senha", perfil) tira a marca de
+  # senha gerada pelo convite: a partir daí a senha é da pessoa.
+  before_update { self.invite_password = false if password_digest_changed? && !invite_password_changed? }
+
+  # Conta que a pessoa já usa. Só a que ainda tem a senha gerada pelo convite (que ninguém
+  # conhece), sem projeto aceito nem sessão, pode ganhar senha provisória.
+  def activated? = !invite_password? || memberships.exists? || sessions.exists?
+
+  # Senha provisória legível (sem 0/O, 1/l), para passar por mensagem. Derruba sessões abertas.
+  # Depois dela a conta conta como ativada: outro convite não troca a senha de novo.
+  def reset_temporary_password!
+    password = Array.new(3) { SecureRandom.base58(4) }.join("-")
+    update!(password:, invite_password: false)
+    sessions.destroy_all
+    password
+  end
+
   def role_in(project)
     memberships.find_by(project: project)&.role
   end

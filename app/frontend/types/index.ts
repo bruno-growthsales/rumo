@@ -1,6 +1,8 @@
 export type FlashData = {
   // Token do MCP recém-criado: aparece uma vez só.
   apiToken?: { id: number; token: string }
+  // Acesso dado na hora: a senha provisória aparece uma vez só.
+  access?: { email: string; password: string }
   notice?: string
   alert?: string
   moved?: { cardId: number; from: number; to: number }
@@ -119,7 +121,10 @@ export type Card = {
   solutions: Solution[]
 }
 
-export type Board = { stages: { name: string | null; color: Color }[]; listColumns: string[]; columnNames: Record<string, string> }
+export type Board = { stages: { name: string | null; color: Color }[]; listColumns: string[]; columnNames: Record<string, string>; iceNames: IceNames }
+
+// Nome que o projeto dá a cada critério do ICE; sem nome, vale a tradução padrão.
+export type IceNames = Partial<Record<'impact' | 'confidence' | 'ease', string>>
 
 export type Project = {
   id: number
@@ -139,7 +144,7 @@ export type Project = {
 export type Permission = { role: Role | null; admin: boolean; manager: boolean; canCreate: boolean; canMove: boolean }
 
 // O projeto de um card: modo ICE, permissões e quem pode ser responsável nele.
-export type ProjectScope = { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; flow: Flow; permission: Permission; memberIds: number[] }
+export type ProjectScope = { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; iceNames: IceNames; flow: Flow; permission: Permission; memberIds: number[] }
 
 export type LogEntry = {
   seq: number

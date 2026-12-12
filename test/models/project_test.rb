@@ -26,4 +26,13 @@ class ProjectTest < ActiveSupport::TestCase
     assert_not project.update(board: { "column_names" => { "inexistente" => "X" } })
     assert_not project.update(board: { "column_names" => { "ice" => "x" * 41 } })
   end
+
+  test "nomes dos critérios do ICE: vazio volta ao padrão e só valem os três critérios" do
+    project = Project.create!(name: "ICE")
+    project.update!(board: { "ice_names" => { "impact" => " Receita ", "ease" => "" } })
+    assert_equal({ "impact" => "Receita" }, project.ice_names)
+    assert_equal({ "impact" => "Receita" }, project.board_payload[:iceNames])
+    assert_not project.update(board: { "ice_names" => { "outro" => "X" } })
+    assert_not project.update(board: { "ice_names" => { "ease" => "x" * 41 } })
+  end
 end

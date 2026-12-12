@@ -13,6 +13,7 @@ class SettingsController < ApplicationController
     render inertia: "settings/show", props: {
       tab:,
       systemAdmin: system_admin,
+      instantInvite: permission.can_instant_invite?,
       permission: permission.to_h,
       project: { id: project.id, name: project.name, iceMode: project.ice_mode, iceEnabled: project.ice_enabled, flow: project.flow, board: project.board_payload,
                  areas: project.areas.map { |a| { id: a.id, name: a.name, uses: a.usage_count } }, members: ProjectSnapshot.new(project, Current.user).members,
