@@ -24,9 +24,11 @@ class Membership < ApplicationRecord
 
   # Dá acesso na hora, sem e-mail: aceita o convite e, se a conta nunca foi usada, cria uma
   # senha provisória. Devolve a senha, ou nil quando a pessoa já tem a dela (não é trocada).
+  # Com convite de outro projeto, não: quem recebesse a senha entraria lá como a pessoa.
   def activate!
     transaction do
-      password = user.activated? ? nil : user.reset_temporary_password!
+      elsewhere = Membership.where(user_id:).where.not(project_id:).exists?
+      password = user.activated? || elsewhere ? nil : user.reset_temporary_password!
       accept!
       password
     end
