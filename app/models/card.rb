@@ -12,8 +12,19 @@ class Card < ApplicationRecord
     "kpi" => "meta", "goal" => "meta", "pivot" => "meta",
     "result_real" => "meta", "hit" => "meta",
     "impediments" => "acao", "delivery" => "acao",
-    "evidence_data" => "meta", "learned" => "meta", "cancel_reason" => "acao"
+    "evidence_data" => "meta", "learned" => "meta", "cancel_reason" => "acao",
+    "ice_enabled" => "campo"
   }.freeze
+
+  # Pular etapa no modo aviso sem justificativa. missing: o que ficaria para trás.
+  class ReasonRequired < StandardError
+    attr_reader :missing
+
+    def initialize(missing)
+      @missing = missing
+      super("reason required")
+    end
+  end
 
   enum :stage, { idea: 0, planning: 1, executing: 2, measuring: 3, finished: 4, canceled: 5 }, validate: true
 
@@ -45,6 +56,8 @@ class Card < ApplicationRecord
   def stage_number = self.class.stages.fetch(stage)
   def stage_name = project.stage_name(stage_number)
   def ice_mode = project.ice_mode
+  # ICE do card: nil segue o projeto.
+  def ice? = ice_enabled.nil? ? project.ice_enabled? : ice_enabled
 
   def used_solutions = solutions.select(&:in_use)
   def open_solutions = used_solutions.reject(&:done)
@@ -66,16 +79,17 @@ class Card < ApplicationRecord
 
   # O que falta para avançar de etapa. Cada item: { key:, ok:, field:, params: }.
   # O texto vem das traduções (req.<key>), no servidor e no cliente.
-  def requirements(today = Date.current)
+  # at: a etapa conferida (para saber o que fica para trás ao pular etapas).
+  def requirements(today = Date.current, at: stage)
     # Tarefas andam livres entre as etapas.
     return [] if project.tasks?
     req = ->(key, ok, field = nil, params = {}) { { key:, ok: !!ok, field:, params: } }
     idea = [ req.("problem", title.present?, "title"), req.("impact", impact.present?, "impact"), req.("area", area_id.present?, "area_id") ]
     used = used_solutions
-    case stage
+    case at
     when "idea"
-      # Sem ICE no projeto, a nota não é exigida.
-      project.ice_enabled? ? idea + [ req.("idea_scored", score.positive?) ] : idea
+      # Sem ICE no card, a nota não é exigida.
+      ice? ? idea + [ req.("idea_scored", score.positive?) ] : idea
     when "planning"
       [
         req.("choose_solution", used.any?),
@@ -88,9 +102,11 @@ class Card < ApplicationRecord
         req.("measure_end", measure_end.present? && (measure_start.blank? || measure_end >= measure_start), "measure_end")
       ]
     when "executing"
-      [ req.("finish_solutions", used.any? && used.all?(&:done)), req.("delivery", delivery.present?, "delivery"), req.("measure_end", measure_end.present?, "measure_end") ]
+      [ req.("finish_solutions", used.any? && used.all?(&:done)), req.("delivery", delivery.present?, "delivery") ]
     when "measuring"
-      [ req.("measure_over", measure_end.present? && today >= measure_end, nil, { date: measure_end&.iso8601 }), req.("result", result_real.present?, "result_real"), req.("hit", hit.present?, "hit") ]
+      # Esperar o fim da medição só trava no modo trava; nos outros dá pra fechar antes.
+      over = project.lock_strict? ? [ req.("measure_over", measure_end.present? && today >= measure_end, nil, { date: measure_end&.iso8601 }) ] : []
+      over + [ req.("result", result_real.present?, "result_real"), req.("hit", hit.present?, "hit") ]
     else
       []
     end
@@ -102,17 +118,30 @@ class Card < ApplicationRecord
     missing(today).map { |r| I18n.t("req.#{r[:key]}", date: Fmt.date(r[:params][:date])) }.to_sentence
   end
 
-  # Avança uma etapa por vez enquanto as travas permitirem; volta direto.
+  # O que falta em cada etapa do caminho até target (o que fica para trás ao pular).
+  def missing_until(target, today = Date.current)
+    (stage_number...target.to_i).flat_map { |n| requirements(today, at: STAGE_KEYS[n]).reject { it[:ok] } }.uniq { it[:key] }
+  end
+
+  # Modo trava: avança uma etapa por vez enquanto os requisitos permitirem.
+  # Aviso e livre: vai direto; no aviso, pular requisito pede justificativa.
+  # O que ficou para trás entra no histórico (stage.skip). Voltar é sempre direto.
   # Retorna a etapa em que o card parou.
-  def move_to!(target)
+  def move_to!(target, reason: nil)
     target = target.to_i
     return stage_number if canceled? || target == stage_number || !target.between?(0, 4)
 
     transaction do
       if target < stage_number
         change_stage!(target)
-      else
+      elsif project.lock_strict?
         change_stage!(stage_number + 1) while stage_number < target && missing.empty?
+      else
+        skipped = missing_until(target)
+        reason = reason.to_s.strip.presence
+        raise ReasonRequired, skipped if skipped.any? && project.lock_warn? && !reason
+        change_stage!(target)
+        log!(kind: "etapa", what: "stage.skip", from: skipped.map { it[:key] }.join(","), to: reason, stage: target) if skipped.any?
       end
     end
     stage_number
@@ -136,8 +165,9 @@ class Card < ApplicationRecord
     activity_logs.where(what: "stage", to_value: self.class.stages[:canceled].to_s).reorder(seq: :desc).pick(:from_value).to_i
   end
 
+  # Quem criou, é responsável pelo card ou por alguma solução.
   def participant?(user)
-    owner_id == user.id || solutions.any? { |s| s.involves?(user) }
+    owner_id == user.id || creator_id == user.id || solutions.any? { |s| s.involves?(user) }
   end
 
   # Nova ideia ou solução, com o registro no histórico.
@@ -180,6 +210,8 @@ class Card < ApplicationRecord
       when "area_id", "exec_area_id" then Area.find_by(id: value)&.name.to_s
       when "owner_id" then User.find_by(id: value)&.name.to_s
       when "measure_start", "measure_end", "due_date" then value&.to_date&.iso8601.to_s
+      # nil (segue o projeto) fica vazio; true/false como texto.
+      when "ice_enabled" then value.nil? ? "" : value.to_s
       else value.to_s
       end
     end

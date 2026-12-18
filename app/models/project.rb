@@ -2,6 +2,9 @@ class Project < ApplicationRecord
   ICE_MODES = %w[media produto].freeze
   # problems: etapas com travas (o que falta para avançar); tasks: tarefas que andam livres.
   FLOWS = %w[problems tasks].freeze
+  # Travas de etapa: strict só avança com o que a etapa pede; warn deixa pular com
+  # justificativa (vai pro histórico); free deixa pular sem pedir nada.
+  LOCK_MODES = %w[strict warn free].freeze
   TEMPLATES = %w[company digital_product event campaign tasks blank].freeze
   STAGE_COLORS = %w[cinza azul dourado verde terracota preto].freeze
   LIST_COLUMNS = %w[etapa ice decisao who due progresso area goal].freeze
@@ -20,6 +23,7 @@ class Project < ApplicationRecord
   validates :name, presence: true
   validates :ice_mode, inclusion: { in: ICE_MODES }
   validates :flow, inclusion: { in: FLOWS }
+  enum :lock_mode, LOCK_MODES.index_by(&:itself), prefix: :lock, validate: true
   validate :board_shape
 
   # Nome de coluna vazio volta para a tradução padrão: não fica guardado.
@@ -30,7 +34,7 @@ class Project < ApplicationRecord
     transaction do
       key = TEMPLATES.include?(template) ? template : "blank"
       # O modelo "Tarefas" já começa sem travas e sem ICE.
-      project = key == "tasks" ? create!(name:, flow: "tasks", ice_enabled: false) : create!(name:)
+      project = key == "tasks" ? create!(name:, flow: "tasks", ice_enabled: false, lock_mode: "free") : create!(name:)
       Array(I18n.t("templates.#{key}.areas")).each_with_index do |area, i|
         project.areas.create!(name: area, position: i)
       end
@@ -50,10 +54,17 @@ class Project < ApplicationRecord
 
   def tasks? = flow == "tasks"
 
-  # Card novo na etapa Ideia; com idea, já nasce com a primeira ideia (ou subtarefa).
+  # Card pode pular etapas e nascer em qualquer uma (fora do modo trava).
+  def free_stages? = tasks? || !lock_strict?
+
+  # Card novo na etapa Ideia (ou na escolhida, se o projeto deixa pular etapas);
+  # com idea, já nasce com a primeira ideia (ou subtarefa).
   def create_card!(attrs, creator:, idea: nil)
+    attrs = attrs.to_h.with_indifferent_access
+    stage = free_stages? ? attrs.delete(:stage).to_i.clamp(0, 4) : 0
+    attrs.delete(:stage)
     transaction do
-      card = cards.create!(attrs.to_h.merge(creator:, stage: :idea, position: cards.idea.count))
+      card = cards.create!(attrs.merge(creator:, stage:, position: cards.where(stage:).count))
       card.add_solution!(idea) if idea.present? && idea[:title].present?
       card
     end

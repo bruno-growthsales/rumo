@@ -1,5 +1,7 @@
 class AreasController < ApplicationController
-  before_action { deny! unless permission.can_admin? }
+  # Gestor cria área na hora (seletor do Novo problema); renomear e remover só o admin.
+  before_action(except: :create) { deny! unless permission.can_admin? }
+  before_action(only: :create) { deny! unless permission.can_add_area? }
 
   def create
     area = current_project.areas.new(name: params.require(:name), position: current_project.areas.maximum(:position).to_i + 1)

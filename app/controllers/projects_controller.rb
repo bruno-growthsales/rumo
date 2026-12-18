@@ -59,7 +59,7 @@ class ProjectsController < ApplicationController
 
   def update
     return deny! unless permission.can_admin?
-    attrs = params.permit(:name, :ice_mode, :flow, :ice_enabled).to_h
+    attrs = params.permit(:name, :ice_mode, :flow, :ice_enabled, :lock_mode).to_h
     if params[:board].present?
       board = params.require(:board).permit(list_columns: [], stages: [ %i[name color] ], column_names: Project::LIST_COLUMNS, ice_names: Project::ICE_KEYS).to_h
       # Formulário comum manda as etapas como hash indexado ("0" => {...}).
@@ -78,7 +78,7 @@ class ProjectsController < ApplicationController
   private
     def creatable_projects
       Permission.creatable_projects(Current.user).includes(:areas).order(:name).map do |p|
-        { id: p.id, name: p.name, flow: p.flow, areas: p.areas.map { |a| { id: a.id, name: a.name } } }
+        { id: p.id, name: p.name, flow: p.flow, anyStage: p.free_stages?, canAddArea: Permission.new(Current.user, p).can_add_area?, areas: p.areas.map { |a| { id: a.id, name: a.name } } }
       end
     end
 

@@ -8,7 +8,7 @@ class TaskApi
   STATUSES = %w[open finished canceled all].freeze
   # "description" é o campo impact (impacto desejado / descrição da tarefa).
   CARD_FIELDS = %w[title description area_id exec_area_id owner_id due_date kpi goal pivot measure_start measure_end
-                   impediments delivery evidence_data result_real hit learned].freeze
+                   impediments delivery evidence_data result_real hit learned ice_enabled].freeze
   SUBTASK_FIELDS = %w[title impact confidence ease evidence starts_on due_on ready_criteria fallback_plan assignee_ids].freeze
   STALE_AFTER = 14.days
 
@@ -60,17 +60,21 @@ class TaskApi
     {
       today: today.iso8601,
       total: stats(cards),
-      projects: projects.map { |p| { id: p.id, name: p.name, flow: p.flow, ice_enabled: p.ice_enabled }.merge(stats(cards.select { |c| c.project_id == p.id })) }
+      projects: projects.map { |p| { id: p.id, name: p.name, flow: p.flow, lock_mode: p.lock_mode, ice_enabled: p.ice_enabled }.merge(stats(cards.select { |c| c.project_id == p.id })) }
     }
   end
 
   # Ações
 
-  def create_task(project_id:, title:, description: nil, area_id: nil, owner_id: nil, due_date: nil, first_subtask: nil)
+  # Nasce em Ideia ou, se o projeto deixa pular etapas, na etapa pedida.
+  def create_task(project_id:, title:, description: nil, area_id: nil, owner_id: nil, due_date: nil, first_subtask: nil, stage: nil, ice_enabled: nil)
     project = user.projects.find_by(id: project_id) || raise(Error, "project #{project_id} not found")
     deny! unless permission(project).can_create?
+    stage = stage.nil? || stage == "" ? 0 : stage_number!(stage)
+    raise Error, "stage must be 0-4 (use cancel_task to cancel)" if stage == 5
+    raise Error, "this project (lock_mode strict) only creates tasks in the idea stage" if stage.positive? && !project.free_stages?
     idea = first_subtask.present? ? { title: first_subtask } : nil
-    card = project.create_card!({ title:, impact: description, area_id:, owner_id:, due_date: }.compact, creator: user, idea:)
+    card = project.create_card!({ title:, impact: description, area_id:, owner_id:, due_date:, stage:, ice_enabled: }.compact, creator: user, idea:)
     task(card.id)
   end
 
@@ -84,21 +88,25 @@ class TaskApi
     task(card.id)
   end
 
-  # Avança uma etapa por vez enquanto as travas deixarem; voltar é direto.
-  def move_task(id:, stage:)
+  # Modo trava: avança uma etapa por vez enquanto as travas deixarem. Aviso: pula com
+  # justificativa (reason). Livre: pula direto. Voltar é sempre direto.
+  def move_task(id:, stage:, reason: nil)
     card = find_card(id)
     deny! unless permission(card.project).can_move?(card)
     target = stage_number!(stage)
     raise Error, "use cancel_task to cancel" if target == 5
     from = card.stage_number
-    reached = card.move_to!(target)
+    skipped = card.project.lock_strict? || target <= from ? [] : card.missing_until(target, today)
+    reached = card.move_to!(target, reason:)
     { moved: reached != from, reached_target: reached == target, from: stage_info(card.project, from), now: stage_info(card.project, reached),
-      missing: reached == target ? [] : card.missing.map { |r| req_text(r) }, task: summary(card.reload) }
+      missing: reached == target ? [] : card.missing.map { |r| req_text(r) }, skipped: skipped.map { |r| req_text(r) }, task: summary(card.reload) }
+  rescue Card::ReasonRequired => e
+    raise Error, "this project (lock_mode warn) asks for a reason to skip: #{e.missing.map { |r| req_text(r) }.join('; ')}. Call move_task again with reason."
   end
 
   def cancel_task(id:, reason:)
     card = find_card(id)
-    deny! unless permission(card.project).can_move?(card)
+    deny! unless permission(card.project).can_cancel?(card)
     raise Error, "already canceled" if card.canceled?
     card.cancel!(reason)
     summary(card.reload)
@@ -106,7 +114,7 @@ class TaskApi
 
   def reopen_task(id:)
     card = find_card(id)
-    deny! unless permission(card.project).can_move?(card)
+    deny! unless permission(card.project).can_cancel?(card)
     raise Error, "only canceled tasks can be reopened" unless card.canceled?
     card.reopen!
     summary(card.reload)
@@ -211,7 +219,7 @@ class TaskApi
     def project_info(p)
       perm = permission(p)
       {
-        id: p.id, name: p.name, flow: p.flow, ice_enabled: p.ice_enabled, ice_mode: p.ice_mode,
+        id: p.id, name: p.name, flow: p.flow, lock_mode: p.lock_mode, ice_enabled: p.ice_enabled, ice_mode: p.ice_mode,
         my_role: perm.role, can_create: perm.can_create?, can_move: perm.can_move?,
         stages: 6.times.map { |n| stage_info(p, n) },
         areas: p.areas.map { |a| { id: a.id, name: a.name } },
@@ -227,9 +235,9 @@ class TaskApi
         stage: stage_info(c.project, c.stage_number), area: c.area&.name, owner: c.owner && { id: c.owner_id, name: c.owner.name },
         due: c.due_on&.iso8601, late: late?(c), progress: { done:, total: },
         missing_to_advance: c.missing(today).map { |r| req_text(r) },
-        updated_at: c.updated_at.iso8601
+        ice_enabled: c.ice?, updated_at: c.updated_at.iso8601
       }
-      h.merge!(ice_score: c.score, ice_decision: Ice.decision(c.score, c.ice_mode)) if c.project.ice_enabled
+      h.merge!(ice_score: c.score, ice_decision: Ice.decision(c.score, c.ice_mode)) if c.ice?
       h
     end
 
@@ -240,7 +248,7 @@ class TaskApi
         assignees: s.assignees.map { |u| { id: u.id, name: u.name } },
         steps: s.steps.map { |st| { id: st.id, title: st.title, done: st.done, due_on: st.due_on&.iso8601, assignees: st.assignees.map(&:name) } }
       }
-      h.merge!(ice: s.ice, ice_score: s.score, ice_decision: s.decision) if s.card.project.ice_enabled
+      h.merge!(ice: s.ice, ice_score: s.score, ice_decision: s.decision) if s.card.ice?
       h
     end
 
@@ -263,7 +271,7 @@ class TaskApi
         unassigned_subtasks: doing.count { |_, s| s.unassigned? },
         ready_to_advance: open.select { |c| c.stage_number < 4 && c.missing(today).empty? && !c.project.tasks? }.map { |c| brief(c) },
         stale: open.select { |c| c.updated_at < STALE_AFTER.ago }.sort_by(&:updated_at).first(15).map { |c| brief(c).merge(updated_at: c.updated_at.iso8601) },
-        unscored_ideas: open.count { |c| c.idea? && c.project.ice_enabled && c.score.zero? },
+        unscored_ideas: open.count { |c| c.idea? && c.ice? && c.score.zero? },
         created_last_30_days: cards.count { |c| c.created_at >= recent },
         finished_last_30_days: finished.count { |c| c.updated_at >= recent },
         hit_rate: graded.any? ? (graded.count { |c| c.hit == "hit" } * 100.0 / graded.size).round : nil,

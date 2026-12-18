@@ -1,7 +1,7 @@
 module RumoMcp
   class UpdateTask < MCP::Tool
     tool_name "update_task"
-    description "Change fields of a task. Send only the fields to change; empty string clears a field. Dates are YYYY-MM-DD; hit is 'hit' or 'missed'."
+    description "Change fields of a task. Send only the fields to change; empty string clears a field. Dates are YYYY-MM-DD; hit is 'hit' or 'missed'; ice_enabled true/false turns ICE on/off for this task (null follows the project)."
     input_schema(
       properties: {
         id: { type: "integer" },
@@ -10,7 +10,8 @@ module RumoMcp
         due_date: { type: "string" }, kpi: { type: "string" }, goal: { type: "string" }, pivot: { type: "string" },
         measure_start: { type: "string" }, measure_end: { type: "string" },
         impediments: { type: "string" }, delivery: { type: "string" }, evidence_data: { type: "string" },
-        result_real: { type: "string" }, hit: { type: "string", enum: [ "hit", "missed", "" ] }, learned: { type: "string" }
+        result_real: { type: "string" }, hit: { type: "string", enum: [ "hit", "missed", "" ] }, learned: { type: "string" },
+        ice_enabled: { type: [ "boolean", "null" ] }
       },
       required: [ "id" ]
     )

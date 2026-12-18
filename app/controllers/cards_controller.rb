@@ -1,5 +1,5 @@
 class CardsController < ApplicationController
-  FIELDS = %i[title impact area_id exec_area_id owner_id kpi goal pivot measure_start measure_end impediments delivery evidence_data result_real hit learned due_date].freeze
+  FIELDS = %i[title impact area_id exec_area_id owner_id kpi goal pivot measure_start measure_end impediments delivery evidence_data result_real hit learned due_date ice_enabled].freeze
 
   before_action :set_card, except: %i[create reorder]
 
@@ -8,7 +8,7 @@ class CardsController < ApplicationController
     return deny! unless Permission.new(Current.user, project).can_create?
 
     idea = params[:idea].presence&.permit(:title, :impact, :confidence, :ease, :evidence)
-    card = project.create_card!(params.permit(:title, :impact, :area_id, :origin_card_id, :owner_id, :due_date), creator: Current.user, idea:)
+    card = project.create_card!(params.permit(:title, :impact, :area_id, :origin_card_id, :owner_id, :due_date, :stage, :ice_enabled), creator: Current.user, idea:)
     # "Todos os projetos" volta para lá; "Salvar e criar ideias" abre o modal rápido do card novo.
     todos = params[:back] == "todos"
     if params[:then] == "quick"
@@ -30,7 +30,7 @@ class CardsController < ApplicationController
     return deny! unless permission.can_move?(@card)
     before = @card.stage_number
     target = params.require(:stage).to_i
-    reached = @card.move_to!(target)
+    reached = @card.move_to!(target, reason: params[:reason])
     flash.inertia[:moved] = { cardId: @card.id, from: before, to: reached } if reached != before
     if reached == target
       redirect_back_or_to project_path(@card.project), notice: t("flash.moved", stage: @card.stage_name)
@@ -39,10 +39,14 @@ class CardsController < ApplicationController
       flash.inertia[:refused] = { cardId: @card.id, to: target } if @card.missing.any?
       redirect_back_or_to project_path(@card.project)
     end
+  rescue Card::ReasonRequired => e
+    # Modo aviso: o cliente pede a justificativa e manda de novo.
+    flash.inertia[:refused] = { cardId: @card.id, to: target, reason: true, missing: e.missing }
+    redirect_back_or_to project_path(@card.project)
   end
 
   def cancel
-    return deny! unless permission.can_move?(@card)
+    return deny! unless permission.can_cancel?(@card)
     return redirect_back_or_to(project_path(@card.project)) if @card.canceled?
     @card.cancel!(params[:reason])
     # O aviso vem com "Desfazer" no cliente (como a mudança de etapa).
@@ -52,7 +56,7 @@ class CardsController < ApplicationController
 
   # Com undo, volta para a etapa em que o card estava ao ser cancelado.
   def reopen
-    return deny! unless permission.can_move?(@card)
+    return deny! unless permission.can_cancel?(@card)
     undo = params[:undo].present?
     @card.reopen!(to: undo ? @card.stage_before_cancel : 0)
     notice = undo ? t("flash.card_restored", stage: @card.stage_name) : t("flash.card_reopened")
