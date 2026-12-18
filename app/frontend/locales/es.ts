@@ -173,7 +173,7 @@ export const es: Messages = {
     step: { done: { on: 'Paso terminado', off: 'Paso reabierto' } },
     usage: { in_use: 'en uso', queued: 'en la fila' },
     empty: 'vacío',
-    via: { mcp: 'MCP (IA)', board: 'Tablero', list: 'Lista', card: 'Tarjeta', quick: 'Vista rápida', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI', queue: 'Pendientes', new_problem: 'Nuevo problema', mobile: 'Celular', import: 'Importación', strategy: 'Metas', api: 'API', team: 'Equipo' },
+    via: { mcp: 'MCP (IA)', ai: 'Agente de IA', board: 'Tablero', list: 'Lista', card: 'Tarjeta', quick: 'Vista rápida', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI', queue: 'Pendientes', new_problem: 'Nuevo problema', mobile: 'Celular', import: 'Importación', strategy: 'Metas', api: 'API', team: 'Equipo', gantt: 'Cronograma' },
     system: 'Sistema',
   },
   team: {
@@ -185,6 +185,22 @@ export const es: Messages = {
     status: { title: 'Estado', add: 'Actualizar estado', health: '¿Cómo va?', note: 'Nota corta (opcional)', post: 'Publicar estado', empty: 'Sin actualizaciones todavía.' },
     log: 'Estado: {health}', notice: 'Pidieron una actualización de estado',
     staleDays: 'Días sin actividad antes de pedir estado', staleDaysHint: 'Una tarjeta en Ejecución sin actividad durante ese tiempo pide una actualización al responsable y aparece como detenida en la pestaña Equipo.',
+  },
+  // Pestaña Cronograma (Gantt) y recorrido del objetivo.
+  gantt: {
+    tab: 'Cronograma', q: '¿Qué sostiene el plazo?', a: '{critical} en la ruta crítica, {conflicts} con conflicto de fechas. Fin previsto el {date}.', none: 'Ninguna tarjeta tiene fechas todavía.',
+    help: 'Barras del inicio al plazo de cada tarjeta. Arrastra la barra para mover las fechas o los extremos para cambiar inicio y fin. Con el teclado: las flechas mueven un día; Shift + flechas cambian el plazo; Alt + flechas, el inicio.\nRuta crítica: tarjetas sin holgura hasta el final. Conflicto: empieza antes de lo que permiten las dependencias.',
+    scale: 'Escala', day: 'Día', week: 'Semana', month: 'Mes', push: 'Empujar dependientes', pushHint: 'Al mover una tarjeta, las sucesoras que quedarían en conflicto van a las fechas más tempranas.',
+    today: 'Hoy', critical: 'Ruta crítica', late: 'Atrasada', conflict: 'Conflicto de fechas', earliest: 'Lo más temprano posible: {range}', done: 'Finalizada',
+    undated: 'Sin fecha', undatedHint: 'Tarjetas sin inicio ni plazo. Defínelas para entrar en el cronograma.', define: 'Definir fechas', defineFor: 'Definir fechas de {title} (hoy)',
+    bar: '{title}: {range}', barHint: 'Las flechas mueven; Shift cambia el plazo; Alt cambia el inicio; Enter abre la tarjeta', readOnly: '{title}: {range} (sin permiso para cambiar)',
+    collapse: 'Contraer {title}', expand: 'Mostrar hijas de {title}', card: 'Tarjeta', timeline: 'Línea de tiempo',
+  },
+  journey: {
+    title: 'Recorrido', hint: 'Metas, lecturas e hitos de las iniciativas en una línea de tiempo.', empty: 'Todavía no pasó nada en este objetivo.',
+    milestones: { created: 'Tarjeta creada', executing: 'Empezó la ejecución', finished: 'Tarjeta finalizada', status: 'Estado' },
+    reading: 'Lectura: {value}', hidden: { one: '1 hito en una tarjeta de un proyecto al que no accedes', other: '{count} hitos en tarjetas de proyectos a los que no accedes' },
+    hiddenDay: { one: '1 tarjeta de otro proyecto: {milestone}', other: '{count} tarjetas de otros proyectos: {milestone}' }, by: 'por {name}',
   },
   notices: {
     adjust: 'Ajustar avisos', title: 'Notificaciones', unread: 'Notificaciones, {count} nuevas', markRead: 'Marcar como leídas', needsYou: 'Necesita tu atención', news: 'Novedades', read: 'Leída', notRead: 'No leída', empty: 'Nada por aquí. Te avisamos cuando algo necesite tu atención.',
@@ -256,7 +272,7 @@ export const es: Messages = {
   templates: { tasks: 'Tareas', company: 'Empresa', digital_product: 'Producto digital', event: 'Evento', campaign: 'Campaña', blank: 'En blanco' },
   settings: {
     title: 'Configuración', sections: 'Secciones',
-    mcp: { title: 'Acceso por MCP (asistentes de IA)', hint: 'Con un token, asistentes como Claude o Cursor consultan, analizan y modifican tus tareas, con los mismos permisos que tienes en cada proyecto. Todo queda en el historial con el origen MCP.', url: 'Dirección del servidor', name: 'Nombre del token', namePlaceholder: 'Ej.: Claude en el portátil', create: 'Crear token', empty: 'Ningún token creado.', created: 'Creado el {date}', lastUsed: 'Último uso el {date}', never: 'Nunca usado', revoke: 'Revocar', revokeOf: 'Revocar {name}', newToken: 'Tu token nuevo. Cópialo ahora: no se volverá a mostrar.', copy: 'Copiar', copied: 'Copiado', howTo: 'En Claude Code, ejecuta:' },
+    mcp: { title: 'Acceso por MCP (asistentes de IA)', hint: 'Con un token, asistentes como Claude o Cursor consultan, analizan y modifican tus tareas, con los mismos permisos que tienes en cada proyecto. Todo queda en el historial con el origen MCP.', url: 'Dirección del servidor', name: 'Nombre del token', namePlaceholder: 'Ej.: Claude en el portátil', create: 'Crear token', empty: 'Ningún token creado.', created: 'Creado el {date}', lastUsed: 'Último uso el {date}', never: 'Nunca usado', revoke: 'Revocar', revokeOf: 'Revocar {name}', newToken: 'Tu token nuevo. Cópialo ahora: no se volverá a mostrar.', copy: 'Copiar', copied: 'Copiado', howTo: 'En Claude Code, ejecuta:', agent: 'Token de agente (rutina programada)', agentHint: 'Para una IA que actúa sola, sin que la acompañes. Lo que haga aparece en el historial con el origen Agente de IA.', agentBadge: 'Agente' },
     tabs: { perfil: 'Perfil', avisos: 'Notificaciones', usuarios: 'Usuarios', areas: 'Áreas', quadro: 'Tablero', projeto: 'Proyecto', historico: 'Historial', sistema: 'Sistema' },
     profile: { addPhoto: 'Agregar foto', changePhoto: 'Cambiar foto', removePhoto: 'Quitar foto', photoHint: 'PNG, JPG o WebP. La foto reemplaza tus iniciales.', photoError: 'No se pudo leer esta imagen.', password: 'Contraseña', passwordHint: 'Para cambiar la contraseña, confirma la actual.', confirmPassword: 'Confirmar nueva contraseña', changePassword: 'Cambiar contraseña', emailHint: 'Para cambiar el correo, confirma tu contraseña actual.', roleTitle: 'Tipo de cuenta: {role}', roleIn: '{role} en {project}', job: 'Cargo', newPassword: 'Nueva contraseña', keepPassword: 'Déjala en blanco para mantenerla', color: 'Color de las iniciales', save: 'Guardar perfil', language: 'Idioma de la interfaz', currentPassword: 'Contraseña actual', currentPasswordHint: 'Para cambiar el correo o la contraseña, confirma tu contraseña actual.', area: 'Mi área', areaHint: 'Tu área en {project}.', initials: 'Iniciales del avatar', initialsHint: 'Hasta 3 letras. En blanco, usa las de tu nombre.' },
     leave: { title: 'Salir del proyecto', hint: 'Pierdes el acceso a {project}. Para volver, alguien tiene que invitarte de nuevo.', button: 'Salir del proyecto', confirm: '¿Salir de {project}?', confirmBtn: 'Salir' },

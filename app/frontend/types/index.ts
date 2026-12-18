@@ -194,7 +194,12 @@ export type Project = {
   // Só na visão "Todos os projetos": o escopo de cada projeto juntado.
   all?: boolean
   projects?: ProjectScope[]
+  // Só na aba Cronograma: caminho crítico, conflitos de datas e fim previsto.
+  gantt?: GanttInfo
 }
+
+// Datas ISO. conflicts: cards que começam antes do que as dependências permitem, com as datas mais cedo.
+export type GanttInfo = { critical: number[]; finish: string | null; conflicts: Record<string, { startsOn: string; dueDate: string }> }
 
 export type Permission = { role: Role | null; admin: boolean; manager: boolean; canCreate: boolean; canMove: boolean; canCancel: boolean }
 
@@ -220,7 +225,7 @@ export type LogEntry = {
 export type CommentEntry = { id: number; body: string; at: string; userId: number; userName: string; mine: boolean }
 export type CardHistory = { logs: LogEntry[]; comments: CommentEntry[]; statuses?: StatusEntry[]; timeEntries?: TimeEntry[] }
 
-export type View = 'quadro' | 'decidir' | 'fazer' | 'medir' | 'bi' | 'equipe'
+export type View = 'quadro' | 'decidir' | 'fazer' | 'medir' | 'bi' | 'equipe' | 'cronograma'
 
 // Metas da empresa (/metas). Chaves e valores neutros; o cliente traduz.
 export type ObjectiveStatus = 'on_track' | 'at_risk' | 'off_track' | 'done'
@@ -264,6 +269,17 @@ export type ObjectiveBrief = Proposal & {
 }
 
 export type StrategyLogEntry = { seq: number; at: string; by: string; what: string; subject: string; label: string | null; from: string | null; to: string | null; via: string | null }
+
+// Jornada do objetivo (ObjectiveJourney): eventos com chaves neutras, do mais novo ao mais antigo.
+export type JourneyMilestone = 'created' | 'executing' | 'finished' | 'status'
+export type JourneyEvent =
+  | { type: 'log'; on: string; at: string; what: string; label: string | null; from: string | null; to: string | null; by: string; via: string | null }
+  | { type: 'reading'; on: string; at: string; metric: { id: number; name: string; unit: string | null }; value: number; by: string; via: string | null }
+  | {
+      type: 'card'; on: string; at: string; milestone: JourneyMilestone; by: string; via?: string | null; health?: Health; note?: string | null
+      card: { id: number; title: string; projectId: number; projectName: string; url: string | null }; metrics: string[]
+    }
+export type Journey = { objective: { id: number; title: string }; events: JourneyEvent[]; hidden: { on: string; milestone: JourneyMilestone; count: number }[]; hiddenCount: number }
 
 export type ObjectivePanel = ObjectiveBrief & { metrics: MetricPanel[]; idleLevers: { id: number; name: string }[]; history: StrategyLogEntry[] }
 

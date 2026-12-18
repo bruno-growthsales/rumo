@@ -31,6 +31,20 @@ class CardsController < ApplicationController
     @card.update(params.permit(*FIELDS)) ? redirect_back_or_to(project_path(@card.project)) : back_with_errors(@card)
   end
 
+  # Gantt: arrastar a barra muda início e prazo pela mesma regra do set_dates do MCP.
+  # push=1 empurra as sucessoras que ficariam antes do que as dependências permitem.
+  def dates
+    item = params.permit(:starts_on, :due_date).to_h.merge("id" => @card.id)
+    TaskApi.new(Current.user).set_dates(items: [ item ], push_dependents: ActiveModel::Type::Boolean.new.cast(params[:push]))
+    redirect_back_or_to project_path(@card.project, view: "cronograma")
+  rescue TaskApi::Denied => e
+    deny!(e.message)
+  rescue TaskApi::Error => e
+    redirect_back_or_to project_path(@card.project), alert: e.message
+  rescue ActiveRecord::RecordInvalid => e
+    back_with_errors(e.record)
+  end
+
   def move
     return deny! unless permission.can_move?(@card)
     before = @card.stage_number

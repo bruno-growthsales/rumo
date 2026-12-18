@@ -138,9 +138,28 @@ Para no dejar el token en el comando, usa un `.mcp.json` en el proyecto y export
 }
 ```
 
-Herramientas: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`, `team_status`, `post_status_update`.
+Herramientas: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (con `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`, `team_status`, `post_status_update`, `get_journey`.
 
 Tiempo: `get_time_report` (días por etapa, lead y cycle time, tarjetas paradas y tiempo por persona, todo sacado del historial), `start_timer` y `stop_timer` (cronómetro opcional, uno abierto por persona).
+
+Prompts (comandos en el cliente, por ejemplo `/mcp__rumo__weekly_review` en Claude Code): `break_down_goal` (meta existente o en texto: KPI, palancas e iniciativas creadas como propuesta en un lote, para aceptar o deshacer), `plan_initiative` (subtareas, dependencias y fechas de una tarea, respetando el `lock_mode`), `weekly_review` (meta vs ritmo, paradas, bloqueadas, ruta crítica y comentarios para los responsables solo después de tu confirmación) y `whats_missing` (lo que falta para una meta). Solo devuelven instrucciones; los permisos siguen en las herramientas.
+
+#### Rutinas programadas
+
+Una rutina es Claude ejecutándose en un horario, sin nadie mirando: una tarea programada de Claude Code (`/schedule`) o `claude -p "..."` en un cron o CI con el MCP de Rumo configurado.
+
+1. Crea un token aparte con **Token de agente** marcado. Lo que haga entra en el historial con el origen **Agente de IA**, separado del MCP que usa una persona. Guárdalo en una variable de entorno o en los secretos del programador (por ejemplo `RUMO_AGENT_TOKEN`), nunca en el repositorio ni en el texto de la rutina.
+2. **Métrica automática:** la rutina lee el número en la fuente y lo registra con la herramienta `record_metric`; sin IA, un script, hoja de cálculo o webhook lo envía directo:
+
+```sh
+curl -X POST https://tu-rumo/api/metrics/ID_DE_LA_METRICA/readings \
+  -H "Authorization: Bearer $RUMO_AGENT_TOKEN" -H "Content-Type: application/json" \
+  -d '{"value": 410, "date": "2026-12-18"}'
+```
+
+3. **Revisión semanal:** programa el prompt `weekly_review` con `mode` `unattended` (por ejemplo, los lunes a las 8). En ese modo nunca publica comentarios: el informe termina con los borradores para que una persona los publique.
+
+El token actúa con los permisos de quien lo creó: para la rutina, prefiere una persona solo con el rol necesario.
 
 ## Configuración
 

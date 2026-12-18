@@ -173,7 +173,7 @@ export const en: Messages = {
     step: { done: { on: 'Step done', off: 'Step reopened' } },
     usage: { in_use: 'in use', queued: 'queued' },
     empty: 'empty',
-    via: { mcp: 'MCP (AI)', board: 'Board', list: 'List', card: 'Card', quick: 'Quick view', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI', queue: 'To-dos', new_problem: 'New problem', mobile: 'Mobile', import: 'Import', strategy: 'Goals', api: 'API', team: 'Team' },
+    via: { mcp: 'MCP (AI)', ai: 'AI agent', board: 'Board', list: 'List', card: 'Card', quick: 'Quick view', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI', queue: 'To-dos', new_problem: 'New problem', mobile: 'Mobile', import: 'Import', strategy: 'Goals', api: 'API', team: 'Team', gantt: 'Schedule' },
     system: 'System',
   },
   team: {
@@ -185,6 +185,22 @@ export const en: Messages = {
     status: { title: 'Status', add: 'Update status', health: 'How is it going?', note: 'Short note (optional)', post: 'Post status', empty: 'No updates yet.' },
     log: 'Status: {health}', notice: 'A status update was requested',
     staleDays: 'Days without activity before asking for status', staleDaysHint: 'A card in Executing with no activity for this long asks its owner for an update and shows as stale on the Team tab.',
+  },
+  // Schedule tab (Gantt) and objective journey.
+  gantt: {
+    tab: 'Schedule', q: 'What holds the deadline?', a: '{critical} on the critical path, {conflicts} with date conflicts. Expected end on {date}.', none: 'No card has dates yet.',
+    help: 'Bars run from each card\'s start to its due date. Drag a bar to move its dates or its ends to change start and finish. With the keyboard: arrows move one day; Shift + arrows change the due date; Alt + arrows, the start.\nCritical path: cards with no slack until the end. Conflict: starts before its dependencies allow.',
+    scale: 'Scale', day: 'Day', week: 'Week', month: 'Month', push: 'Push dependents', pushHint: 'When you move a card, successors that would conflict go to the earliest dates.',
+    today: 'Today', critical: 'Critical path', late: 'Late', conflict: 'Date conflict', earliest: 'Earliest possible: {range}', done: 'Finished',
+    undated: 'No dates', undatedHint: 'Cards without start or due date. Set them to enter the schedule.', define: 'Set dates', defineFor: 'Set dates of {title} (today)',
+    bar: '{title}: {range}', barHint: 'Arrows move; Shift changes the due date; Alt changes the start; Enter opens the card', readOnly: '{title}: {range} (you cannot change it)',
+    collapse: 'Collapse {title}', expand: 'Show children of {title}', card: 'Card', timeline: 'Timeline',
+  },
+  journey: {
+    title: 'Journey', hint: 'Goal changes, readings and initiative milestones on one timeline.', empty: 'Nothing has happened in this objective yet.',
+    milestones: { created: 'Card created', executing: 'Execution started', finished: 'Card finished', status: 'Status' },
+    reading: 'Reading: {value}', hidden: { one: '1 milestone in a card from a project you cannot access', other: '{count} milestones in cards from projects you cannot access' },
+    hiddenDay: { one: '1 card from another project: {milestone}', other: '{count} cards from other projects: {milestone}' }, by: 'by {name}',
   },
   notices: {
     adjust: 'Notification settings', title: 'Notifications', unread: 'Notifications, {count} new', markRead: 'Mark as read', needsYou: 'Needs you', news: 'Updates', read: 'Read', notRead: 'Unread', empty: "Nothing here. We'll let you know when something needs you.",
@@ -256,7 +272,7 @@ export const en: Messages = {
   templates: { tasks: 'Tasks', company: 'Company', digital_product: 'Digital product', event: 'Event', campaign: 'Campaign', blank: 'Blank' },
   settings: {
     title: 'Settings', sections: 'Sections',
-    mcp: { title: 'MCP access (AI assistants)', hint: 'With a token, assistants such as Claude or Cursor can query, analyze and change your tasks, with the same permissions you have in each project. Everything goes into the history with the MCP origin.', url: 'Server address', name: 'Token name', namePlaceholder: 'E.g. Claude on my laptop', create: 'Create token', empty: 'No tokens yet.', created: 'Created on {date}', lastUsed: 'Last used on {date}', never: 'Never used', revoke: 'Revoke', revokeOf: 'Revoke {name}', newToken: 'Your new token. Copy it now: it will not be shown again.', copy: 'Copy', copied: 'Copied', howTo: 'In Claude Code, run:' },
+    mcp: { title: 'MCP access (AI assistants)', hint: 'With a token, assistants such as Claude or Cursor can query, analyze and change your tasks, with the same permissions you have in each project. Everything goes into the history with the MCP origin.', url: 'Server address', name: 'Token name', namePlaceholder: 'E.g. Claude on my laptop', create: 'Create token', empty: 'No tokens yet.', created: 'Created on {date}', lastUsed: 'Last used on {date}', never: 'Never used', revoke: 'Revoke', revokeOf: 'Revoke {name}', newToken: 'Your new token. Copy it now: it will not be shown again.', copy: 'Copy', copied: 'Copied', howTo: 'In Claude Code, run:', agent: 'Agent token (scheduled routine)', agentHint: 'For an AI that acts on its own, without you watching. What it does shows up in the history with the origin AI agent.', agentBadge: 'Agent' },
     tabs: { perfil: 'Profile', avisos: 'Notifications', usuarios: 'Users', areas: 'Areas', quadro: 'Board', projeto: 'Project', historico: 'History', sistema: 'System' },
     profile: { addPhoto: 'Add photo', changePhoto: 'Change photo', removePhoto: 'Remove photo', photoHint: 'PNG, JPG or WebP. The photo replaces your initials.', photoError: 'Could not read this image.', password: 'Password', passwordHint: 'To change your password, confirm the current one.', confirmPassword: 'Confirm new password', changePassword: 'Change password', emailHint: 'To change your email, confirm your current password.', roleTitle: 'Account type: {role}', roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language', currentPassword: 'Current password', currentPasswordHint: 'To change your email or password, confirm your current password.', area: 'My area', areaHint: 'Your area in {project}.', initials: 'Avatar initials', initialsHint: 'Up to 3 letters. Leave blank to use the ones from your name.' },
     leave: { title: 'Leave project', hint: 'You lose access to {project}. To come back, someone needs to invite you again.', button: 'Leave project', confirm: 'Leave {project}?', confirmBtn: 'Leave' },

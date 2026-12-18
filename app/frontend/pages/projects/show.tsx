@@ -18,6 +18,7 @@ import { Execute } from '@/components/rumo/views/execute'
 import { Measure } from '@/components/rumo/views/measure'
 import { Bi } from '@/components/rumo/views/bi'
 import { Team, teamOf } from '@/components/rumo/views/team'
+import { Gantt, ganttAnswer } from '@/components/rumo/views/gantt'
 import { Segmented } from '@/components/rumo/segmented'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
@@ -41,7 +42,7 @@ type Props = {
   boardOptions: { stageColors: Color[]; listColumns: string[] }
 }
 
-const VIA: Record<View, string> = { quadro: 'board', decidir: 'decide', fazer: 'do', medir: 'measure', bi: 'bi', equipe: 'team' }
+const VIA: Record<View, string> = { quadro: 'board', decidir: 'decide', fazer: 'do', medir: 'measure', bi: 'bi', equipe: 'team', cronograma: 'gantt' }
 const stored = <T extends string>(key: string, fallback: T) => (localStorage.getItem(key) as T) || fallback
 // Filtros valem em todas as telas do projeto enquanto a aba do navegador estiver aberta.
 // Na visão "Todos os projetos" a chave é "todos".
@@ -236,6 +237,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
     medir: t('help.measure'),
     bi: t('help.bi'),
     equipe: t('team.help'),
+    cronograma: t('gantt.help'),
   }
   const screens: Record<View, [string, string]> = {
     quadro: [t('screens.quadro.q'), open.length ? t('screens.quadro.a', { open: t('n.openProblems', { count: open.length }), doing: t('n.solutions', { count: doing.length }) }) : t('screens.quadro.empty')],
@@ -243,6 +245,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
     fazer: [t('screens.fazer.q'), next ? t('screens.fazer.a', { title: next.s.title, date: fmt(next.s.effectiveDue) }) : t('screens.fazer.empty')],
     medir: [t('screens.medir.q'), done.length ? t('screens.medir.a', { hits, done: t('n.goalsHit', { count: done.length }) }) : t('screens.medir.empty')],
     equipe: teamAnswer(),
+    cronograma: [t('gantt.q'), view === 'cronograma' ? ganttAnswer(shown, project.gantt, ctx) : ''],
     bi: [t('screens.bi.q'), doing.length ? t('screens.bi.a', { late: lates.length ? t('n.lateSolutions', { count: lates.length }) : t('screens.bi.none'), doing: doing.length }) : t('screens.bi.empty')],
   }
 
@@ -280,6 +283,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
         {view === 'fazer' && <Execute cards={shown} />}
         {view === 'medir' && <Measure cards={shown} />}
         {view === 'equipe' && <Team cards={shown} />}
+        {view === 'cronograma' && <Gantt cards={shown} />}
         {view === 'bi' && (
           <Bi
             cards={shown}

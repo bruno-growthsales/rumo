@@ -11,18 +11,19 @@ import {
   ConfirmButton, FormErrors, InlineText, MetricChart, MetricNumbers, ProgressBar, ProposalButtons, ProposedBadge, StatusBadge, fmtYear, go, strategyLogText, todayIso, useNum,
 } from '@/components/rumo/strategy'
 import { viaText } from '@/components/rumo/log-text'
+import { JourneyTimeline } from '@/components/rumo/journey'
 import { useI18n, type Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import type { MetricPanel, ObjectivePanel, ObjectiveStatus } from '@/types'
+import type { Journey, MetricPanel, ObjectivePanel, ObjectiveStatus } from '@/types'
 
 type Ref = { id: number; name: string }
 type CardRef = { id: number; title: string; projectName: string }
-type Props = { objective: ObjectivePanel; canEdit: boolean; pillars: Ref[]; people: Ref[]; cards: CardRef[]; projectId: number }
+type Props = { objective: ObjectivePanel; journey: Journey; canEdit: boolean; pillars: Ref[]; people: Ref[]; cards: CardRef[]; projectId: number }
 
 const STATUSES: ObjectiveStatus[] = ['on_track', 'at_risk', 'off_track', 'done']
 const field = 'h-9 rounded-lg border border-line-3 bg-paper px-2 text-sm'
 
-export default function ObjectiveShow({ objective: o, canEdit, pillars, people, cards, projectId }: Props) {
+export default function ObjectiveShow({ objective: o, journey, canEdit, pillars, people, cards, projectId }: Props) {
   const i18n = useI18n()
   const { t } = i18n
   const save = (data: Record<string, unknown>) => go('patch', `/metas/${o.id}`, { objective: data })
@@ -125,6 +126,8 @@ export default function ObjectiveShow({ objective: o, canEdit, pillars, people, 
             </Button>
           ))}
       </section>
+
+      <JourneyTimeline journey={journey} />
 
       <History o={o} />
 

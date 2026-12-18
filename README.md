@@ -138,9 +138,28 @@ To keep the token out of the command, use a `.mcp.json` in the project and expor
 }
 ```
 
-Tools: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`, `team_status`, `post_status_update`.
+Tools: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (with `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`, `team_status`, `post_status_update`, `get_journey`.
 
 Time: `get_time_report` (days per stage, lead and cycle time, stale tasks and time per person, all derived from the history), `start_timer` and `stop_timer` (optional timer, one running per person).
+
+Prompts (commands in the client, e.g. `/mcp__rumo__weekly_review` in Claude Code): `break_down_goal` (objective or goal in words: KPI, levers and initiatives created as a proposal in one batch, to accept or undo), `plan_initiative` (child tasks, dependencies and dates for a task, respecting `lock_mode`), `weekly_review` (goal vs pace, stalled and blocked work, critical path, comments for the owners only after you confirm) and `whats_missing` (what is left for an objective). They only return instructions; permissions stay in the tools.
+
+#### Scheduled routines
+
+A routine is Claude running on a schedule with no one watching, e.g. a Claude Code scheduled task (`/schedule`) or `claude -p "..."` in cron or CI with the Rumo MCP configured.
+
+1. Create a separate token with **Agent token** checked. What it does goes into the history with the **AI agent** origin, apart from MCP used by a person. Keep it in an environment variable or in the scheduler's secrets (e.g. `RUMO_AGENT_TOKEN`), never in the repository or in the routine's text.
+2. **Automatic metric:** have the routine read the number at the source and record it with the `record_metric` tool, or, without AI, send it straight from a script, spreadsheet or webhook:
+
+```sh
+curl -X POST https://your-rumo/api/metrics/METRIC_ID/readings \
+  -H "Authorization: Bearer $RUMO_AGENT_TOKEN" -H "Content-Type: application/json" \
+  -d '{"value": 410, "date": "2026-12-18"}'
+```
+
+3. **Weekly review:** schedule the `weekly_review` prompt with `mode` `unattended` (e.g. Mondays at 8am). In that mode it never posts comments: the report ends with the drafts for a person to post.
+
+The token acts with its owner's permissions: for the routine, prefer a person with only the role it needs.
 
 ## Configuration
 

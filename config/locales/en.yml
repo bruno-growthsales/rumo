@@ -68,6 +68,7 @@ en:
     api_token_created: "Token created. Copy it now: it will not be shown again."
     api_token_revoked: Token revoked
     denied: Your role doesn't allow this change
+    push_denied: "You cannot push these tasks: %{titles}"
     saved: Saved
     project_created: Project created
     project_removed: Project removed
