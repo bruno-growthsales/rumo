@@ -33,6 +33,7 @@ export const ptBR = {
     solutions_owner_due: 'responsável e prazo em cada solução em uso', owner: 'responsável pelo card', exec_area: 'área que executa', kpi: 'KPI', goal: 'meta',
     measure_start: 'início da medição', measure_end: 'fim da medição', finish_solutions: 'concluir as soluções em uso', delivery: 'registrar a entrega',
     measure_over: 'chegar ao fim da medição, em {date}', result: 'resultado real', hit: 'atingimento',
+    blocked_by: 'terminar os cards que bloqueiam o início', blocked_finish: 'terminar os cards que bloqueiam o fim',
   },
   todo: {
     noScore: 'Sem ideia com nota', readyIdea: 'Tem ideia pra iniciar', planIncomplete: 'Plano incompleto', planReady: 'Plano pronto pra executar',
@@ -54,6 +55,7 @@ export const ptBR = {
     bi: { q: 'Como estamos?', a: '{late}, {doing} em uso.', none: 'Nada atrasado', empty: 'Nenhuma solução em uso.' },
   },
   n: {
+    blockedBy: { one: 'Bloqueado por 1', other: 'Bloqueado por {count}' },
     children: { one: '1 card filho', other: '{count} cards filhos' },
     openChildren: { one: 'Cancelar também o card filho aberto', other: 'Cancelar também os {count} cards filhos abertos' },
     notChosen: { one: '1 não escolhida', other: '{count} não escolhidas' },
@@ -126,6 +128,12 @@ export const ptBR = {
     byDecision: 'Soluções por decisão do ICE', onTime: 'em dia ou sem prazo', lateLegend: 'atrasadas', delays: 'Maiores atrasos', sinceDue: 'Dias desde o prazo', nothingLate: 'Nada atrasado.', noData: 'Sem dados.', unassigned: 'Sem responsável',
   },
   skip: { title: 'Pular para {stage}?', missing: 'Fica para trás:', reason: 'Por que avançar assim?', reasonHint: 'A justificativa fica no histórico do card', confirm: 'Ir para {stage}' },
+  links: {
+    title: 'Ligações', add: 'Ligar a outro card', search: 'Buscar card pelo título…', searchLabel: 'Card a ligar', kind: 'Tipo de ligação', type: 'Dependência', lag: 'Folga (dias)', save: 'Ligar',
+    remove: 'Remover ligação com {title}', empty: 'Nenhuma ligação. Ligue cards que dependem deste ou que tratam do mesmo assunto.', hidden: 'Card de outro projeto', noResults: 'Nenhum card encontrado.', blockedBy: 'Bloqueado por', lagShort: '{lag} d',
+    kinds: { blocks: 'Bloqueia', blocked_by: 'Bloqueado por', relates: 'Relacionado a', duplicates: 'Duplica', duplicated_by: 'Duplicado por' },
+    types: { fs: 'Fim → início', ss: 'Início → início', ff: 'Fim → fim', sf: 'Início → fim' },
+  },
   card: {
     kids: { title: 'Cards filhos', add: 'Novo card filho', addHint: 'Título do card filho, Enter para criar', empty: 'Nenhum card filho. Quebre em partes com responsável e prazo próprios.', progress: '{done} de {total} finalizados', parent: 'Dentro de', open: 'Abrir {title}' },
     period: 'Período',
@@ -144,6 +152,7 @@ export const ptBR = {
     comments: 'Comentários', commentHint: 'Escreva um comentário. Use @Nome para avisar alguém.', send: 'Comentar', noComments: 'Nenhum comentário ainda.', deleteComment: 'Apagar comentário',
   },
   log: {
+    link: { created: 'Ligação criada', removed: 'Ligação removida' },
     child: { created: 'Card filho criado' },
     skip: 'Etapa pulada', noReason: 'sem justificativa', iceFollow: 'como o projeto',
     created: 'Criado em', stage: 'Etapa',

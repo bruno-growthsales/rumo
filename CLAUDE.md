@@ -48,6 +48,7 @@ Duas sessões nunca editam a mesma pasta. A segunda trabalha num git worktree: `
 - MCP em `/mcp` (`McpController`, `app/mcp/rumo_mcp`): token pessoal (`ApiToken`, só o hash no banco), regras em `TaskApi`, origem `mcp` no histórico. Ação nova vai como método de modelo, usado pela interface e pelo `TaskApi`.
 - Datas curtas ("8 dez", "8 Dec", "8 dic") vêm de `fmt`/`range` no cliente e de `Fmt` no servidor (e-mails).
 - `Project#board`: nomes/cores das etapas e colunas da lista por projeto. Nome vazio = tradução padrão.
+- `CardLink`: ligações entre cards (`blocks` com tipo `fs`/`ss`/`ff`/`sf` e `lag_days`, `relates`, `duplicates`), também entre projetos se a pessoa edita os dois. Sem ciclo em `blocks`. `Card#blocked_by` vira requisito (`req.blocked_by`/`req.blocked_finish`) e o `lock_mode` decide a força; `Card#earliest_dates` só calcula datas.
 - `Comment` com menções `@Nome` (notificação `mencao`). `IceImport` lê CSV; `ActivityExport` exporta e confere a cadeia (`bin/rails rumo:verify[arquivo]`).
 
 ## Regras que não podem quebrar

@@ -56,8 +56,10 @@ Rails.application.routes.draw do
       post :reorder, on: :collection
     end
     resources :comments, only: :create
+    resources :links, only: :create, controller: :card_links
   end
   resources :comments, only: :destroy
+  resources :card_links, only: :destroy
   resources :solutions, only: %i[update destroy] do
     member do
       post :toggle

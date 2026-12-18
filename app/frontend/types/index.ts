@@ -88,6 +88,7 @@ export type Solution = {
 export type ReqKey =
   | 'problem' | 'impact' | 'area' | 'idea_scored' | 'choose_solution' | 'solutions_owner_due' | 'owner' | 'exec_area' | 'kpi' | 'goal'
   | 'measure_start' | 'measure_end' | 'finish_solutions' | 'delivery' | 'measure_over' | 'result' | 'hit'
+  | 'blocked_by' | 'blocked_finish'
 export type Requirement = { key: ReqKey; ok: boolean; field: string | null; params: { date?: string | null } }
 
 export type Card = {
@@ -132,7 +133,17 @@ export type Card = {
   ice: boolean
   iceEnabled: boolean | null
   solutions: Solution[]
+  // Ligações com outros cards e as predecessoras que ainda impedem o próximo passo.
+  links: CardLink[]
+  blockedBy: LinkedCard[]
 }
+
+export type LinkKind = 'blocks' | 'relates' | 'duplicates'
+export type Dependency = 'fs' | 'ss' | 'ff' | 'sf'
+// Outro card de uma ligação; sem título quando é de projeto em que a pessoa não entra.
+export type LinkedCard = { id: number; projectId: number; title: string | null; projectName: string | null; stage: number; type?: Dependency | null }
+// out: este card é a origem (bloqueia, duplica); senão, o destino.
+export type CardLink = { id: number; kind: LinkKind; out: boolean; type: Dependency | null; lag: number; card: LinkedCard }
 
 export type Board = { stages: { name: string | null; color: Color }[]; listColumns: string[]; columnNames: Record<string, string>; iceNames: IceNames }
 

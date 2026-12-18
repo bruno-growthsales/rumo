@@ -32,6 +32,7 @@ export const en: Messages = {
     solutions_owner_due: 'an owner and a due date for each solution in use', owner: 'card owner', exec_area: 'executing area', kpi: 'KPI', goal: 'goal',
     measure_start: 'measurement start', measure_end: 'measurement end', finish_solutions: 'finish the solutions in use', delivery: 'record the delivery',
     measure_over: 'reach the end of measurement, on {date}', result: 'actual result', hit: 'whether the goal was hit',
+    blocked_by: 'finish the cards blocking the start', blocked_finish: 'finish the cards blocking the finish',
   },
   todo: {
     noScore: 'No scored idea', readyIdea: 'Has an idea ready to start', planIncomplete: 'Plan incomplete', planReady: 'Plan ready to run',
@@ -53,6 +54,7 @@ export const en: Messages = {
     bi: { q: 'How are we doing?', a: '{late}, {doing} in use.', none: 'Nothing late', empty: 'No solutions in use.' },
   },
   n: {
+    blockedBy: { one: 'Blocked by 1', other: 'Blocked by {count}' },
     children: { one: '1 child card', other: '{count} child cards' },
     openChildren: { one: 'Also cancel the open child card', other: 'Also cancel the {count} open child cards' },
     notChosen: { one: '1 not chosen', other: '{count} not chosen' },
@@ -125,6 +127,12 @@ export const en: Messages = {
     byDecision: 'Solutions by ICE decision', onTime: 'on time or no due date', lateLegend: 'late', delays: 'Biggest delays', sinceDue: 'Days past due', nothingLate: 'Nothing late.', noData: 'No data.', unassigned: 'No owner',
   },
   skip: { title: 'Skip to {stage}?', missing: 'Left behind:', reason: 'Why move on like this?', reasonHint: "The reason stays in the card's history", confirm: 'Go to {stage}' },
+  links: {
+    title: 'Links', add: 'Link to another card', search: 'Search card by title…', searchLabel: 'Card to link', kind: 'Link type', type: 'Dependency', lag: 'Lag (days)', save: 'Link',
+    remove: 'Remove link with {title}', empty: 'No links. Link cards that depend on this one or cover the same topic.', hidden: 'Card from another project', noResults: 'No cards found.', blockedBy: 'Blocked by', lagShort: '{lag}d',
+    kinds: { blocks: 'Blocks', blocked_by: 'Blocked by', relates: 'Relates to', duplicates: 'Duplicates', duplicated_by: 'Duplicated by' },
+    types: { fs: 'Finish → start', ss: 'Start → start', ff: 'Finish → finish', sf: 'Start → finish' },
+  },
   card: {
     kids: { title: 'Child cards', add: 'New child card', addHint: 'Child card title, Enter to create', empty: 'No child cards. Break it into parts with their own owner and due date.', progress: '{done} of {total} finished', parent: 'Inside', open: 'Open {title}' },
     period: 'Period',
@@ -143,6 +151,7 @@ export const en: Messages = {
     comments: 'Comments', commentHint: 'Write a comment. Use @Name to notify someone.', send: 'Comment', noComments: 'No comments yet.', deleteComment: 'Delete comment',
   },
   log: {
+    link: { created: 'Link created', removed: 'Link removed' },
     child: { created: 'Child card created' },
     skip: 'Stage skipped', noReason: 'no reason', iceFollow: 'same as project',
     created: 'Created in', stage: 'Stage',

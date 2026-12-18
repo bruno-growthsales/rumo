@@ -21,6 +21,8 @@ export function logText(i18n: I18n, e: LogEntry, stage: (n: number) => string) {
     const keys = (e.from ?? '').split(',').filter(Boolean)
     return { label: t('log.skip'), from: keys.map((k) => t(`req.${k}` as Key)).join(', '), to: e.to ?? t('log.noReason') }
   }
+  // Ligação: código neutro (blocks:fs:2, relates, duplicated_by...) e o título do outro card.
+  if (e.what === 'link.created' || e.what === 'link.removed') return { label, from: linkCode(i18n, e.from ?? ''), to: e.to ?? '' }
   // ICE do card vazio: volta a seguir o projeto.
   if (e.what === 'field.ice_enabled' && !e.to) return { label, from: value(e.from), to: t('log.iceFollow') }
   const from = value(e.from)
@@ -28,4 +30,13 @@ export function logText(i18n: I18n, e: LogEntry, stage: (n: number) => string) {
   return { label: label.startsWith('log.') ? e.what : label, from, to }
 }
 
-export const viaText = ({ t }: I18n, via: string | null) => (via ? t(`log.via.${via}` as Key).replace(/^log\.via\./, '') : t('log.system'))
+// "blocked_by:ss:2" vira "Bloqueado por · Início → início · +2 d".
+export function linkCode({ t }: I18n, code: string) {
+  const [dir, type, lag] = code.split(':')
+  const parts = [t(`links.kinds.${dir}` as Key)]
+  if (type) parts.push(t(`links.types.${type}` as Key))
+  if (lag && Number(lag) !== 0) parts.push(t('links.lagShort', { lag: Number(lag) > 0 ? `+${lag}` : lag }))
+  return parts.join(' · ')
+}
+
+export const viaText =({ t }: I18n, via: string | null) => (via ? t(`log.via.${via}` as Key).replace(/^log\.via\./, '') : t('log.system'))

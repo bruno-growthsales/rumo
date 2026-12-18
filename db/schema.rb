@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -76,6 +76,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_140000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_avatars_on_user_id", unique: true
+  end
+
+  create_table "card_links", force: :cascade do |t|
+    t.bigint "from_card_id", null: false
+    t.bigint "to_card_id", null: false
+    t.string "kind", default: "blocks", null: false
+    t.string "dependency"
+    t.integer "lag_days", default: 0, null: false
+    t.bigint "creator_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["creator_id"], name: "index_card_links_on_creator_id"
+    t.index ["from_card_id", "to_card_id"], name: "index_card_links_on_from_card_id_and_to_card_id", unique: true
+    t.index ["from_card_id"], name: "index_card_links_on_from_card_id"
+    t.index ["to_card_id"], name: "index_card_links_on_to_card_id"
+    t.check_constraint "from_card_id <> to_card_id", name: "card_links_not_self"
   end
 
   create_table "card_metrics", force: :cascade do |t|
@@ -351,6 +367,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_140000) do
   add_foreign_key "areas", "projects"
   add_foreign_key "assignments", "users"
   add_foreign_key "avatars", "users"
+  add_foreign_key "card_links", "cards", column: "from_card_id", on_delete: :cascade
+  add_foreign_key "card_links", "cards", column: "to_card_id", on_delete: :cascade
+  add_foreign_key "card_links", "users", column: "creator_id", on_delete: :nullify
   add_foreign_key "card_metrics", "cards"
   add_foreign_key "card_metrics", "metrics"
   add_foreign_key "cards", "areas"
