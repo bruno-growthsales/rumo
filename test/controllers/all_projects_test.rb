@@ -48,7 +48,7 @@ class AllProjectsTest < ActionDispatch::IntegrationTest
     assert cards[@card.id]["canEdit"]
     assert_not cards[@reading.id]["canEdit"]
     # A tela toda: cria e move porque pode em algum projeto; ordem manual nunca.
-    assert_equal({ "role" => nil, "admin" => false, "manager" => false, "canCreate" => true, "canMove" => true }, inertia_props["permission"])
+    assert_equal({ "role" => nil, "admin" => false, "manager" => false, "canCreate" => true, "canMove" => true, "canCancel" => false }, inertia_props["permission"])
   end
 
   test "assina o canal de cada projeto exibido" do

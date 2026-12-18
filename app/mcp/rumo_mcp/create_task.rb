@@ -11,7 +11,7 @@ module RumoMcp
         owner_id: { type: "integer", description: "A member of the project" },
         due_date: { type: "string", format: "date", description: "YYYY-MM-DD" },
         first_subtask: { type: "string", description: "Title of a first idea/subtask" },
-        stage: { type: "string", description: "0-4 or idea, planning, executing, measuring, finished (default idea; strict projects only accept idea)" },
+        stage: { type: %w[string integer], description: "0-4 or idea, planning, executing, measuring, finished (default idea; strict projects only accept idea)" },
         ice_enabled: { type: "boolean", description: "Turn ICE scoring on or off for this task (default: follow the project)" }
       },
       required: %w[project_id title]
