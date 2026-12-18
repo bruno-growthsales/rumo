@@ -57,6 +57,9 @@ class TaskApi
       # Tarefa › subtarefas (cards filhos, em qualquer nível). Ideias à parte: a usada vira subtarefa.
       subtasks: c.children.map { |k| child_info(k) },
       ideas: c.ideas.map { |s| solution_info(s) },
+      # 5 Porquês (fluxo de problemas) e a causa raiz que vale: a marcada ou, sem marca, a última.
+      whys: c.whys.map(&:to_h),
+      root_cause: c.root_why&.then { |w| { id: w.id, number: w.number, body: w.body, marked: w.root } },
       source_idea: c.source_idea && solution_info(c.source_idea),
       links: c.links.map { |l| link_info(c, l) },
       blocked_by: c.blocked_by.map { |l| link_info(c, l) },
@@ -276,6 +279,34 @@ class TaskApi
     task(use!(sol).id)
   end
 
+  # 5 Porquês: os mesmos métodos de modelo da interface (WhysController).
+  def add_why(task_id:, body:)
+    card = find_card(task_id)
+    why_allowed!(card)
+    card.add_why!(body).to_h.merge(task_id: card.id, root_cause: card.reload.root_cause)
+  end
+
+  def update_why(id:, body:)
+    why = find_why(id)
+    why_allowed!(why.card)
+    why.change!(body).to_h.merge(task_id: why.card_id, root_cause: why.card.reload.root_cause)
+  end
+
+  def remove_why(id:)
+    why = find_why(id)
+    why_allowed!(why.card)
+    why.remove!
+    { removed: true, id: why.id, task_id: why.card_id, whys: why.card.reload.whys.map(&:to_h), root_cause: why.card.root_cause }
+  end
+
+  # root false desmarca: volta a valer o último porquê.
+  def set_root_cause(id:, root: true)
+    why = find_why(id)
+    why_allowed!(why.card)
+    why.mark_root!(root != false)
+    { task_id: why.card_id, whys: why.card.reload.whys.map(&:to_h), root_cause: why.card.root_cause }
+  end
+
   # Apelidos antigos de passo: desde a lista única, passo é subtarefa (card filho).
   # Os ids são de subtarefas (cards); o id de um passo antigo fica no histórico (step.converted).
 
@@ -366,6 +397,15 @@ class TaskApi
       (ids & find_card(card_id).project.memberships.pluck(:user_id)).first
     end
 
+    def why_allowed!(card)
+      deny! unless permission(card.project).can_edit?(card)
+      raise Error, "whys (5 Whys) are only for the problems flow" if card.project.tasks?
+    end
+
+    def find_why(id)
+      Why.joins(:card).where(cards: { project_id: user.projects.select(:id) }).find_by(id:) || raise(Error, "why #{id} not found")
+    end
+
     def find_card(id) = Card.where(project: user.projects).find_by(id:) || raise(Error, "task #{id} not found")
     def visible?(card) = user.projects.exists?(id: card.project_id)
 
@@ -420,6 +460,7 @@ class TaskApi
       perm = permission(p)
       {
         id: p.id, name: p.name, flow: p.flow, lock_mode: p.lock_mode, ice_enabled: p.ice_enabled, ice_mode: p.ice_mode,
+        require_root_cause: p.require_root_cause,
         my_role: perm.role, can_create: perm.can_create?, can_move: perm.can_move?,
         stages: 6.times.map { |n| stage_info(p, n) },
         areas: p.areas.map { |a| { id: a.id, name: a.name } },

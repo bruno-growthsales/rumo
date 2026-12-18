@@ -33,6 +33,7 @@ en:
     hit: whether the goal was hit
     blocked_by: finish the cards blocking the start
     blocked_finish: finish the cards blocking the finish
+    root_cause: find the root cause (5 Whys)
   templates:
     company:
       areas: [Sales, Marketing, Finance, Operations, Customer service, People, Administration]
@@ -157,6 +158,10 @@ en:
               before_start: cannot be before the start
             owner:
               not_member: isn't part of the project
+        why:
+          attributes:
+            base:
+              limit: Reached the limit of %{count} whys
         card_link:
           attributes:
             to_card:
@@ -196,6 +201,8 @@ en:
         started_at: Start
         ended_at: End
         note: Note
+      why:
+        body: "Why?"
       card:
         parent: Parent card
         starts_on: Start

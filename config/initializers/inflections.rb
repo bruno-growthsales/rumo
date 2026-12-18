@@ -14,3 +14,8 @@
 # ActiveSupport::Inflector.inflections(:en) do |inflect|
 #   inflect.acronym "RESTful"
 # end
+
+# 5 Porquês: Why vira whys (a tabela e a associação), não "whies".
+ActiveSupport::Inflector.inflections(:en) do |inflect|
+  inflect.irregular "why", "whys"
+end
