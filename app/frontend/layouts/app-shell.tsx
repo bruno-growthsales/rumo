@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, router, usePage } from '@inertiajs/react'
 import { toast } from 'sonner'
-import { Check, Globe, Info, LogOut, Monitor, Moon, Plus, Settings, Sun, UserRound } from 'lucide-react'
+import { Check, Globe, Info, LogOut, Monitor, Moon, Plus, Settings, Sun, Target, UserRound } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
@@ -33,7 +33,8 @@ export type Tab = (typeof TABS)[number]['value']
 // all: visão "Todos os projetos". projectId continua sendo um projeto de verdade, usado
 // em Configurações, Perfil e Avisos, que sempre pedem um projeto concreto.
 // noIce: nenhum projeto da tela usa ICE, então a aba Decidir some. combined: projetos escolhidos.
-type Props = { projectId: number; all?: boolean; combined?: number[]; noIce?: boolean; newLabel?: string; tab: Tab; onNewProblem?: () => void; children: ReactNode }
+// tab "metas": as metas da empresa, acima dos projetos.
+type Props = { projectId: number; all?: boolean; combined?: number[]; noIce?: boolean; newLabel?: string; tab: Tab | 'metas'; onNewProblem?: () => void; children: ReactNode }
 
 // Toasts das mensagens do servidor (notice/alert).
 export function useFlashToasts() {
@@ -129,6 +130,17 @@ export function AppShell({ projectId, all = false, combined = [], noIce = false,
               </SelectContent>
             </Select>
             <nav aria-label={t('nav.screens')} className="order-last flex w-full gap-1 overflow-x-auto rounded-lg bg-paper-2 p-1 [scrollbar-width:none] md:order-none md:w-auto">
+              <Link
+                href="/metas"
+                aria-current={tab === 'metas' ? 'page' : undefined}
+                className={cn(
+                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-ink',
+                  tab === 'metas' && 'bg-paper-3 font-medium text-ink shadow-sm',
+                )}
+              >
+                <Target className="size-3.5" aria-hidden="true" /> {t('nav.goals')}
+              </Link>
+              <span aria-hidden="true" className="my-1.5 w-px shrink-0 bg-line-3" />
               {tabs.map((x) => (
                 <Link
                   key={x.value}

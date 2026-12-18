@@ -40,7 +40,7 @@ export const es: Messages = {
   },
   nav: {
     combine: 'Elegir proyectos…', combined: '{count} proyectos', combineTitle: 'Proyectos en el mismo tablero', combineHint: 'Marca los proyectos que aparecen juntos. La elección se guarda hasta que la cambies.', combineApply: 'Ver juntos', combineAll: 'Todos', combinePick: 'Marca al menos un proyecto', newTask: 'Nueva tarea',
-    home: 'Rumo, inicio', project: 'Proyecto', newProject: 'Nuevo proyecto…', allProjects: 'Todos los proyectos', screens: 'Pantallas', board: 'Tablero', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI',
+    home: 'Rumo, inicio', goals: 'Metas', project: 'Proyecto', newProject: 'Nuevo proyecto…', allProjects: 'Todos los proyectos', screens: 'Pantallas', board: 'Tablero', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI',
     settings: 'Configuración', account: 'Cuenta de {name}', profile: 'Perfil', notifications: 'Notificaciones', signOut: 'Salir', newProblem: 'Nuevo problema',
     theme: 'Tema', light: 'Claro', dark: 'Oscuro', system: 'Del sistema', language: 'Idioma', auto: 'Automático',
   },
@@ -152,7 +152,7 @@ export const es: Messages = {
     step: { done: { on: 'Paso terminado', off: 'Paso reabierto' } },
     usage: { in_use: 'en uso', queued: 'en la fila' },
     empty: 'vacío',
-    via: { mcp: 'MCP (IA)', board: 'Tablero', list: 'Lista', card: 'Tarjeta', quick: 'Vista rápida', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI', queue: 'Pendientes', new_problem: 'Nuevo problema', mobile: 'Celular', import: 'Importación' },
+    via: { mcp: 'MCP (IA)', board: 'Tablero', list: 'Lista', card: 'Tarjeta', quick: 'Vista rápida', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI', queue: 'Pendientes', new_problem: 'Nuevo problema', mobile: 'Celular', import: 'Importación', strategy: 'Metas', api: 'API' },
     system: 'Sistema',
   },
   notices: {
@@ -182,6 +182,45 @@ export const es: Messages = {
   },
   invitations: { title: 'Invitaciones para ti', hint: 'Solo entras al proyecto si aceptas.', from: '{inviter} te invitó a {project}.', to: 'Te invitaron a {project}.', accept: 'Aceptar', decline: 'Rechazar', acceptIn: 'Aceptar invitación a {project}', declineIn: 'Rechazar invitación a {project}' },
   projectNew: { title: 'Nuevo proyecto', subtitle: 'Elige una plantilla para empezar con las áreas correctas. Puedes cambiarlo después.', name: 'Nombre del proyecto', template: 'Plantilla', create: 'Crear proyecto' },
+  strategy: {
+    title: 'Metas de la empresa', subtitle: 'Adónde quiere llegar la empresa y qué está moviendo cada número.', readOnly: 'Solo quienes cuidan la estrategia editan las metas.',
+    empty: 'Todavía no hay objetivos.', emptyEdit: 'Crea un pilar (ej.: Crecimiento) y el primer objetivo de la empresa.',
+    status: { on_track: 'En ritmo', at_risk: 'En riesgo', off_track: 'Fuera de ritmo', done: 'Concluido' },
+    pillar: { add: 'Nuevo pilar', name: 'Nombre del pilar', none: 'Sin pilar', rename: 'Renombrar pilar {name}', remove: 'Eliminar pilar {name}', removeConfirm: '¿Eliminar el pilar {name}? Sus objetivos quedan, sin pilar.' },
+    objective: {
+      add: 'Nuevo objetivo', titleLabel: 'Objetivo', titleHint: 'Ej.: 1.000 clientes de pago para dic/2027', owner: 'Responsable', noOwner: 'Sin responsable', due: 'Plazo', noDue: 'Sin plazo',
+      status: 'Estado', pillar: 'Pilar', remove: 'Eliminar objetivo', removeConfirm: '¿Eliminar este objetivo y sus métricas?', back: 'Todas las metas', progress: '{pct}% del camino', noMetric: 'Todavía sin métrica',
+    },
+    metric: {
+      title: 'Métricas', add: 'Nueva métrica', addLever: 'Nueva palanca', name: 'Nombre', nameHint: 'Ej.: Clientes de pago', unit: 'Unidad', unitHint: 'clientes, %, $', start: 'Inicial', target: 'Meta', startOn: 'Desde', due: 'Plazo',
+      direction: 'Dirección', up: 'Cuanto más, mejor', down: 'Cuanto menos, mejor', parent: 'Palanca de', main: 'Métrica principal del objetivo', remove: 'Eliminar métrica {name}', removeConfirm: '¿Eliminar la métrica {name}?',
+      now: 'Ahora', of: 'de {target}', remaining: 'Falta', reached: 'Meta alcanzada', needPace: 'Ritmo necesario', currentPace: 'Ritmo actual', perWeek: '{value}/semana', projection: 'Llega el',
+      never: 'No llega a este ritmo', fewReadings: 'Pocas lecturas', noDue: 'Define un plazo', onPace: 'Llega antes del plazo', offPace: 'No llega en el plazo', levers: 'Palancas',
+      noReadings: 'Todavía no hay lecturas.', chart: 'Evolución de {name}: {first} a {last}', ideal: 'Camino hasta la meta', empty: 'Este objetivo todavía no tiene métrica. Empieza por el número que muestra si se alcanzó.',
+      edit: 'Editar {name}',
+    },
+    reading: { record: 'Registrar lectura', value: 'Valor', date: 'Fecha', save: 'Registrar', hint: 'Las lecturas no se editan: para corregir, registra de nuevo en la misma fecha.', last: 'Última lectura el {date}' },
+    initiative: {
+      title: 'Iniciativas', none: 'Ninguna iniciativa mueve esta palanca.', link: 'Vincular tarjeta', pick: 'Buscar tarjeta…', unlink: 'Desvincular {title}',
+      hidden: { one: '1 iniciativa más en un proyecto al que no accedes', other: '{count} iniciativas más en proyectos a los que no accedes' },
+    },
+    idle: { title: 'Palancas sin iniciativa', hint: 'Ninguna tarjeta promete mover estos números.' },
+    proposal: {
+      badge: 'Propuesta', accept: 'Aceptar', discard: 'Descartar', title: 'Propuestas de la IA', hint: 'Lo que crea la IA queda marcado hasta que alguien lo acepte o lo descarte.',
+      batch: { one: 'Lote {id}: 1 elemento', other: 'Lote {id}: {count} elementos' }, noBatch: 'sin lote', acceptAll: 'Aceptar lote', undo: 'Deshacer lote', undoConfirm: '¿Eliminar los elementos todavía propuestos de este lote?',
+    },
+    history: { title: 'Historial', empty: 'Todavía sin cambios.' },
+    log: {
+      objective: { created: 'Objetivo creado', proposed: 'Objetivo propuesto', accepted: 'Objetivo aceptado', removed: 'Objetivo eliminado', field: { title: 'Objetivo', pillar_id: 'Pilar', owner_id: 'Responsable', due_on: 'Plazo', status: 'Estado' } },
+      metric: {
+        created: 'Métrica creada', proposed: 'Métrica propuesta', accepted: 'Métrica aceptada', removed: 'Métrica eliminada',
+        field: { name: 'Nombre', unit: 'Unidad', start_value: 'Inicial', target_value: 'Meta', start_on: 'Desde', due_on: 'Plazo', direction: 'Dirección', parent_id: 'Palanca de', objective_id: 'Objetivo' },
+      },
+      card_metric: { created: 'Iniciativa vinculada', proposed: 'Iniciativa propuesta', accepted: 'Iniciativa aceptada', removed: 'Iniciativa desvinculada' },
+      pillar: { created: 'Pilar creado', removed: 'Pilar eliminado', field: { name: 'Nombre del pilar' } },
+      reading: { recorded: 'Lectura registrada' },
+    },
+  },
   templates: { tasks: 'Tareas', company: 'Empresa', digital_product: 'Producto digital', event: 'Evento', campaign: 'Campaña', blank: 'En blanco' },
   settings: {
     title: 'Configuración', sections: 'Secciones',
