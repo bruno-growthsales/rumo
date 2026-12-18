@@ -8,6 +8,8 @@ class TimeEntryTest < ActiveSupport::TestCase
   end
 
   test "um cronômetro aberto por pessoa: ligar outro fecha o anterior" do
+    # Hora parada no segundo cheio: sem ela, a fração de segundo arredonda para 7201.
+    freeze_time
     first = travel_to(2.hours.ago) { TimeEntry.start!(user: users(:one), card: @card, via: "card") }
     second = TimeEntry.start!(user: users(:one), card: @other)
     assert_not first.reload.running?
