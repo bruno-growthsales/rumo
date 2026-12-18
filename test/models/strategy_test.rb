@@ -137,4 +137,25 @@ class StrategyTest < ActiveSupport::TestCase
     @objective.update!(owner: users(:two))
     assert StrategyPermission.new(users(:two)).can_record?(@clients)
   end
+
+  test "histórico do painel esconde propostas de quem não edita e ligações de projetos alheios" do
+    alien = build_project(admin: users(:two))
+    secret = alien.cards.create!(title: "Card secreto", area: alien.areas.first)
+    CardMetric.create!(card: secret, metric: @clients)
+    @objective.metrics.create!(name: "Métrica proposta", target_value: 1, proposed: true, batch_id: "b1")
+    @objective.update!(status: "at_risk")
+
+    labels = ->(user) { StrategyApi.new(user).objective(@objective.id)[:history].map { it[:label] } }
+    reader = labels.(users(:one))
+    assert_includes reader, @objective.title
+    assert_not_includes reader, "Card secreto"
+    assert_not_includes reader, "Métrica proposta"
+
+    users(:one).update!(strategist: true)
+    editor = labels.(users(:one))
+    assert_includes editor, "Métrica proposta"
+    assert_not_includes editor, "Card secreto"
+    assert_includes labels.(users(:two)), "Card secreto"
+    assert StrategyLog.intact?
+  end
 end

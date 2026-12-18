@@ -304,6 +304,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
   create_table "strategy_logs", force: :cascade do |t|
     t.integer "seq", null: false
     t.bigint "objective_id"
+    t.bigint "project_id"
+    t.boolean "proposed", default: false, null: false
     t.string "subject_type", null: false
     t.bigint "subject_id"
     t.string "label"

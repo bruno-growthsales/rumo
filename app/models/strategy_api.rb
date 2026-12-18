@@ -39,7 +39,7 @@ class StrategyApi
     brief(o, metrics).merge(
       metrics: metrics.map { |m| metric_panel(m) },
       idle_levers: metrics.select { |m| m.lever? && m.card_metrics.none? { visible_link?(it) } }.map { |m| { id: m.id, name: m.name } },
-      history: StrategyLog.where(objective_id: o.id).reorder(seq: :desc).limit(40).map(&:to_h)
+      history: StrategyLog.visible_to(permission).where(objective_id: o.id).reorder(seq: :desc).limit(40).map(&:to_h)
     )
   end
 

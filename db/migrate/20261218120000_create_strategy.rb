@@ -63,6 +63,10 @@ class CreateStrategy < ActiveRecord::Migration[8.1]
     create_table :strategy_logs do |t|
       t.integer :seq, null: false, index: { unique: true }
       t.bigint :objective_id, index: true
+      # Projeto do card (ligações card ↔ métrica): quem não está no projeto não vê o registro.
+      t.bigint :project_id
+      # Registro de item ainda proposto: só aparece para quem edita as metas.
+      t.boolean :proposed, null: false, default: false
       t.string :subject_type, null: false
       t.bigint :subject_id
       t.string :label

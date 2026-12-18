@@ -22,6 +22,7 @@ class StrategyLog < ApplicationRecord
       last = reorder(seq: :desc).first
       log = new(
         subject_type: subject.class.name, subject_id: subject.id, objective_id: objective_of(subject),
+        project_id: (subject.card.project_id if subject.is_a?(CardMetric)), proposed: proposed?(subject),
         label: (label || subject.try(:log_label)).to_s.presence, what:,
         from_value: from.to_s.presence, to_value: to.to_s.presence,
         actor:, actor_name: actor&.name || "Rumo", via: via.presence,
@@ -32,6 +33,14 @@ class StrategyLog < ApplicationRecord
       log
     end
   end
+
+  # Quem lê o histórico: proposta só para quem edita; ligação só para quem está no projeto do card.
+  def self.visible_to(permission)
+    scope = permission.can_edit? ? all : where(proposed: false)
+    scope.where(project_id: nil).or(scope.where(project_id: permission.user.projects.select(:id)))
+  end
+
+  def self.proposed?(subject) = !!(subject.is_a?(MetricReading) ? subject.metric.proposed : subject.try(:proposed))
 
   def self.objective_of(subject)
     case subject
@@ -53,7 +62,7 @@ class StrategyLog < ApplicationRecord
   end
 
   def compute_digest(previous)
-    payload = [ previous, seq, created_at.utc.iso8601, actor_name, subject_type, subject_id, objective_id, label, what, from_value, to_value, via ].join("|")
+    payload = [ previous, seq, created_at.utc.iso8601, actor_name, subject_type, subject_id, objective_id, project_id, proposed, label, what, from_value, to_value, via ].join("|")
     Digest::SHA256.hexdigest(payload)
   end
 
