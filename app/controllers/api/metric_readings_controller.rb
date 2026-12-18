@@ -10,7 +10,7 @@ module Api
     around_action { |_, action| I18n.with_locale(Current.user.locale.presence || I18n.default_locale, &action) }
 
     def create
-      Current.via = "api"
+      Current.via = Current.api_token.via("api")
       api = StrategyApi.new(Current.user, base_url: request.base_url)
       render json: api.record_metric(metric_id: params[:metric_id], value: params.require(:value), date: params[:date]), status: :created
     rescue StrategyApi::Denied => e

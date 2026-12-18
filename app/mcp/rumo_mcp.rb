@@ -46,6 +46,9 @@ module RumoMcp
     (bottleneck), lead and cycle time, stale tasks and time per person without anyone starting
     a timer. The timer (start_timer/stop_timer, one running per person) is optional, for
     precision; tasks may carry estimate_hours (update_task) to compare with logged hours.
+
+    Prompts (break_down_goal, plan_initiative, weekly_review, whats_missing) are ready-made
+    routines built on these tools. Tokens marked as agent (scheduled routines) record origin "ai".
   TEXT
 
   TOOLS = [
@@ -57,12 +60,15 @@ module RumoMcp
     StartTimer, StopTimer, GetTimeReport
   ].freeze
 
+  # Comandos prontos no cliente (só texto; as ferramentas conferem a permissão).
+  PROMPTS = [ Prompts::BreakDownGoal, Prompts::PlanInitiative, Prompts::WeeklyReview, Prompts::WhatsMissing ].freeze
+
   module_function
 
   def server(user, base_url:)
     MCP::Server.new(
       name: "rumo", title: "Rumo", version: "1.0.0",
-      instructions: INSTRUCTIONS, tools: TOOLS,
+      instructions: INSTRUCTIONS, tools: TOOLS, prompts: PROMPTS,
       server_context: { api: TaskApi.new(user, base_url:), strategy: StrategyApi.new(user, base_url:), time: TimeApi.new(user), team: TeamApi.new(user) }
     )
   end
