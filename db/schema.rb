@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -336,7 +336,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_190000) do
   end
 
   create_table "steps", force: :cascade do |t|
-    t.bigint "solution_id", null: false
+    t.bigint "solution_id"
     t.string "title", null: false
     t.boolean "done", default: false, null: false
     t.date "starts_on"
@@ -344,7 +344,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_190000) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "card_id"
+    t.index ["card_id"], name: "index_steps_on_card_id"
     t.index ["solution_id"], name: "index_steps_on_solution_id"
+    t.check_constraint "num_nonnulls(card_id, solution_id) = 1", name: "steps_card_or_solution"
   end
 
   create_table "strategy_logs", force: :cascade do |t|
@@ -443,6 +446,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_190000) do
   add_foreign_key "status_requests", "users", on_delete: :cascade
   add_foreign_key "status_updates", "cards", on_delete: :cascade
   add_foreign_key "status_updates", "users", on_delete: :nullify
+  add_foreign_key "steps", "cards"
   add_foreign_key "steps", "solutions"
   add_foreign_key "time_entries", "cards"
   add_foreign_key "time_entries", "users"

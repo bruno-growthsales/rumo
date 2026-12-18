@@ -9,12 +9,16 @@ module RumoMcp
     and a lock_mode: "strict" (a card only advances when its requirements are met; move_task reports
     what is missing), "warn" (a card may skip stages, but skipping requirements needs a reason) or
     "free" (cards move freely). Outside strict, create_task can start a card in any stage.
-    Projects with ice_enabled prioritize ideas/subtasks with ICE (impact, confidence, ease from 1 to 10);
+    Projects with ice_enabled prioritize ideas/solutions with ICE (impact, confidence, ease from 1 to 10);
     each task may turn ICE on or off for itself (ice_enabled).
-    Cards have subtasks (called ideas in the idea stage and solutions afterwards) with assignees,
-    dates and steps (a simple checklist). Cards can also nest: a card with parent_id is a child task,
-    a full card of the same project (own stage, owner, area, dates, comments, history), at any depth;
-    the parent's progress counts its finished children. Every card has starts_on and due_date
+    Work breaks down as Task > Subtasks > Steps. A subtask is a child task (parent_id): a full card
+    of the same project (own stage, owner, area, dates, steps, comments, history), at any depth
+    (add_subtask or create_task with parent_id). Steps are a task's checklist (add_step, update_step,
+    set_step_done); they do not nest: step_to_subtask turns a step into a subtask to go deeper.
+    Cards may also have ideas (idea stage) and solutions (afterwards), mainly in the problems flow,
+    with assignees, dates, ICE and their own steps (add_solution, update_solution).
+    A task's progress counts its own steps, its subtasks (done when finished; canceled ones are left
+    out) and its solutions in use (their steps or, without steps, the solution itself). Every card has starts_on and due_date
     (measure_start/measure_end are only the measurement window of the problems flow).
     To lay out a plan, use create_many (refs link parents created in the same batch) and set_dates.
     Tasks can depend on each other (link_tasks / unlink_tasks): "blocks" links have a type
@@ -54,7 +58,7 @@ module RumoMcp
   TOOLS = [
     ListProjects, ListTasks, GetTask, Analyze,
     CreateTask, CreateMany, UpdateTask, SetDates, GetGantt, LinkTasks, UnlinkTasks, MoveTask, CancelTask, ReopenTask, AddComment,
-    AddSubtask, UpdateSubtask, SetStepDone, GetTeamStatus, PostStatusUpdate,
+    AddSubtask, AddStep, UpdateStep, StepToSubtask, SetStepDone, AddSolution, UpdateSolution, GetTeamStatus, PostStatusUpdate,
     ListObjectives, GetObjective, GetJourney, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
     AcceptProposed, UndoBatch,
     StartTimer, StopTimer, GetTimeReport

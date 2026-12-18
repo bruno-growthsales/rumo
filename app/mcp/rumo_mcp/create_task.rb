@@ -1,7 +1,7 @@
 module RumoMcp
   class CreateTask < MCP::Tool
     tool_name "create_task"
-    description "Create a task (card) in a project. It starts in the idea stage unless you pass stage (allowed when the project's lock_mode is warn or free, or its flow is tasks). With parent_id it becomes a child task of that card (same project; project_id may be omitted). Optionally set description, area, owner, start and due dates, ICE on/off and a first subtask/idea. To create a whole tree at once, use create_many."
+    description "Create a task (card) in a project. It starts in the idea stage unless you pass stage (allowed when the project's lock_mode is warn or free, or its flow is tasks). With parent_id it becomes a child task of that card (same project; project_id may be omitted). Optionally set description, area, owner, start and due dates, ICE on/off and a first subtask (tasks flow: a child task) or idea (problems flow). To create a whole tree at once, use create_many."
     input_schema(
       properties: {
         project_id: { type: "integer", description: "Required unless parent_id is given" },
@@ -12,7 +12,7 @@ module RumoMcp
         owner_id: { type: "integer", description: "A member of the project" },
         starts_on: { type: "string", format: "date", description: "Start date, YYYY-MM-DD" },
         due_date: { type: "string", format: "date", description: "Due date, YYYY-MM-DD (not before starts_on)" },
-        first_subtask: { type: "string", description: "Title of a first idea/subtask" },
+        first_subtask: { type: "string", description: "Title of a first subtask (tasks flow) or idea (problems flow)" },
         stage: { type: %w[string integer], description: "0-4 or idea, planning, executing, measuring, finished (default idea; strict projects only accept idea)" },
         ice_enabled: { type: "boolean", description: "Turn ICE scoring on or off for this task (default: follow the project)" }
       },

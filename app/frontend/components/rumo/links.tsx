@@ -52,7 +52,8 @@ export function BlockedBadge({ card, className }: { card: Card; className?: stri
 }
 
 // Seção "Ligações" do card: lista, remoção e nova ligação por busca de card.
-export function CardLinks({ card }: { card: Card }) {
+// bare: sem o título (o painel do card já mostra o da seção recolhível).
+export function CardLinks({ card, bare }: { card: Card; bare?: boolean }) {
   const ctx = useProject()
   const { t } = ctx.i18n
   const [kind, setKind] = useState<(typeof KINDS)[number]>('blocks')
@@ -96,10 +97,12 @@ export function CardLinks({ card }: { card: Card }) {
 
   return (
     <section className="grid grid-cols-1 gap-2" aria-label={t('links.title')}>
-      <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-        <Link2 className="size-4" aria-hidden="true" />
-        {t('links.title')}
-      </h3>
+      {!bare && (
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+          <Link2 className="size-4" aria-hidden="true" />
+          {t('links.title')}
+        </h3>
+      )}
       {links.length > 0 ? (
         <ul className="divide-y border-t">
           {links.map((l) => (

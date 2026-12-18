@@ -15,7 +15,8 @@ class CardsController < ApplicationController
     # Subtarefa criada na hora (Enter no card pai): fica na mesma tela, com o pai aberto.
     if card.parent_id
       redirect_back_or_to project_path(project, card: card.parent_id)
-    elsif params[:then] == "quick"
+    # Nas tarefas, "Salvar e criar subtarefas" abre o painel, onde ficam Subtarefas e Passos.
+    elsif params[:then] == "quick" && !project.tasks?
       flash.inertia[:quick] = card.id
       redirect_to todos ? all_projects_path : project_path(project), notice: t("flash.card_created")
     else

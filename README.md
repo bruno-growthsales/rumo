@@ -58,6 +58,7 @@ Each stage has a gate: a card only moves on when it has what the next stage need
 | **Roles** | Admin, manager, contributor and viewer. |
 | **Import** | ICE spreadsheet as CSV, headers in English, Portuguese or Spanish. |
 | **Your board** | Custom stage names and colors, and list columns, per project. |
+| **Subtasks and steps** | Any task breaks down as Task › Subtasks (child tasks, any depth, each with its own stage, owner and dates) › Steps (a checklist with optional owner and due date). A step that grows turns into a subtask. Progress counts steps, subtasks and solutions in use. |
 | **Tasks mode** | A project can work as a task list: cards move freely between stages, with owner, due date and subtasks, and show up in Do even without subtasks. ICE can be turned off per project and disappears from the screens. |
 | **Projects together** | Choose which projects (or companies) show on the same board, with each one's permissions. |
 | **MCP for AI** | Assistants such as Claude or Cursor query, analyze and act on tasks with a personal token (Settings › Profile), with your permissions and everything in the history. |
@@ -138,7 +139,7 @@ To keep the token out of the command, use a `.mcp.json` in the project and expor
 }
 ```
 
-Tools: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (with `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`, `team_status`, `post_status_update`, `get_journey`.
+Tools: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (with `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask` (child task), `add_step`, `update_step`, `step_to_subtask`, `set_step_done`, `add_solution`, `update_solution`, `team_status`, `post_status_update`, `get_journey`.
 
 Time: `get_time_report` (days per stage, lead and cycle time, stale tasks and time per person, all derived from the history), `start_timer` and `stop_timer` (optional timer, one running per person).
 

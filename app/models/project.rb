@@ -67,7 +67,10 @@ class Project < ApplicationRecord
     attrs.delete(:stage)
     transaction do
       card = cards.create!(attrs.merge(creator:, stage:, position: cards.where(stage:).count))
-      card.add_solution!(idea) if idea.present? && idea[:title].present?
+      if idea.present? && idea[:title].present?
+        # Nas tarefas, a primeira parte é uma subtarefa (card filho); nos problemas, uma ideia.
+        tasks? ? create_card!({ title: idea[:title], parent_id: card.id, area_id: card.area_id }, creator:) : card.add_solution!(idea)
+      end
       card
     end
   end

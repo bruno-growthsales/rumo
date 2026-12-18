@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { IceSliders, type Ice } from './ice'
 import { DateRange } from './bits'
 import { PeoplePicker } from './person'
+import { SubtaskList, StepList } from './card-parts'
 import { MissingLinks, TextField, goToRequirement } from './card-drawer'
 import { useProject } from './context'
 import { Segmented } from './segmented'
@@ -74,6 +75,8 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
   }
   const sols = [...c.solutions].sort((a, b) => Number(b.inUse) - Number(a.inUse) || byRank(mode)(a, b))
   const canAdd = c.canEdit && c.stage < 3
+  // Tarefa sem ideias/soluções: o modal mostra Subtarefas e Passos no lugar delas.
+  const partsOnly = task && !sols.length
   const showForm = canAdd && (c.stage === 0 || adding)
   const f = (k: string) => t(`card.fields.${k}` as Key)
   const context = [queue && t('queue.pos', { pos: queue.pos, total: queue.total }), why ? t(`queue.why.${why.key}` as Key, { date: fmt(why.date) }) : ctx.stage(c.stage)].filter(Boolean).join(' · ')
@@ -184,20 +187,28 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
           <DialogDescription className="sr-only">{ctx.stage(c.stage)}</DialogDescription>
         </div>
 
-        {c.stage < 3 && (
+        {/* Nas tarefas sem soluções, o "+" abre direto Subtarefas e Passos. */}
+        {partsOnly && (
+          <section className="grid gap-6 px-4 pb-2 sm:px-6">
+            <SubtaskList card={c} via={via} autoFocus={add} />
+            <StepList card={c} via={via} />
+          </section>
+        )}
+
+        {!partsOnly && c.stage < 3 && (
           <section className="px-4 sm:px-6">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold">{task ? t('card.subtasks') : c.stage === 0 ? t('card.ideas') : t('card.solutions')}</h3>
+              <h3 className="text-base font-semibold">{c.stage === 0 && !task ? t('card.ideas') : t('card.solutions')}</h3>
               {canAdd && !showForm && (
                 <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-                  <Plus /> {task ? t('sol.newSubtask') : t('sol.newSolution')}
+                  <Plus /> {t('sol.newSolution')}
                 </Button>
               )}
             </div>
             {showForm && (
               <div className="grid gap-4 rounded-xl border bg-paper-3 p-4 sm:p-5">
                 <div className="grid gap-1.5">
-                  <Label htmlFor="quick-title">{task ? t('sol.newSubtask') : c.stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}</Label>
+                  <Label htmlFor="quick-title">{c.stage === 0 && !task ? t('sol.newIdea') : t('sol.newSolution')}</Label>
                   <Input id="quick-title" autoFocus={add || adding} placeholder={t('sol.titlePlaceholder')} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
                 </div>
                 {ice && <IceSliders value={draft.ice} onChange={(v) => setDraft({ ...draft, ice: v })} mode={mode} names={scope.iceNames} />}

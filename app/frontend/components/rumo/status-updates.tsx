@@ -21,7 +21,7 @@ export function HealthBadge({ health, className }: { health: Health; className?:
 }
 
 // Status do card no drawer: postar uma atualização curta e ver as anteriores (só acrescenta).
-export function StatusUpdates({ card, items }: { card: Card; items: StatusEntry[] }) {
+export function StatusUpdates({ card, items, bare }: { card: Card; items: StatusEntry[]; bare?: boolean }) {
   const ctx = useProject()
   const { t, fmt } = ctx.i18n
   const [health, setHealth] = useState<Health>(card.status?.health ?? 'on_track')
@@ -30,7 +30,7 @@ export function StatusUpdates({ card, items }: { card: Card; items: StatusEntry[
   const list = items.length ? items : card.status ? [card.status] : []
   return (
     <section className="grid gap-3" aria-label={t('team.status.title')}>
-      <h3 className="text-sm font-semibold">{t('team.status.title')}</h3>
+      {!bare && <h3 className="text-sm font-semibold">{t('team.status.title')}</h3>}
       {card.canEdit && card.stage < 4 && (
         <form
           className="grid gap-2"

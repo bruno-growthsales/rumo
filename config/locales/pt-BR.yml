@@ -73,6 +73,7 @@ pt-BR:
     project_created: Projeto criado
     project_removed: Projeto removido
     card_created: Problema criado
+    step_to_subtask: Passo virou subtarefa
     card_canceled: Card cancelado
     card_reopened: Card reaberto como Ideia
     card_restored: "Card de volta em %{stage}"
@@ -168,6 +169,12 @@ pt-BR:
           attributes:
             role:
               last_admin: precisa de pelo menos um administrador
+        step:
+          attributes:
+            base:
+              card_or_solution: fica num card ou numa solução, só num dos dois
+            due_on:
+              before_start: não pode ser antes do início
         time_entry:
           attributes:
             ended_at:

@@ -17,22 +17,68 @@ class TaskApiTest < ActiveSupport::TestCase
     assert_equal [ other.id ], @api.tasks(late: true)[:tasks].map { it[:id] }
   end
 
-  test "subtarefa: cria com passos, conclui passo e marca pronta" do
+  test "solução: cria com passos, conclui passo e marca pronta" do
     @project.update!(flow: "tasks")
-    sub = @api.add_subtask(task_id: @card.id, title: "Mapear canais", steps: [ "Listar", "Medir" ])
-    assert sub[:in_use], "no modo tarefas a subtarefa nasce em uso"
-    sub[:steps].each { |st| @api.set_step_done(subtask_id: sub[:id], step_id: st[:id], done: true) }
-    assert Solution.find(sub[:id]).done
+    sol = @api.add_solution(task_id: @card.id, title: "Mapear canais", steps: [ "Listar", "Medir" ])
+    assert sol[:in_use], "no modo tarefas a solução nasce em uso"
+    sol[:steps].each { |st| @api.set_step_done(step_id: st[:id], done: true) }
+    assert Solution.find(sol[:id]).done
   end
 
   test "campo desconhecido não muda nada" do
     assert_raises(TaskApi::Error) { @api.update_task(id: @card.id, stage: 4) }
   end
 
-  test "responsável fora do projeto é ignorado na subtarefa" do
+  test "responsável fora do projeto é ignorado na solução e no passo" do
     outsider = User.create!(name: "Fora", email_address: "fora@example.com", password: "senha-segura")
-    sub = @api.add_subtask(task_id: @card.id, title: "Ideia", assignee_ids: [ outsider.id, users(:two).id ])
-    assert_equal [ users(:two).id ], sub[:assignees].map { it[:id] }
+    sol = @api.add_solution(task_id: @card.id, title: "Ideia", assignee_ids: [ outsider.id, users(:two).id ])
+    assert_equal [ users(:two).id ], sol[:assignees].map { it[:id] }
+    step = @api.add_step(card_id: @card.id, title: "Ligar", assignee_ids: [ outsider.id, users(:two).id ])
+    assert_equal [ users(:two).id ], step[:assignees].map { it[:id] }
+  end
+
+  test "add_subtask cria card filho com passos; get_task devolve subtarefas e passos" do
+    sub = @api.add_subtask(task_id: @card.id, title: "Mapear canais", due_date: "2027-03-01", steps: [ "Listar", "Medir" ])
+    assert_equal [ @card.id, "2027-03-01" ], [ sub[:parent_id], sub[:due_date] ]
+    assert_equal %w[Listar Medir], sub[:steps].map { it[:title] }
+    parent = @api.task(@card.id)
+    assert_equal [ sub[:id] ], parent[:subtasks].map { it[:id] }
+    assert_equal({ done: 0, total: 2 }, parent[:subtasks].first[:progress])
+    assert_empty parent[:solutions]
+  end
+
+  test "passos do card: cria, edita, marca, vira subtarefa, tudo no histórico" do
+    step = @api.add_step(card_id: @card.id, title: "Ligar pro fornecedor", due_on: "2027-01-10", assignee_ids: [ users(:two).id ])
+    assert_equal @card.id, step[:card_id]
+    step = @api.update_step(id: step[:id], title: "Ligar para o fornecedor", done: true)
+    assert step[:done]
+    assert_equal [ 1, 1 ], @card.reload.progress
+    @api.update_step(id: step[:id], done: false)
+    child = @api.step_to_subtask(id: step[:id])
+    assert_equal [ "Ligar para o fornecedor", @card.id, "2027-01-10", users(:two).id ], [ child[:title], child[:parent_id], child[:due_date], child[:owner][:id] ]
+    assert_empty @card.reload.steps
+    whats = @card.activity_logs.order(:seq).pluck(:what)
+    assert_equal %w[step.created step.title step.done.on step.done.off step.to_subtask], whats & %w[step.created step.title step.done.on step.done.off step.to_subtask]
+    assert_includes whats, "child.created"
+    assert @project.activity_intact?
+  end
+
+  test "add_step pede card_id ou solution_id, e passo de outro projeto não aparece" do
+    assert_raises(TaskApi::Error) { @api.add_step(title: "Solto") }
+    other = build_project(admin: users(:two)).cards.create!(title: "Alheio")
+    step = other.add_step!(title: "Secreto")
+    assert_raises(TaskApi::Error) { @api.update_step(id: step.id, done: true) }
+    assert_raises(TaskApi::Error) { @api.add_step(card_id: other.id, title: "Intruso") }
+  end
+
+  test "leitor não mexe em passos" do
+    reader = User.create!(name: "Leitora", email_address: "leitora@example.com", password: "senha-segura")
+    @project.memberships.create!(user: reader, role: "leitor", accepted_at: Time.current)
+    step = @card.add_step!(title: "Ler")
+    api = TaskApi.new(reader)
+    assert_raises(TaskApi::Denied) { api.add_step(card_id: @card.id, title: "Não") }
+    assert_raises(TaskApi::Denied) { api.update_step(id: step.id, done: true) }
+    assert_raises(TaskApi::Denied) { api.step_to_subtask(id: step.id) }
   end
 
   test "create_task com pai herda o projeto e devolve datas e filhos" do
