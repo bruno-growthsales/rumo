@@ -14,7 +14,7 @@ class UndoTest < ApplicationSystemTestCase
     sign_in users(:one)
     within("section[aria-label='Planejamento']") { click_on "Pedidos se perdem" }
     assert_text "Pronto para Executando."
-    click_on "Cancelar card"
+    card_menu "Cancelar card"
 
     within("[role=dialog]", text: "Cancelar este card?") do
       assert_button "Confirmar cancelamento", disabled: true

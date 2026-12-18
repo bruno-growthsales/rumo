@@ -154,6 +154,7 @@ export const en: Messages = {
     comments: 'Comments', commentHint: 'Write a comment. Use @Name to notify someone.', send: 'Comment', noComments: 'No comments yet.', deleteComment: 'Delete comment',
   },
   log: {
+    metric: { linked: 'Metric linked', unlinked: 'Metric unlinked' },
     link: { created: 'Link created', removed: 'Link removed' },
     child: { created: 'Subtask created' },
     skip: 'Stage skipped', noReason: 'no reason', iceFollow: 'same as project',
@@ -161,7 +162,7 @@ export const en: Messages = {
     field: {
       parent_id: 'Inside', starts_on: 'Start',
       ice_enabled: 'Card ICE',
-      estimate_hours: 'Estimate (h)',
+      estimate_hours: 'Estimate',
       due_date: 'Due date', title: 'Problem', impact: 'Desired impact', area_id: 'Area', owner_id: 'Card owner', exec_area_id: 'Executing area', measure_start: 'Measurement start',
       measure_end: 'Measurement end', kpi: 'KPI', goal: 'Goal', pivot: 'If we miss the goal', result_real: 'Actual result', hit: 'Goal hit?', impediments: 'Impediments',
       delivery: 'Delivery', evidence_data: 'Evidence', learned: 'Lesson learned', cancel_reason: 'Cancel reason',
@@ -330,6 +331,27 @@ export const en: Messages = {
   shortcuts: {
     title: 'Keyboard shortcuts', description: 'They work outside text fields.', page: 'On this screen', screens: 'Screens', general: 'General',
     help: 'Show shortcuts', goTo: 'Go to {screen}', search: 'Search and filter', newCard: 'New card', pending: 'Resolve pending items', command: 'Find a card, solution or screen',
+  },
+  chips: {
+    more: 'More actions', history: 'History',
+    owner: 'Owner', ownerNone: 'No owner',
+    area: 'Area', areaNone: 'No area', areaPick: 'Card area', execPick: 'Executing area',
+    health: { label: 'Health', none: 'No status', pick: 'How is it going?', note: 'Short note (optional)', noteHint: 'Type it before picking, if you want', last: 'Last: {who}, {date}', older: 'Older ones stay in the card History.' },
+    time: {
+      label: 'Time on {title}', none: 'Time', of: '{tracked} / {estimate}', withKids: '{total} with subtasks',
+      log: 'Log time', estimate: 'Estimate', entries: 'See entries', back: 'Back',
+      amount: 'How long?', amountHint: '45m, 1h30, 1.5', estimateLabel: 'Total estimate', day: 'Day', note: 'Note (optional)',
+      save: 'Log', saveEstimate: 'Save estimate', clearEstimate: 'Remove estimate', update: 'Save change',
+      invalid: "Couldn't read that. Use 45m, 1h30 or 1.5.", empty: 'No entries yet.', read: 'Read as {value}',
+    },
+    deps: { none: 'Dependencies', links: { one: '1 link', other: '{count} links' }, title: 'Dependencies and links', empty: 'Nothing linked. Search for the card this one depends on.', options: 'More options', blocking: 'Still blocking' },
+    missing: { one: '1 item left for {stage}', other: '{count} items left for {stage}' }, showMissing: 'See what is missing',
+  },
+  outcome: {
+    title: 'Expected result', metric: 'Metric it moves', pick: 'Pick a metric', search: 'Search metrics…', none: 'No metrics in Goals yet.',
+    noMatch: 'No metric with that name.', unlink: 'Remove {name}', now: 'now {value}', target: 'target {value}',
+    legacy: 'KPI as text', legacyHint: 'Written before metrics existed. Keep it or swap it for a metric.',
+    goal: 'Expected value', goalHint: 'E.g. 85', measure: 'Measurement', owner: 'Owner', exec: 'Executing area',
   },
   time: {
     start: 'Start timer on {title}', stop: 'Stop timer on {title}', running: 'Timer running', on: 'Timer on {title}',

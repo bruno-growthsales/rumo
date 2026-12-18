@@ -1,4 +1,4 @@
-import { useContext, useState, type CSSProperties } from 'react'
+import { useContext, useState, type CSSProperties, type ReactNode } from 'react'
 import { router } from '@inertiajs/react'
 import { ProjectContext } from './context'
 import { Check, Minus, Plus } from 'lucide-react'
@@ -57,17 +57,20 @@ type PickerProps = {
   need?: boolean
   disabled?: boolean
   label?: string
+  // Chip do topo do card: rosto + nome no lugar só do rosto.
+  children?: ReactNode
+  className?: string
 }
 
 // Botão com as iniciais que abre a lista de pessoas do projeto.
-export function PeoplePicker({ members, value, onChange, multiple = true, need, disabled, label }: PickerProps) {
+export function PeoplePicker({ members, value, onChange, multiple = true, need, disabled, label, children, className }: PickerProps) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const project = useContext(ProjectContext)
   label = label ?? t('people.owners')
   const chosen = members.filter((m) => value.includes(m.id))
   const text = chosen.length ? chosen.map((m) => m.name).join(', ') : t('people.nobody')
-  if (disabled || !onChange) return <span title={text} aria-label={`${label}: ${text}`}><Faces people={chosen} need={need} /></span>
+  if (disabled || !onChange) return <span title={text} aria-label={`${label}: ${text}`} className={className}><Faces people={chosen} need={need} />{children}</span>
   const pick = (id: number | null) => {
     if (id === null) onChange([])
     else if (!multiple) onChange(value.includes(id) ? [] : [id])
@@ -77,8 +80,9 @@ export function PeoplePicker({ members, value, onChange, multiple = true, need, 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className="rounded-full outline-offset-2" aria-label={`${label}: ${text}`} title={text}>
+        <button type="button" className={className ?? 'rounded-full outline-offset-2'} aria-label={`${label}: ${text}`} title={text}>
           <Faces people={chosen} need={need} />
+          {children}
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-64 p-1" align="start">

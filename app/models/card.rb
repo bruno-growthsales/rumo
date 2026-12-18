@@ -83,6 +83,15 @@ class Card < ApplicationRecord
   # ICE do card: nil segue o projeto.
   def ice? = ice_enabled.nil? ? project.ice_enabled? : ice_enabled
 
+  # Estimativa digitada como tempo ("1h30", "45min", "1,5"); o que não dá pra ler
+  # segue como texto e cai na validação de número.
+  def estimate_hours=(value)
+    super(value.is_a?(String) && value.strip.present? ? (Duration.hours(value) || value) : value)
+  end
+
+  # Métricas das Metas que o card promete mover (propostas ainda não contam).
+  def linked_metrics = card_metrics.reject(&:proposed?)
+
   def used_solutions = solutions.select(&:in_use)
   def open_solutions = used_solutions.reject(&:done)
 
@@ -152,22 +161,32 @@ class Card < ApplicationRecord
         req.("choose_solution", used.any?),
         req.("solutions_owner_due", used.any? && used.all? { |s| s.assignees.any? && s.effective_due }),
         req.("owner", owner_id.present?, "owner_id"),
-        req.("exec_area", exec_area_id.present?, "exec_area_id"),
-        req.("kpi", kpi.present?, "kpi"),
-        req.("goal", goal.present?, "goal"),
-        req.("measure_start", measure_start.present?, "measure_start"),
-        req.("measure_end", measure_end.present? && (measure_start.blank? || measure_end >= measure_start), "measure_end")
-      ] + links
+        req.("exec_area", exec_area_id.present?, "exec_area_id")
+      ] + outcome_requirements(req) + links
     when "executing"
       [ req.("finish_solutions", used.any? && used.all?(&:done)), req.("delivery", delivery.present?, "delivery") ]
     when "measuring"
       # Esperar o fim da medição só trava no modo trava; nos outros dá pra fechar antes.
-      over = project.lock_strict? ? [ req.("measure_over", measure_end.present? && today >= measure_end, nil, { date: measure_end&.iso8601 }) ] : []
+      over = project.lock_strict? && root? ? [ req.("measure_over", measure_end.present? && today >= measure_end, nil, { date: measure_end&.iso8601 }) ] : []
       over + [ req.("result", result_real.present?, "result_real"), req.("hit", hit.present?, "hit") ] + links
     else
       []
     end
   end
+
+  # Resultado esperado (métrica, valor esperado e medição): só no card raiz. A subtarefa
+  # mede pelo pai. KPI vale pelo texto (legado) ou por uma métrica das Metas ligada.
+  def outcome_requirements(req)
+    return [] unless root?
+    [
+      req.("kpi", kpi.present? || linked_metrics.any?, "kpi"),
+      req.("goal", goal.present?, "goal"),
+      req.("measure_start", measure_start.present?, "measure_start"),
+      req.("measure_end", measure_end.present? && (measure_start.blank? || measure_end >= measure_start), "measure_end")
+    ]
+  end
+
+  def root? = parent_id.nil?
 
   def missing(today = Date.current) = requirements(today).reject { |r| r[:ok] }
 

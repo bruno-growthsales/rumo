@@ -28,16 +28,15 @@ class TeamTest < ApplicationSystemTestCase
       click_on "Pedidos se perdem", match: :first
     end
 
-    within("[role=dialog]") do
-      click_on "Status"
-      within("section[aria-label='Status'] section[aria-label='Status']") do
-        assert_text "Esperando acesso"
-        click_on "No prazo"
-        fill_in "Nota curta (opcional)", with: "Acesso liberado"
-        click_on "Postar status"
-        assert_text "Acesso liberado"
-      end
+    # Saúde no chip do topo: nota escrita antes, um clique na opção posta.
+    within("[role=dialog]") { click_on "Saúde: Em risco" }
+    within("[data-slot=popover-content]") do
+      assert_text "Esperando acesso"
+      fill_in "Nota curta (opcional)", with: "Acesso liberado"
+      click_on "No prazo"
     end
+    assert_selector "[role=dialog] button[aria-label='Saúde: No prazo']"
+    assert_equal "Acesso liberado", StatusUpdate.order(:id).last.note
     assert_equal "on_track", StatusUpdate.latest_by_card([ @card.id ])[@card.id].health
     assert_equal "card", @project.activity_logs.reorder(:seq).last.via
   end
