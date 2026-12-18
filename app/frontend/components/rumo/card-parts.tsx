@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, ChevronRight, CornerDownRight, MoreHorizontal, Pencil, Plus } from 'lucide-react'
 import type { Card, IceMode, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { byRank, childrenOf, decision, iceScore, ideasOf, nota, solScore } from '@/lib/rumo'
+import { byRank, childrenOf, decision, iceScore, ideasOf, nota, showsIdeas, solScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -39,6 +39,11 @@ type Tree = {
 }
 const TreeContext = createContext<Tree | null>(null)
 const useTree = () => useContext(TreeContext)!
+
+// Esc dentro de um campo da lista (criar, renomear) só limpa ou fecha o campo, não o painel.
+export const keepLocalEscape = (e: KeyboardEvent) => {
+  if (e.target instanceof Element && e.target.closest('[data-escape-local]')) e.preventDefault()
+}
 
 // Abertos por card de cima, guardados enquanto a página vive (o Inertia recarrega os dados a cada ação).
 const OPEN = new Map<number, Set<number>>()
@@ -82,7 +87,7 @@ function AddInput({ label, hint, value, onValue, onAdd, onIndent, onOutdent, onC
   inputRef?: React.RefObject<HTMLInputElement | null>
 }) {
   return (
-    <div className="flex min-h-9 items-center gap-2 rounded-md pr-2 pl-8 focus-within:bg-paper-2">
+    <div data-escape-local className="flex min-h-9 items-center gap-2 rounded-md pr-2 pl-8 focus-within:bg-paper-2">
       <Plus className="size-4 shrink-0 text-muted-2" aria-hidden="true" />
       <Input
         ref={inputRef}
@@ -259,6 +264,7 @@ function SubtaskNode({ k, parent, siblings, index, depth }: { k: Card; parent: C
         {renaming ? (
           <Input
             autoFocus
+            data-escape-local
             value={title}
             className="ml-1 h-8 flex-1 bg-paper-3 text-sm"
             aria-label={t('card.kids.renameOf', { title: k.title })}
@@ -339,7 +345,7 @@ function SubtaskNode({ k, parent, siblings, index, depth }: { k: Card; parent: C
             <TimeChip card={k} size="sm" />
             <DepsChip card={k} size="sm" />
             {tree.extra?.(k)}
-            <button type="button" className="ml-auto inline-flex items-center gap-1 text-ink-3 hover:text-ink hover:underline" onClick={() => ctx.openCard(k.id)}>
+            <button type="button" className="ml-auto inline-flex items-center gap-1 text-ink-3 hover:text-ink hover:underline" onClick={() => ctx.openCard(k.id)} aria-label={t('card.kids.open', { title: k.title })}>
               {t('card.kids.openCard')} <ArrowUpRight className="size-3.5" aria-hidden="true" />
             </button>
           </div>
@@ -398,7 +404,7 @@ export function IdeaList({ card, via, extra }: { card: Card; via?: string; extra
   const v = via ?? ctx.via
   const ideas = [...ideasOf(card)].sort(byRank(mode))
   const used = card.solutions.filter((s) => s.inUse).length
-  const canEdit = card.canEdit && card.stage < 2
+  const canEdit = card.canEdit && showsIdeas(card) && card.stage < 4
   return (
     <section className="grid gap-1" aria-label={t('card.ideas')} data-testid="ideas">
       <PartHeader title={t('card.ideas')} done={0} total={0} addLabel={t('sol.newIdea')} onAdd={canEdit ? () => ctx.editSolution(card, null) : undefined}>
@@ -428,7 +434,7 @@ function IdeaRow({ card, s, ice, mode, locale, canUse, via }: { card: Card; s: S
         <span className="block truncate text-[15px] font-medium">{s.title}</span>
         {ice && <span className={cn('block truncate text-xs', d === 'skip' ? 'text-danger-2' : 'text-muted-foreground')}>{t(`decisions.${d}`)}</span>}
       </button>
-      <Faces people={peopleOf(ctx, s.assigneeIds)} />
+      {s.assigneeIds.length > 0 && <Faces people={peopleOf(ctx, s.assigneeIds)} />}
       {canUse && (
         <Button variant="outline" size="sm" onClick={() => api.useIdea(s.id, via)} aria-label={t('sol.useNamed', { title: s.title })}>
           {t('sol.use')}

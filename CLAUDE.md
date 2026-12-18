@@ -41,7 +41,7 @@ Duas sessões nunca editam a mesma pasta. A segunda trabalha num git worktree: `
 ## Domínio
 
 - `Project` tem `Area`s, `Membership`s (papéis `admin`, `gestor`, `colaborador`, `leitor`) e `Card`s.
-- `Card` é um problema que passa pelas etapas. Ele tem várias `Solution`s, e cada solução pode ter `Step`s. Soluções e passos usam `Assignable` pra ter responsáveis.
+- `Card` é um problema que passa pelas etapas. As subtarefas são cards filhos (`parent_id`), numa lista só em árvore; a caixinha é `Card#check!` (finaliza em qualquer fluxo, desmarcar volta à etapa registrada). `Solution` é ideia (ICE): `Solution#use!` cria a subtarefa com `cards.solution_id`. `Step` só existe até a remoção da tabela (convertido por `StepConversion`).
 - Priorização ICE em `Ice`. O projeto escolhe o modo `media` ou `produto`, e a nota do card é a da melhor solução.
 - `Project#flow`: `problems` (etapas com travas em `Card#requirements`) ou `tasks` (sem travas, `cards.due_date` próprio, subtarefa nasce em uso). `Project#ice_enabled` desligado tira a nota exigida e esconde o ICE no cliente (`ctx.iceOf`).
 - "Todos os projetos" (`projects#index`) junta os projetos escolhidos em `?p=` (guardado em `session[:combined]`).

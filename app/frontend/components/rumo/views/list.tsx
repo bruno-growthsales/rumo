@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import type { Card, Color, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { COLORS, DECISION_COLOR, byCardRank, byRank, cardScore, childrenOf, columnName, decision, dueOf, ideasOf, lateSub, nota, openSubs, progress, rootsOf, solScore } from '@/lib/rumo'
+import { COLORS, DECISION_COLOR, byCardRank, byRank, cardScore, childrenOf, columnName, decision, dueOf, ideasOf, lateSub, nota, openSubs, progress, rootsOf, showsIdeas, solScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Bar, DateRange, Pill } from '../bits'
@@ -123,7 +123,7 @@ export function ListView({ cards }: { cards: Card[] }) {
     const open = !closed[c.id]
     const cells = cardCells(c)
     // Ideias só até o Planejamento (no fluxo de tarefas, só com ICE); as usadas já são subtarefas.
-    const sorted = c.stage < 2 && (!c.task || c.ice) ? [...ideasOf(c)].sort(byRank(ctx.modeOf(c))) : []
+    const sorted = showsIdeas(c) ? [...ideasOf(c)].sort(byRank(ctx.modeOf(c))) : []
     // No Planejamento, com alguma ideia já usada, as outras ficam em "N não escolhidas".
     const fold = c.stage > 0 && c.solutions.some((s) => s.inUse)
     // Subtarefas (cards filhos) logo abaixo das ideias, recuadas (recolhem junto com o pai).
@@ -143,7 +143,7 @@ export function ListView({ cards }: { cards: Card[] }) {
             <BlockedBadge card={c} />
             {ctx.all && !depth && <span className="shrink-0 truncate text-xs text-muted-foreground">{ctx.scopeOf(c).name}</span>}
             {kids.length > 0 && <span className="shrink-0 font-mono text-xs text-muted-foreground" aria-label={t('n.children', { count: kids.length })}>{kids.length}</span>}
-            {c.canEdit && c.stage < 2 && (!c.task || c.ice) && (
+            {c.canEdit && showsIdeas(c) && (
               <button type="button" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-brand hover:bg-brand-50" onClick={() => ctx.quickCard(c.id, true)} aria-label={t('sol.newIdea')}>
                 <Plus className="size-4" />
               </button>

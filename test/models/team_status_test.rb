@@ -14,11 +14,11 @@ class TeamStatusTest < ActiveSupport::TestCase
     travel 6.days
     rows = TeamStatus.new([ @project ]).people.index_by { it[:user][:name] }
     ana = rows["Ana Souza"]
-    # O card, a subtarefa que veio da ideia (responsável: Ana) e o outro aberto.
-    assert_equal 3, ana[:load]
+    # O card e o outro aberto; a subtarefa da ideia (da Ana) conta pelo card de cima.
+    assert_equal 2, ana[:load]
     assert_equal [ @card.id ], ana[:doing].map { it[:id] }
-    # O card (prazo vem da subtarefa) e a própria subtarefa, ambos da Ana.
-    assert_equal [ @card.id, @card.children.sole.id ], ana[:late].map { it[:id] }
+    # O prazo do card vem da subtarefa aberta.
+    assert_equal [ @card.id ], ana[:late].map { it[:id] }
     assert_equal [ @card.id ], ana[:stale].map { it[:id] }
     assert_equal "at_risk", ana[:health][:health]
     assert_equal 0, rows["Caio Lima"][:load]

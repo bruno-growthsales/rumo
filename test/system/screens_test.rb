@@ -81,31 +81,31 @@ class ScreensTest < ApplicationSystemTestCase
     assert_equal [ 8, 8, 8 ], [ sol.impact, sol.confidence, sol.ease ]
   end
 
-  test "fazer mostra quantas vezes o prazo foi remarcado" do
+  test "fazer mostra a subtarefa atrasada" do
     Current.session = users(:one).sessions.create!
     @card.move_to!(2)
-    sol = @card.solutions.first
     late = Date.current - 2
-    @card.log!(kind: "acao", what: "solution.due_on", from: (late - 5).iso8601, to: (late - 1).iso8601, solution: sol)
-    @card.log!(kind: "acao", what: "solution.due_on", from: (late - 1).iso8601, to: late.iso8601, solution: sol)
-    sol.update_columns(due_on: late)
+    @card.children.sole.update!(due_date: late)
     Current.reset
 
     sign_in users(:one)
     visit "/projects/#{@project.id}/fazer"
-    assert_selector ".text-danger-2", text: /\Aatrasada desde #{late.day} \S+ · remarcada 2 vezes\z/
+    assert_selector ".text-danger-2", text: /\Aatrasada desde #{late.day} \S+\z/
   end
 
-  test "lista edita o responsável e as datas na própria linha" do
+  test "lista edita as datas da ideia na própria linha" do
+    Current.session = users(:one).sessions.create!
+    idea = @card.add_solution!(title: "Planilha compartilhada", impact: 5, confidence: 5, ease: 5, due_on: Date.current + 3)
+    Current.reset
     sign_in users(:one)
     click_on "Lista"
-    sol = @card.solutions.first
-    find("button[aria-label^='Datas de #{sol.title}']").click
+    click_on "1 não escolhida"
+    find("button[aria-label^='Datas de #{idea.title}']").click
     within("[data-slot=popover-content]") do
       day = (Date.current + 1).day.to_s
       first("button", text: /\A#{day}\z/).click
       first("button", text: /\A#{day}\z/).click
     end
-    assert_equal Date.current + 1, sol.reload.due_on
+    assert_equal Date.current + 1, idea.reload.due_on
   end
 end

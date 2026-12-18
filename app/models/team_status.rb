@@ -33,7 +33,10 @@ class TeamStatus
     @today = today
     scope = Card.open.where(project: projects).includes(:project, :owner, children: [ :owner, :children ])
     scope = scope.where(area_id:) if area_id.present?
+    # Subtarefa cujo card de cima também está aberto conta por ele (não duas vezes).
     @cards = scope.order(:project_id, :position, :id).to_a
+    ids = @cards.to_set(&:id)
+    @cards.reject! { ids.include?(it.parent_id) }
     @idle = self.class.last_activity(@cards.map(&:id))
     @latest = StatusUpdate.latest_by_card(@cards.map(&:id))
   end

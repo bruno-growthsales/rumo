@@ -50,7 +50,7 @@ Each stage has a gate: a card only moves on when it has what the next stage need
 |---|---|
 | **Board** | Kanban or list, filters by status, decision, stage, area and person. Manual ordering by drag and drop. |
 | **Decide** | Ideas ranked by ICE score, as an average (0–10) or a product (0–1000). |
-| **Do** | Who does what and by when, with steps, owners and "blocked" flags. |
+| **Do** | Who does what and by when, with subtasks, owners and due dates. |
 | **Measure** | Goal versus actual result, over a measurement period. |
 | **BI** | Overview by area, stage, person, decision and delays. |
 | **Chained history** | Every change is a record holding the SHA-256 of the previous one. Editing the database by hand breaks the chain, and Rumo shows it. Export it as signed JSON and verify it anywhere. |
@@ -58,7 +58,7 @@ Each stage has a gate: a card only moves on when it has what the next stage need
 | **Roles** | Admin, manager, contributor and viewer. |
 | **Import** | ICE spreadsheet as CSV, headers in English, Portuguese or Spanish. |
 | **Your board** | Custom stage names and colors, and list columns, per project. |
-| **Subtasks and steps** | Any task breaks down as Task › Subtasks (child tasks, any depth, each with its own stage, owner and dates) › Steps (a checklist with optional owner and due date). A step that grows turns into a subtask. Progress counts steps, subtasks and solutions in use. |
+| **Subtasks** | One list per card, as a tree: each item is a child task (checkbox + title; expand it for owner, dates, health, time and its own subtasks), created inline at any level. Ticking finishes it in any flow; unticking sends it back to its previous stage. In the problems flow, using an idea turns it into a subtask that keeps the ICE score. Progress counts subtasks. |
 | **Tasks mode** | A project can work as a task list: cards move freely between stages, with owner, due date and subtasks, and show up in Do even without subtasks. ICE can be turned off per project and disappears from the screens. |
 | **Projects together** | Choose which projects (or companies) show on the same board, with each one's permissions. |
 | **MCP for AI** | Assistants such as Claude or Cursor query, analyze and act on tasks with a personal token (Settings › Profile), with your permissions and everything in the history. |
@@ -139,7 +139,7 @@ To keep the token out of the command, use a `.mcp.json` in the project and expor
 }
 ```
 
-Tools: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (with `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask` (child task), `add_step`, `update_step`, `step_to_subtask`, `set_step_done`, `add_solution`, `update_solution`, `team_status`, `post_status_update`, `get_journey`.
+Tools: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (with `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask` (child task at any depth), `set_subtask_done`, `add_solution` (idea), `use_idea`, `update_solution`, `add_step`/`update_step`/`set_step_done` (deprecated aliases that work on subtasks), `team_status`, `post_status_update`, `get_journey`.
 
 Time: `get_time_report` (days per stage, lead and cycle time, stale tasks and time per person, all derived from the history), `start_timer` and `stop_timer` (optional timer, one running per person).
 
@@ -184,7 +184,7 @@ Everything is configured through environment variables, and no secrets live in t
 ```
 app/models/
   card.rb              stages, gates (requirements) and field history
-  solution.rb, step.rb ideas/solutions, steps and owners
+  solution.rb          ideas (using one creates a subtask)
   ice.rb               ICE score and decision
   activity_log.rb      chained history (SHA-256), append-only
   activity_export.rb   signed export and verification

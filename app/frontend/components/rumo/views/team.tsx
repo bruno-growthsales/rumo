@@ -17,7 +17,9 @@ export const idleDays = (c: Card, today: string) => day(today) - day(c.lastActiv
 
 // Uma linha por pessoa da tela, com os cards abertos (já filtrados pela barra de filtros).
 export function teamOf(cards: Card[], ctx: Ctx): TeamRow[] {
-  const open = cards.filter((c) => c.stage < 4)
+  // Subtarefa cujo card de cima também está na tela conta por ele (não duas vezes).
+  const ids = new Set(cards.filter((c) => c.stage < 4).map((c) => c.id))
+  const open = cards.filter((c) => c.stage < 4 && !(c.parentId && ids.has(c.parentId)))
   const staleAfter = (c: Card) => ctx.scopeOf(c).staleDays ?? ctx.project.staleDays
   return ctx.project.members
     .map((member) => {

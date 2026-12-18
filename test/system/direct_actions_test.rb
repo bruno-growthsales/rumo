@@ -52,7 +52,7 @@ class DirectActionsTest < ApplicationSystemTestCase
     assert_no_button "Finalizar Pedidos se perdem"
   end
 
-  test "fazer: título do card abre o card e o nome da solução abre a solução" do
+  test "fazer: título do card abre o card e o nome da subtarefa abre a subtarefa" do
     project = build_project(admin: users(:one))
     Current.session = users(:one).sessions.create!
     planned_card(project).move_to!(2)
@@ -67,7 +67,10 @@ class DirectActionsTest < ApplicationSystemTestCase
     assert_no_selector "[role=dialog]"
 
     click_on "Canal único"
-    within("[role=dialog]") { assert_selector "h2", text: "Editar solução" }
+    within("[role=dialog]") do
+      assert_selector "h2", text: "Canal único"
+      within("nav[aria-label='Dentro de']") { assert_text "Pedidos se perdem" }
+    end
   end
 
   test "decidir: título do card abre o card e o nome da ideia abre a ideia" do

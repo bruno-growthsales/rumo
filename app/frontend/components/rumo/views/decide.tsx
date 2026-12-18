@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Card, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { byRankAcross, decision, iceText, ideasOf, nota, solScore } from '@/lib/rumo'
+import { byRankAcross, decision, iceText, ideasOf, nota, showsIdeas, solScore } from '@/lib/rumo'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { Empty } from '../bits'
@@ -16,7 +16,7 @@ export function Decide({ cards }: { cards: Card[] }) {
   // Cada ideia usa o modo ICE do projeto do card; juntando projetos, a ordem usa a nota de 0 a 1.
   const modeOf = ctx.modeOf
   const ideas = cards
-    .filter((c) => c.stage < 2 && (!c.task || c.ice))
+    .filter(showsIdeas)
     .flatMap((c) => ideasOf(c).map((s) => ({ c, s })))
     .sort(byRankAcross(modeOf))
   const top = ideas.filter(({ c, s }) => decision(solScore(s, modeOf(c)), modeOf(c)) !== 'skip')

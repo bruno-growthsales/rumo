@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Info, Plus } from 'lucide-react'
 import type { Card } from '@/types'
 import { api } from '@/lib/actions'
-import { byRank, decision, iceText, ideasOf, nota, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
+import { byRank, decision, iceText, ideasOf, nota, showsIdeas, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { IceSliders, type Ice } from './ice'
 import { DateRange } from './bits'
 import { PeoplePicker } from './person'
-import { SubtaskTree } from './card-parts'
+import { SubtaskTree, keepLocalEscape } from './card-parts'
 import { MissingLinks, TextField, goToRequirement } from './card-drawer'
 import { useProject } from './context'
 import { Segmented } from './segmented'
@@ -74,7 +74,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
     else goToRequirement(r, c, ctx.editSolution)
   }
   // Ideias: nos problemas até o Planejamento; nas tarefas, só com ICE no card.
-  const showIdeas = task ? ice : c.stage < 2
+  const showIdeas = showsIdeas(c)
   const sols = [...ideasOf(c)].sort(byRank(mode))
   const canAdd = c.canEdit && showIdeas
   const showForm = canAdd && (c.stage === 0 || adding)
@@ -175,7 +175,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto bg-paper p-0 sm:max-w-[720px]">
+      <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto bg-paper p-0 sm:max-w-[720px]" onEscapeKeyDown={keepLocalEscape}>
         <div className="px-4 pt-6 pb-4 sm:px-6">
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2 pr-8">
             <p className={cn('text-sm', why ? 'text-brand' : 'text-muted-foreground')} role={queue ? 'status' : undefined}>

@@ -40,6 +40,9 @@ export const byCardRank = (modeOf: (c: Card) => IceMode) => (a: Card, b: Card) =
 
 // Ideias ainda não escolhidas (a usada virou subtarefa).
 export const ideasOf = (c: Card) => c.solutions.filter((s) => !s.inUse)
+// Onde as ideias aparecem: nos problemas até o Planejamento (até decidir); nas tarefas, só com
+// ICE ligado no próprio card (ou se ele já tem ideias).
+export const showsIdeas = (c: Card) => (c.task ? c.iceEnabled === true || ideasOf(c).length > 0 : c.stage < 2)
 // Subtarefas diretas (não canceladas) e as que faltam fazer.
 export const used = (c: Card) => c.subtasks
 export const openSubs = (c: Card) => c.subtasks.filter((s) => !s.done)
@@ -120,6 +123,8 @@ export function pendings(cards: Card[], modeOf: (c: Card) => IceMode, today: str
   const why = (c: Card): [number, Pending['key'], string?] | null => {
     const mode = modeOf(c)
     const due = dueOf(c)
+    // Subtarefa é item da lista do card de cima: só o atraso vira pendência.
+    if (c.parentId) return c.stage < 4 && c.dueDate && c.dueDate < today ? [0, 'late', c.dueDate] : null
     if (c.stage === 2 && due && openSubs(c).length && due < today) return [0, 'late', due]
     if (c.stage === 2 && openSubs(c).some((x) => x.blocked)) return [0, 'blocked']
     if (c.stage === 2 && openSubs(c).some((x) => !x.ownerId || !x.dueOn)) return [1, 'loose']

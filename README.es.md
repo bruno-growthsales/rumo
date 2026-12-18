@@ -50,7 +50,7 @@ Cada etapa tiene un control: la tarjeta solo avanza cuando tiene lo que pide la 
 |---|---|
 | **Tablero** | Kanban o lista, filtros por situación, decisión, etapa, área y persona. Orden manual arrastrando las tarjetas. |
 | **Decidir** | Ideas ordenadas por puntaje ICE, como promedio (0 a 10) o producto (0 a 1000). |
-| **Hacer** | Quién hace qué y hasta cuándo, con pasos, responsables y bloqueos. |
+| **Hacer** | Quién hace qué y hasta cuándo, con subtareas, responsables y plazos. |
 | **Medir** | Meta contra resultado, con período de medición. |
 | **BI** | Vista por área, etapa, persona, decisión y atrasos. |
 | **Historial encadenado** | Cada cambio es un registro con el SHA-256 del anterior. Modificar la base a mano rompe la cadena, y Rumo lo avisa. Expórtala como JSON firmado y verifícala en cualquier lugar. |
@@ -58,7 +58,7 @@ Cada etapa tiene un control: la tarjeta solo avanza cuando tiene lo que pide la 
 | **Roles** | Administrador, gestor, colaborador y lector. |
 | **Importación** | Planilla ICE en CSV, con encabezados en español, portugués o inglés. |
 | **Tu tablero** | Nombres y colores de etapas y columnas de la lista, por proyecto. |
-| **Subtareas y pasos** | Toda tarea se divide en Tarea › Subtareas (tarjetas hijas, en los niveles que hagan falta, cada una con etapa, responsable y fechas) › Pasos (checklist con responsable y plazo opcionales). Un paso que crece se convierte en subtarea. El progreso cuenta pasos, subtareas y soluciones en uso. |
+| **Subtareas** | Una lista por tarjeta, en árbol: cada ítem es una tarjeta hija (casilla + título; abierta, muestra responsable, fechas, salud, tiempo y sus propias subtareas), creada ahí mismo en cualquier nivel. Marcarla la termina en cualquier flujo; desmarcarla la devuelve a la etapa anterior. En los problemas, usar una idea la convierte en subtarea, con el puntaje ICE. El progreso cuenta las subtareas. |
 | **Modo tareas** | Un proyecto puede funcionar como lista de tareas: las tarjetas pasan libremente entre etapas, con responsable, plazo y subtareas, y aparecen en Hacer aunque no tengan subtareas. ICE se puede desactivar por proyecto y desaparece de las pantallas. |
 | **Varios proyectos juntos** | Elige qué proyectos (o empresas) aparecen en el mismo tablero, con los permisos de cada uno. |
 | **MCP para IA** | Asistentes como Claude o Cursor consultan, analizan y actúan sobre las tareas con un token personal (Configuración › Perfil), con tus permisos y todo en el historial. |
@@ -139,7 +139,7 @@ Para no dejar el token en el comando, usa un `.mcp.json` en el proyecto y export
 }
 ```
 
-Herramientas: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (con `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask` (subtarea: tarjeta hija), `add_step`, `update_step`, `step_to_subtask`, `set_step_done`, `add_solution`, `update_solution`, `team_status`, `post_status_update`, `get_journey`.
+Herramientas: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (con `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask` (subtarea: tarjeta hija, en cualquier nivel), `set_subtask_done`, `add_solution` (idea), `use_idea`, `update_solution`, `add_step`/`update_step`/`set_step_done` (alias antiguos, operan en subtareas), `team_status`, `post_status_update`, `get_journey`.
 
 Tiempo: `get_time_report` (días por etapa, lead y cycle time, tarjetas paradas y tiempo por persona, todo sacado del historial), `start_timer` y `stop_timer` (cronómetro opcional, uno abierto por persona).
 
@@ -184,7 +184,7 @@ Todo se configura con variables de entorno, sin secretos en el repositorio (`con
 ```
 app/models/
   card.rb              etapas, controles (requisitos) e historial de campos
-  solution.rb, step.rb ideas/soluciones, pasos y responsables
+  solution.rb          ideas (usar una crea la subtarea)
   ice.rb               puntaje ICE y decisión
   activity_log.rb      historial encadenado (SHA-256), solo agrega
   activity_export.rb   exportación firmada y verificación

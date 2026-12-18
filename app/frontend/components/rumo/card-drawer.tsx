@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, History, MoreHorizontal, ShieldCheck, Trash2, X } from 'lucide-react'
 import type { Card, CardHistory, Requirement, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { ancestorsOf, childrenOf, progress, reqText } from '@/lib/rumo'
+import { ancestorsOf, childrenOf, progress, reqText, showsIdeas } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
@@ -22,7 +22,7 @@ import { TimeChip } from './time'
 import { DepsChip } from './links'
 import { AreaChip, OwnerChip, StageChip } from './chip'
 import { Outcome, REVEAL_FIELD } from './outcome'
-import { Fold, IdeaList, SubtaskTree } from './card-parts'
+import { Fold, IdeaList, SubtaskTree, keepLocalEscape } from './card-parts'
 
 // Clicar no aviso (ex.: "Desfazer") não fecha o painel.
 const keepForToast = (e: { target: EventTarget | null; preventDefault: () => void }) => {
@@ -317,7 +317,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   const f = (k: string) => t(`card.fields.${k}` as Key)
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" showCloseButton={false} onFocusOutside={(e) => e.preventDefault()} onPointerDownOutside={keepForToast} className={cn('w-full gap-0 overflow-hidden bg-paper p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[600px]', hist && 'data-[side=right]:lg:max-w-[1060px]')}>
+      <SheetContent side="right" showCloseButton={false} onFocusOutside={(e) => e.preventDefault()} onPointerDownOutside={keepForToast} onEscapeKeyDown={keepLocalEscape} className={cn('w-full gap-0 overflow-hidden bg-paper p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[600px]', hist && 'data-[side=right]:lg:max-w-[1060px]')}>
         <div className="flex h-full min-h-0">
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-center gap-2 border-b px-4 py-3">
@@ -423,9 +423,9 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
 
               {/* Lista única de subtarefas (em árvore) logo abaixo do título, com o "+" sempre à vista.
                   Ideias: nos problemas até o Planejamento; nas tarefas, só com ICE no card. */}
-              {!task && stage < 2 && <IdeaList card={c} extra={<IceToggle card={c} projectIce={scope.iceEnabled} />} />}
+              {!task && showsIdeas(c) && (!c.parentId || c.solutions.length > 0) && <IdeaList card={c} extra={<IceToggle card={c} projectIce={scope.iceEnabled} />} />}
               <SubtaskTree card={c} />
-              {task && c.ice && <IdeaList card={c} />}
+              {task && showsIdeas(c) && <IdeaList card={c} />}
 
               {task && (
                 <Section title={t('card.details')} current>

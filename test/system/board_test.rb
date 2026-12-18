@@ -90,13 +90,14 @@ class BoardTest < ApplicationSystemTestCase
   test "modal rápido de um card em execução pede a entrega" do
     @card.move_to!(2)
     sign_in users(:one)
-    find("button[aria-label='Nova solução em Pedidos se perdem']").click
+    find("button[aria-label='Nova subtarefa em Pedidos se perdem']").click
     within("[role=dialog]") do
-      assert_field "Nova solução"
+      assert_field "Nova subtarefa"
       fill_in "Entrega realizada", with: "Canal único no ar"
-      click_on "Descartar"
-      assert_no_field "Nova solução"
+      find_field("Entrega realizada").send_keys(:tab)
     end
+    # Salva ao sair do campo: espera o pedido chegar.
+    30.times { @card.reload.delivery.present? ? break : sleep(0.1) }
     assert_equal "Canal único no ar", @card.reload.delivery
   end
 
