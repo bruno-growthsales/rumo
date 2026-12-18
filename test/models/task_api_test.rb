@@ -87,4 +87,17 @@ class TaskApiTest < ActiveSupport::TestCase
     assert_equal Date.new(2027, 2, 15), other.reload.due_date
     assert_equal Date.new(2027, 1, 31), @card.reload.due_date
   end
+
+  test "MCP só pendura card em pai que a pessoa pode editar e acessa" do
+    @card.update_columns(stage: 1)
+    api = TaskApi.new(users(:two))
+    own = @project.cards.create!(title: "Do colaborador", creator: users(:two))
+    assert_raises(TaskApi::Denied) { api.create_task(parent_id: @card.id, title: "Filho") }
+    assert_raises(TaskApi::Denied) { api.create_many(tasks: [ { parent_id: @card.id, title: "Filho" } ]) }
+    assert_raises(TaskApi::Denied) { api.update_task(id: own.id, parent_id: @card.id) }
+    alien = build_project(admin: users(:one)).cards.create!(title: "Alheio")
+    error = assert_raises(TaskApi::Error) { api.update_task(id: own.id, parent_id: alien.id) }
+    assert_match "not found", error.message
+    assert_nil own.reload.parent_id
+  end
 end

@@ -79,4 +79,13 @@ class SubtasksTest < ActiveSupport::TestCase
     assert_includes whats, [ "field.due_date", "2027-01-20" ]
     assert @project.activity_intact?
   end
+
+  test "filho nunca fica em projeto diferente do pai" do
+    child = @project.cards.create!(title: "Filho", parent: @root)
+    child.project = build_project(admin: users(:one))
+    assert_not child.valid?
+    assert child.errors.of_kind?(:parent, :other_project)
+    other = build_project(admin: users(:one))
+    assert_not Card.new(title: "X", project: other, parent: @root).valid?
+  end
 end

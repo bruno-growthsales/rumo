@@ -48,4 +48,18 @@ class SubtasksControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ @parent.id, "2027-01-01" ], cards[child.id].values_at("parentId", "startsOn")
     assert_equal [ 0, 1 ], cards[@parent.id].values_at("childrenDone", "childrenTotal")
   end
+
+  test "colaborador não pendura card em pai que não pode editar, nem em pai alheio" do
+    @parent.update_columns(stage: 1)
+    own = @project.cards.create!(title: "Meu card", creator: users(:two))
+    alien = build_project(admin: users(:one)).cards.create!(title: "Outro projeto")
+    sign_in_as users(:two)
+    assert_no_difference -> { Card.count } do
+      post project_cards_path(@project), params: { title: "Filho", parent_id: @parent.id }
+    end
+    patch card_path(own), params: { parent_id: @parent.id }
+    assert_nil own.reload.parent_id
+    patch card_path(own), params: { parent_id: alien.id }
+    assert_nil own.reload.parent_id
+  end
 end

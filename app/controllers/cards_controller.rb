@@ -6,6 +6,7 @@ class CardsController < ApplicationController
   def create
     project = Current.user.projects.find(params[:project_id])
     return deny! unless Permission.new(Current.user, project).can_create?
+    return deny! unless parent_allowed?(params[:parent_id])
 
     idea = params[:idea].presence&.permit(:title, :impact, :confidence, :ease, :evidence)
     card = project.create_card!(params.permit(:title, :impact, :area_id, :origin_card_id, :owner_id, :starts_on, :due_date, :stage, :ice_enabled, :parent_id), creator: Current.user, idea:)
@@ -26,6 +27,7 @@ class CardsController < ApplicationController
 
   def update
     return deny! unless permission.can_edit?(@card)
+    return deny! unless parent_allowed?(params[:parent_id])
     @card.update(params.permit(*FIELDS)) ? redirect_back_or_to(project_path(@card.project)) : back_with_errors(@card)
   end
 
@@ -80,6 +82,14 @@ class CardsController < ApplicationController
   end
 
   private
+    # Pendurar um card em outro pede poder editar o pai, buscado só nos projetos da pessoa.
+    # Pai de outro projeto ainda é barrado pela validação do Card.
+    def parent_allowed?(parent_id)
+      return true if parent_id.blank?
+      parent = Card.where(project: Current.user.projects).find_by(id: parent_id)
+      !!parent && Permission.new(Current.user, parent.project).can_edit?(parent)
+    end
+
     def set_card
       @card = Card.where(project: Current.user.projects).find(params[:id])
       @current_project = @card.project

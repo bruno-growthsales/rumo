@@ -123,6 +123,11 @@ class TaskApi
     attrs = fields.stringify_keys.slice(*CARD_FIELDS)
     raise Error, "nothing to update (fields: #{CARD_FIELDS.join(', ')})" if attrs.empty?
     attrs["impact"] = attrs.delete("description") if attrs.key?("description")
+    # Novo pai: precisa existir nos projetos da pessoa e ela precisa poder editá-lo.
+    if attrs["parent_id"].present?
+      parent = find_card(attrs["parent_id"])
+      deny! unless permission(parent.project).can_edit?(parent)
+    end
     card.update!(attrs)
     task(card.id)
   end
@@ -200,6 +205,7 @@ class TaskApi
 
     def build_task(title:, project_id: nil, parent_id: nil, description: nil, area_id: nil, owner_id: nil, starts_on: nil, due_date: nil, first_subtask: nil, stage: nil, ice_enabled: nil)
       parent = parent_id.present? ? find_card(parent_id) : nil
+      deny! if parent && !permission(parent.project).can_edit?(parent)
       raise Error, "send project_id or parent_id" if !parent && project_id.blank?
       raise Error, "parent task #{parent.id} is in project #{parent.project_id}" if parent && project_id.present? && project_id.to_i != parent.project_id
       project = parent&.project || user.projects.find_by(id: project_id) || raise(Error, "project #{project_id} not found")
