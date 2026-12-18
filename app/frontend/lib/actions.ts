@@ -48,4 +48,6 @@ export const api = {
   link: (cardId: number, data: { other_id: number; kind: string; dependency?: string; lag_days?: number }, via?: string, onSuccess?: () => void, onError?: (errors: Record<string, string>) => void) =>
     send('post', `/cards/${cardId}/links`, data, { via, onSuccess, onError }),
   unlink: (id: number, via?: string) => send('delete', `/card_links/${id}`, {}, { via }),
+  // Gantt: início e prazo (a regra do set_dates); push empurra as sucessoras em conflito.
+  dates: (id: number, dates: { starts_on?: string; due_date?: string }, push = false, via = 'gantt') => send('patch', `/cards/${id}/dates`, push ? { ...dates, push: 1 } : dates, { via }),
 }

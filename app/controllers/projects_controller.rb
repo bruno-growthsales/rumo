@@ -1,12 +1,12 @@
 class ProjectsController < ApplicationController
-  VIEWS = %w[quadro decidir fazer medir bi equipe].freeze
+  VIEWS = %w[quadro decidir fazer medir bi equipe cronograma].freeze
 
   def show
     project = current_project
     render inertia: "projects/show", props: {
       view: chosen_view,
       permission: permission.to_h,
-      project: InertiaRails.live(project) { ProjectSnapshot.new(project, Current.user).to_h },
+      project: InertiaRails.live(project) { with_gantt(ProjectSnapshot.new(project, Current.user).to_h, [ project ]) },
       openCardId: params[:card]&.to_i,
       history: -> { card_history(project.cards, params[:card]) },
       # Projetos onde dá pra criar problema, com as áreas de cada um (seletor do Novo problema).
@@ -38,7 +38,7 @@ class ProjectsController < ApplicationController
     render inertia: "projects/show", props: {
       view: chosen_view,
       permission: snapshot.permission,
-      project: InertiaRails.live(streams: projects) { AllProjectsSnapshot.new(projects, Current.user, combined: combined.any?).to_h },
+      project: InertiaRails.live(streams: projects) { with_gantt(AllProjectsSnapshot.new(projects, Current.user, combined: combined.any?).to_h, projects) },
       combined:,
       openCardId: params[:card]&.to_i,
       history: -> { card_history(Card.where(project: projects), params[:card]) },
@@ -86,6 +86,14 @@ class ProjectsController < ApplicationController
     end
 
     def chosen_view = VIEWS.include?(params[:view]) ? params[:view] : "quadro"
+
+    # Cronograma: caminho crítico e conflitos de datas, só na tela do Gantt. Vai junto do
+    # projeto para atualizar no tempo real com os cards.
+    def with_gantt(snapshot, projects)
+      return snapshot unless chosen_view == "cronograma"
+      cards = Card.where(project: projects).includes(incoming_links: :from_card)
+      snapshot.merge(gantt: Gantt.new(cards).to_client)
+    end
 
     # Período do BI em dias (30, 90 ou 365), contado até hoje.
     def time_report(projects)

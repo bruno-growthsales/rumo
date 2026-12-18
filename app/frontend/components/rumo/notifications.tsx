@@ -33,7 +33,7 @@ export function NotificationsBell() {
   const { notifications = [], projects = [], auth } = page.props
   const [open, setOpen] = useState(false)
   // A fila só existe dentro de um projeto (precisa dos cards na tela).
-  const onProject = /^\/projects\/\d+(\/(decidir|fazer|medir|bi|equipe))?$/.test(page.url.split('?')[0])
+  const onProject = /^\/projects\/\d+(\/(decidir|fazer|medir|bi|equipe|cronograma))?$/.test(page.url.split('?')[0])
   const projectId = Number(page.url.match(/^\/projects\/(\d+)/)?.[1]) || projects[0]?.id
   const unread = notifications.filter((n) => !n.seen)
   const stage = (i: number) => t(`stages.${['idea', 'planning', 'executing', 'measuring', 'finished', 'canceled'][i]}` as Key)

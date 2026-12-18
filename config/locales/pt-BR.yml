@@ -68,6 +68,7 @@ pt-BR:
     api_token_created: "Token criado. Copie agora: ele não aparece de novo."
     api_token_revoked: Token revogado
     denied: Seu tipo de cadastro não permite essa mudança
+    push_denied: "Sem permissão para empurrar: %{titles}"
     saved: Salvo
     project_created: Projeto criado
     project_removed: Projeto removido

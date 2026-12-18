@@ -172,7 +172,7 @@ export const en: Messages = {
     step: { done: { on: 'Step done', off: 'Step reopened' } },
     usage: { in_use: 'in use', queued: 'queued' },
     empty: 'empty',
-    via: { mcp: 'MCP (AI)', ai: 'AI agent', board: 'Board', list: 'List', card: 'Card', quick: 'Quick view', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI', queue: 'To-dos', new_problem: 'New problem', mobile: 'Mobile', import: 'Import', strategy: 'Goals', api: 'API', team: 'Team' },
+    via: { mcp: 'MCP (AI)', ai: 'AI agent', board: 'Board', list: 'List', card: 'Card', quick: 'Quick view', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI', queue: 'To-dos', new_problem: 'New problem', mobile: 'Mobile', import: 'Import', strategy: 'Goals', api: 'API', team: 'Team', gantt: 'Schedule' },
     system: 'System',
   },
   team: {
@@ -184,6 +184,22 @@ export const en: Messages = {
     status: { title: 'Status', add: 'Update status', health: 'How is it going?', note: 'Short note (optional)', post: 'Post status', empty: 'No updates yet.' },
     log: 'Status: {health}', notice: 'A status update was requested',
     staleDays: 'Days without activity before asking for status', staleDaysHint: 'A card in Executing with no activity for this long asks its owner for an update and shows as stale on the Team tab.',
+  },
+  // Schedule tab (Gantt) and objective journey.
+  gantt: {
+    tab: 'Schedule', q: 'What holds the deadline?', a: '{critical} on the critical path, {conflicts} with date conflicts. Expected end on {date}.', none: 'No card has dates yet.',
+    help: 'Bars run from each card\'s start to its due date. Drag a bar to move its dates or its ends to change start and finish. With the keyboard: arrows move one day; Shift + arrows change the due date; Alt + arrows, the start.\nCritical path: cards with no slack until the end. Conflict: starts before its dependencies allow.',
+    scale: 'Scale', day: 'Day', week: 'Week', month: 'Month', push: 'Push dependents', pushHint: 'When you move a card, successors that would conflict go to the earliest dates.',
+    today: 'Today', critical: 'Critical path', late: 'Late', conflict: 'Date conflict', earliest: 'Earliest possible: {range}', done: 'Finished',
+    undated: 'No dates', undatedHint: 'Cards without start or due date. Set them to enter the schedule.', define: 'Set dates', defineFor: 'Set dates of {title} (today)',
+    bar: '{title}: {range}', barHint: 'Arrows move; Shift changes the due date; Alt changes the start; Enter opens the card', readOnly: '{title}: {range} (you cannot change it)',
+    collapse: 'Collapse {title}', expand: 'Show children of {title}', card: 'Card', timeline: 'Timeline',
+  },
+  journey: {
+    title: 'Journey', hint: 'Goal changes, readings and initiative milestones on one timeline.', empty: 'Nothing has happened in this objective yet.',
+    milestones: { created: 'Card created', executing: 'Execution started', finished: 'Card finished', status: 'Status' },
+    reading: 'Reading: {value}', hidden: { one: '1 milestone in a card from a project you cannot access', other: '{count} milestones in cards from projects you cannot access' },
+    hiddenDay: { one: '1 card from another project: {milestone}', other: '{count} cards from other projects: {milestone}' }, by: 'by {name}',
   },
   notices: {
     adjust: 'Notification settings', title: 'Notifications', unread: 'Notifications, {count} new', markRead: 'Mark as read', needsYou: 'Needs you', news: 'Updates', read: 'Read', notRead: 'Unread', empty: "Nothing here. We'll let you know when something needs you.",

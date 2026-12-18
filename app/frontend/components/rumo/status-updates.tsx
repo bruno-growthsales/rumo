@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Card, Health, StatusEntry } from '@/types'
 import { api } from '@/lib/actions'
-import type { Key } from '@/lib/i18n'
+import { useI18n, type Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,8 +14,9 @@ const NOTE_MAX = 280
 const TONE: Record<Health, string> = { on_track: 'bg-ok-50 text-ok-fg', at_risk: 'bg-warn-50 text-warn-fg', off_track: 'bg-danger-50 text-danger-2' }
 
 // Selo de saúde da última atualização de status.
+// Fora do projeto também (jornada do objetivo): o idioma vem da página.
 export function HealthBadge({ health, className }: { health: Health; className?: string }) {
-  const { t } = useProject().i18n
+  const { t } = useI18n()
   return <span className={cn('inline-flex h-5 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap', TONE[health], className)}>{t(`team.healths.${health}` as Key)}</span>
 }
 

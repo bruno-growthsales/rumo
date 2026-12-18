@@ -16,6 +16,8 @@ class ObjectivesController < ApplicationController
     strategy.objective(id)
     render inertia: "strategy/show", props: {
       objective: InertiaRails.live(Strategy::STREAM) { camel(strategy.objective(id)) },
+      # Jornada: metas, leituras e marcos dos cards ligados, numa linha do tempo.
+      journey: -> { camel(strategy.journey(id)) },
       canEdit: strategy.permission.can_edit?,
       pillars: Pillar.order(:position, :id).map { |p| { id: p.id, name: p.name } },
       people: -> { strategy.permission.can_edit? ? strategy.people : [] },

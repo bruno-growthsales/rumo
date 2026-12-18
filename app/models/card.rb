@@ -294,6 +294,39 @@ class Card < ApplicationRecord
     [ s || f, f || s ]
   end
 
+  # Sucessoras diretas e indiretas pelas ligações de bloqueio, das mais próximas às mais distantes.
+  def successors
+    seen = []
+    level = [ id ]
+    while (level = CardLink.blocking.where(from_card_id: level).pluck(:to_card_id).uniq - seen - [ id ]).any?
+      seen += level
+    end
+    Card.where(id: seen).includes(:project, incoming_links: :from_card).sort_by { seen.index(it.id) }
+  end
+
+  # Novo plano das sucessoras abertas que ficariam antes do que as dependências permitem:
+  # cada uma vai para as datas mais cedo (Card#earliest_dates), mantendo a duração.
+  # Só calcula; quem aplica é push_dependents!. Card só com uma data muda só ela.
+  def dependents_plan
+    memo = {}
+    successors.filter_map do |c|
+      next if c.finished? || c.canceled? || !(c.starts_on || c.due_date)
+      early = c.earliest_dates(memo)
+      next unless early && ((c.starts_on && c.starts_on < early[:starts_on]) || (c.due_date && c.due_date < early[:due_date]))
+      dates = { starts_on: early[:starts_on], due_date: early[:due_date] }
+      dates.delete(:starts_on) unless c.starts_on
+      dates.delete(:due_date) unless c.due_date
+      { card: c, **dates }
+    end
+  end
+
+  # Empurra as sucessoras numa transação; cada mudança entra no histórico do próprio card.
+  # Quem chama confere a permissão em cada card do plano.
+  def push_dependents!(plan = dependents_plan)
+    transaction { plan.each { |p| p[:card].update!(p.except(:card)) } }
+    plan.map { it[:card] }
+  end
+
   def log!(kind:, what:, from: nil, to: nil, solution: nil, stage: nil)
     ActivityLog.record!(card: self, kind:, what:, from:, to:, solution:, stage:)
   end

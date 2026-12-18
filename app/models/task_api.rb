@@ -102,13 +102,16 @@ class TaskApi
   end
 
   # Início e prazo de vários cards de uma vez, numa transação. Só muda o que vier;
-  # vazio limpa a data.
-  def set_dates(items:)
+  # vazio limpa a data. push_dependents: as sucessoras que ficariam antes do que as
+  # dependências permitem vão para as datas mais cedo (todas precisam ser editáveis).
+  # Usado também pelo Gantt (CardsController#dates).
+  def set_dates(items:, push_dependents: false)
     list = Array(items)
     raise Error, "items is empty" if list.empty?
     raise Error, "at most #{MANY_LIMIT} items per call" if list.size > MANY_LIMIT
+    pushed = []
     cards = Card.transaction do
-      list.each_with_index.map do |item, i|
+      changed = list.each_with_index.map do |item, i|
         item = item.to_h.stringify_keys
         attrs = item.slice("starts_on", "due_date")
         raise Error, "item #{i + 1}: send starts_on and/or due_date" if attrs.empty?
@@ -117,8 +120,18 @@ class TaskApi
         with_position(i, item["id"]) { card.update!(attrs) }
         card
       end
+      changed.each { pushed += push!(it) } if push_dependents
+      changed
     end
-    { updated: cards.size, tasks: cards.map { |c| brief(c).merge(id: c.id, starts_on: c.starts_on&.iso8601, due_date: c.due_date&.iso8601) } }
+    dated = ->(c) { brief(c).merge(id: c.id, starts_on: c.starts_on&.iso8601, due_date: c.due_date&.iso8601) }
+    { updated: cards.size, tasks: cards.map(&dated), pushed: pushed.uniq(&:id).map(&dated) }
+  end
+
+  # Cronograma de um projeto: datas, dependências, caminho crítico e conflitos.
+  def gantt(project_id:)
+    project = user.projects.find_by(id: project_id) || raise(Error, "project #{project_id} not found")
+    cards = project.cards.includes(incoming_links: { from_card: :project }).order(:stage, :position, :id)
+    { project: { id: project.id, name: project.name } }.merge(Gantt.new(cards, today:).to_h)
   end
 
   def update_task(id:, **fields)
@@ -231,6 +244,16 @@ class TaskApi
   end
 
   private
+    # Empurra as sucessoras de um card; recusa tudo se alguma não pode ser editada.
+    def push!(card)
+      plan = card.dependents_plan
+      locked = plan.map { it[:card] }.reject { permission(it.project).can_edit?(it) }
+      # Card de projeto em que a pessoa não está vai só pelo número.
+      names = locked.map { permission(it.project).member? ? it.title : "##{it.id}" }
+      raise Denied, I18n.t("flash.push_denied", titles: names.to_sentence) if locked.any?
+      card.push_dependents!(plan)
+    end
+
     def deny! = raise(Denied, I18n.t("flash.denied"))
 
     def build_task(title:, project_id: nil, parent_id: nil, description: nil, area_id: nil, owner_id: nil, starts_on: nil, due_date: nil, first_subtask: nil, stage: nil, ice_enabled: nil)
