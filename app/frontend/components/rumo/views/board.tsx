@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, MessageSquare, MoveHorizontal, Plus } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, CornerDownRight, ListTree, MessageSquare, MoveHorizontal, Plus } from 'lucide-react'
 import type { Card } from '@/types'
 import { api } from '@/lib/actions'
-import { COLORS, byCardRank, byRank, day, dueOf, lateSol, nota, openSols, progress, solScore, used } from '@/lib/rumo'
+import { COLORS, byCardRank, byRank, day, dueOf, lateSol, nota, openSols, progress, rootsOf, solScore, used } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -15,8 +15,10 @@ export type Order = 'score' | 'manual'
 
 // Kanban. Arrastar para outra coluna muda a etapa; na ordem manual,
 // arrastar dentro da coluna muda a posição (só gestores). O menu "Mover"
-// de cada card faz o mesmo pelo teclado.
-export function Board({ cards, canceled, order }: { cards: Card[]; canceled: Card[]; order: Order }) {
+// de cada card faz o mesmo pelo teclado. Por padrão só os cards raiz, com o contador
+// de filhos; nested mostra também os cards filhos, cada um na coluna da sua etapa.
+export function Board({ cards: all, canceled, order, nested = false }: { cards: Card[]; canceled: Card[]; order: Order; nested?: boolean }) {
+  const cards = nested ? all : rootsOf(all)
   const ctx = useProject()
   const { t } = ctx.i18n
   const [over, setOver] = useState<{ col: number; before: number | null } | null>(null)
@@ -164,6 +166,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
   const due = dueOf(c)
   const late = (c.stage === 2 && openSols(c).some((s) => lateSol(c, s, ctx.today))) || (!!c.dueDate && c.stage < 4 && c.dueDate < ctx.today)
   const owner = peopleOf(ctx, c.ownerId ? [c.ownerId] : [])
+  const parent = c.parentId ? ctx.project.cards.find((x) => x.id === c.parentId) : undefined
   // Rodapé por etapa, como no protótipo: plano (requisitos), andamento, medição, resultado.
   const reqs = c.requirements
   const left = c.measureEnd ? day(c.measureEnd) - day(ctx.today) : 0
@@ -197,6 +200,12 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
         {c.title}
       </button>
       {ctx.all && <p className="mt-0.5 truncate text-xs text-muted-foreground">{scope.name}</p>}
+      {parent && (
+        <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+          <CornerDownRight className="size-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">{t('board.inParent', { title: parent.title })}</span>
+        </p>
+      )}
       {sols.length > 0 && (
         <ul className="mt-2 space-y-1">
           {sols.map((s) => (
@@ -218,6 +227,12 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
           {bar && bar[1] > 0 && <Bar value={Math.max(0, Math.min(bar[0], bar[1]))} total={bar[1]} late={late} className="w-14" />}
           <span className="truncate">{footer}</span>
         </span>
+        {c.childrenTotal > 0 && (
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums" aria-label={`${t('n.children', { count: c.childrenTotal })}: ${t('card.kids.progress', { done: c.childrenDone, total: c.childrenTotal })}`}>
+            <ListTree className="size-3.5" aria-hidden="true" />
+            {c.childrenDone}/{c.childrenTotal}
+          </span>
+        )}
         {c.commentCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" aria-label={t('n.comments', { count: c.commentCount })}><MessageSquare className="size-3.5" aria-hidden="true" />{c.commentCount}</span>}
         {c.canMove && (
           <DropdownMenu>

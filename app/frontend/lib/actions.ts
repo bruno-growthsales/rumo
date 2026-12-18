@@ -22,7 +22,11 @@ export const api = {
   updateCard: (id: number, data: Record<string, unknown>, via?: string) => send('patch', `/cards/${id}`, data, { via }),
   // reason: justificativa para pular o que a etapa pede (modo aviso).
   move: (id: number, stage: number, via?: string, reason?: string, onSuccess?: () => void) => send('post', `/cards/${id}/move`, reason ? { stage, reason } : { stage }, { via, onSuccess }),
-  cancel: (id: number, reason: string, via?: string, onSuccess?: () => void) => send('post', `/cards/${id}/cancel`, { reason }, { via, onSuccess }),
+  // children: cancela junto os cards filhos abertos.
+  cancel: (id: number, reason: string, via?: string, onSuccess?: () => void, children = false) => send('post', `/cards/${id}/cancel`, children ? { reason, children: 1 } : { reason }, { via, onSuccess }),
+  // Card filho criado na hora, sem sair do pai.
+  createChild: (projectId: number, parentId: number, title: string, via?: string, onSuccess?: () => void) =>
+    send('post', `/projects/${projectId}/cards`, { title, parent_id: parentId }, { via, onSuccess }),
   // undo: volta para a etapa de antes do cancelamento (senão, Ideia).
   reopen: (id: number, via?: string, undo = false) => send('post', `/cards/${id}/reopen`, undo ? { undo: true } : {}, { via }),
   createSolution: (cardId: number, solution: Record<string, unknown>, via?: string, onSuccess?: () => void) =>

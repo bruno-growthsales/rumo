@@ -53,6 +53,8 @@ export const es: Messages = {
     bi: { q: '¿Cómo vamos?', a: '{late}, {doing} en uso.', none: 'Nada atrasado', empty: 'Ninguna solución en uso.' },
   },
   n: {
+    children: { one: '1 tarjeta hija', other: '{count} tarjetas hijas' },
+    openChildren: { one: 'Cancelar también la tarjeta hija abierta', other: 'Cancelar también las {count} tarjetas hijas abiertas' },
     notChosen: { one: '1 no elegida', other: '{count} no elegidas' },
     weak: { one: '1 solución en uso tiene nota baja. Ver la fila', other: '{count} soluciones en uso tienen nota baja. Ver la fila' },
     inPlanning: { one: '1 solución en planificación', other: '{count} soluciones en planificación' },
@@ -76,6 +78,7 @@ export const es: Messages = {
     sit: { atrasado: 'Atrasado', sem: 'Sin responsable o plazo', travado: 'Trabado', uso: 'En uso', fila: 'En la fila' },
   },
   board: {
+    showChildren: 'Mostrar tarjetas hijas', childrenOf: '{done}/{total} hijas', inParent: 'en {title}',
     noIdeas: 'Sin ideas', kanban: 'Kanban', list: 'Lista', order: 'Orden', byScore: 'Por puntaje', manual: 'Manual', canceled: 'Ver canceladas · {count}', hideCanceled: 'Ocultar canceladas',
     noSolution: 'Sin solución en uso', measureUntil: 'Medición hasta el {date}', defineMeasure: 'Definir medición', noResult: 'Sin resultado',
     newSubtaskIn: 'Nueva subtarea en {title}', byDue: 'Por plazo', newIdeaIn: 'Nueva idea en {title}', newSolutionIn: 'Nueva solución en {title}', dragHint: 'Arrastra para reordenar',
@@ -86,6 +89,7 @@ export const es: Messages = {
     expand: 'Expandir', collapse: 'Contraer',
   },
   sol: {
+    stepHint: 'Nuevo paso, Enter para guardar', stepNew: 'Nuevo paso en {title}',
     markDone: 'Terminar', reopen: 'Reabrir', newSubtask: 'Nueva subtarea', 
     missingScores: 'las tres notas', badRange: 'el plazo es antes del inicio', badStepRange: 'un paso termina antes de empezar', stepAfterDue: 'un paso pasa del plazo de la solución', stopUsing: 'Dejar de usar', inUse: 'En uso', queued: 'En la fila', done: 'Terminada', blocked: 'Trabada', use: 'Usar', until: 'hasta el {date}', stepsDone: '{done}/{count} pasos', dueMoved: { one: 'reprogramada 1 vez', other: 'reprogramada {count} veces' },
     newIdea: 'Nueva idea', newSolution: 'Nueva solución', editIdea: 'Editar idea', editSolution: 'Editar solución', idea: 'Idea', solution: 'Solución',
@@ -120,6 +124,8 @@ export const es: Messages = {
   },
   skip: { title: '¿Saltar a {stage}?', missing: 'Queda pendiente:', reason: '¿Por qué avanzar así?', reasonHint: 'La justificación queda en el historial de la tarjeta', confirm: 'Ir a {stage}' },
   card: {
+    kids: { title: 'Tarjetas hijas', add: 'Nueva tarjeta hija', addHint: 'Título de la tarjeta hija, Enter para crear', empty: 'Ninguna tarjeta hija. Divídela en partes con responsable y plazo propios.', progress: '{done} de {total} terminadas', parent: 'Dentro de', open: 'Abrir {title}' },
+    period: 'Período',
     jumpTo: 'Saltar a {stage}', ice: { label: 'ICE', auto: 'Como el proyecto ({state})', on: 'Activado', off: 'Desactivado' },
     subtasks: 'Subtareas', noSubtasks: 'Aún no hay subtareas. Divide la tarea en partes si ayuda.', 
     originLabel: 'Nació de', childrenLabel: 'Generó', newFromHere: 'Nuevo problema a partir de aquí', bornFrom: 'Nace de: {title}', optional: 'Campos opcionales', histKinds: { all: 'Todo', stages: 'Etapas', solutions: 'Soluciones', fields: 'Campos' }, back: 'Volver etapa', goTo: 'Ir a {stage}', history: 'Historial', prev: 'Tarjeta anterior', next: 'Tarjeta siguiente', more: 'Más acciones', backTo: 'Volver a {stage}', cancel: 'Cancelar tarjeta', reopen: 'Reabrir como Idea',
@@ -135,9 +141,11 @@ export const es: Messages = {
     comments: 'Comentarios', commentHint: 'Escribe un comentario. Usa @Nombre para avisar a alguien.', send: 'Comentar', noComments: 'Ningún comentario todavía.', deleteComment: 'Borrar comentario',
   },
   log: {
+    child: { created: 'Tarjeta hija creada' },
     skip: 'Etapa saltada', noReason: 'sin justificación', iceFollow: 'como el proyecto',
     created: 'Creada en', stage: 'Etapa',
     field: {
+      parent_id: 'Tarjeta padre', starts_on: 'Inicio',
       ice_enabled: 'ICE de la tarjeta',
       due_date: 'Plazo', title: 'Problema', impact: 'Impacto deseado', area_id: 'Área', owner_id: 'Responsable de la tarjeta', exec_area_id: 'Área que ejecuta', measure_start: 'Inicio de la medición',
       measure_end: 'Fin de la medición', kpi: 'KPI', goal: 'Meta', pivot: 'Si no se cumple la meta', result_real: 'Resultado real', hit: '¿Se cumplió?', impediments: 'Impedimentos',

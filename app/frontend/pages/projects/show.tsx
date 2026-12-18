@@ -18,6 +18,8 @@ import { Execute } from '@/components/rumo/views/execute'
 import { Measure } from '@/components/rumo/views/measure'
 import { Bi } from '@/components/rumo/views/bi'
 import { Segmented } from '@/components/rumo/segmented'
+import { Switch } from '@/components/ui/switch'
+import { Label } from '@/components/ui/label'
 import { BoardEditorDialog } from '@/components/rumo/board-editor'
 import { api } from '@/lib/actions'
 import { passCard } from '@/lib/filtering'
@@ -58,6 +60,8 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   const meId = page.props.auth!.user.id
   const [layout, setLayout] = useState<'kanban' | 'lista'>(() => stored('rumo:layout', 'kanban'))
   const [order, setOrder] = useState<Order>(() => stored('rumo:order', 'score'))
+  // Quadro: só cards raiz (padrão) ou também os cards filhos.
+  const [nested, setNested] = useState(() => localStorage.getItem('rumo:nested') === '1')
   // "Todos os projetos" reaproveita esta página com um projeto virtual (AllProjectsSnapshot):
   // URLs das telas em /projects/todos, e Configurações vão para um projeto de verdade.
   const all = !!project.all
@@ -241,6 +245,12 @@ export default function ProjectShow({ view, combined = [], permission, project, 
             {view === 'quadro' && layout === 'kanban' && !all && (
               <Segmented<Order> value={order} label={t('board.order')} options={[['score', ctx.ice ? t('board.byScore') : t('board.byDue')], ['manual', t('board.manual')]]} onChange={(v) => { setOrder(v); localStorage.setItem('rumo:order', v) }} />
             )}
+            {view === 'quadro' && layout === 'kanban' && project.cards.some((c) => c.parentId) && (
+              <div className="flex items-center gap-2">
+                <Switch id="cards-filhos" checked={nested} onCheckedChange={(v) => { setNested(v); localStorage.setItem('rumo:nested', v ? '1' : '0') }} />
+                <Label htmlFor="cards-filhos" className="text-sm whitespace-nowrap">{t('board.showChildren')}</Label>
+              </div>
+            )}
             {view === 'quadro' && (
               <Segmented value={layout} label={t('board.layout')} options={[['kanban', t('board.kanban')], ['lista', t('board.list')]]} onChange={(v) => { setLayout(v); localStorage.setItem('rumo:layout', v) }} />
             )}
@@ -250,7 +260,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
         </PageHeading>
         {(filters.length > 0 || text) && !shown.length && <p role="status" className="mb-4 text-sm text-muted-foreground">{t('filter.none')}</p>}
 
-        {view === 'quadro' && (layout === 'kanban' ? <Board cards={shown} canceled={canceled} order={all ? 'score' : order} /> : <ListView cards={shown} />)}
+        {view === 'quadro' && (layout === 'kanban' ? <Board cards={shown} canceled={canceled} order={all ? 'score' : order} nested={nested} /> : <ListView cards={shown} />)}
         {view === 'decidir' && <Decide cards={shown} />}
         {view === 'fazer' && <Execute cards={shown} />}
         {view === 'medir' && <Measure cards={shown} />}

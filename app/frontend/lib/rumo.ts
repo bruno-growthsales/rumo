@@ -46,9 +46,27 @@ export const dueOf = (c: Card) => {
   const list = openSols(c).length ? openSols(c) : used(c)
   return list.map((s) => s.effectiveDue).filter(Boolean).sort()[0] as string | undefined
 }
+// Passos (ou soluções sem passos) e os cards filhos não cancelados.
 export const progress = (c: Card): [number, number] => {
   const parts = used(c).flatMap((s) => (s.steps.length ? s.steps : [s]))
-  return [parts.filter((x) => x.done).length, parts.length]
+  return [parts.filter((x) => x.done).length + c.childrenDone, parts.length + c.childrenTotal]
+}
+// Filhos de um card, na ordem do quadro.
+export const childrenOf = (cards: Card[], id: number) => cards.filter((x) => x.parentId === id).sort((a, b) => a.position - b.position || a.id - b.id)
+// Raízes da tela: sem pai ou com o pai fora da lista (filtrado ou cancelado).
+export const rootsOf = (cards: Card[]) => {
+  const ids = new Set(cards.map((c) => c.id))
+  return cards.filter((c) => !c.parentId || !ids.has(c.parentId))
+}
+// Do pai mais próximo até a raiz (para o caminho "Pai › Filho").
+export const ancestorsOf = (cards: Card[], c: Card) => {
+  const list: Card[] = []
+  let p = c.parentId ? cards.find((x) => x.id === c.parentId) : undefined
+  while (p && !list.includes(p) && p.id !== c.id) {
+    list.push(p)
+    p = p.parentId ? cards.find((x) => x.id === p!.parentId) : undefined
+  }
+  return list
 }
 // No modo tarefas (c.task), a subtarefa está em andamento em qualquer etapa antes de Finalizado.
 export const doingSol = (c: Card, s: Solution) => s.inUse && !s.done && (c.task ? c.stage < 4 : c.stage === 1 || c.stage === 2)
