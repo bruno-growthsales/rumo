@@ -1,5 +1,6 @@
 # Endpoint MCP (Streamable HTTP, sem sessão): POST /mcp com "Authorization: Bearer <token>".
 # O token é pessoal (Configurações › Perfil) e age com as permissões de quem o criou.
+# Token marcado como agente (rotina agendada) grava a origem "ai" em vez de "mcp".
 class McpController < ActionController::API
   include ActionController::HttpAuthentication::Token::ControllerMethods
 
@@ -8,7 +9,7 @@ class McpController < ActionController::API
   around_action :with_user_locale
 
   def create
-    Current.via = "mcp"
+    Current.via = Current.api_token.via("mcp")
     server = RumoMcp.server(Current.user, base_url: request.base_url)
     # Cada POST se basta (stateless) e responde JSON; render junta o corpo, então não há stream.
     # O Host já passa pelo config.hosts do Rails, e toda chamada exige o token (sem cookie):
