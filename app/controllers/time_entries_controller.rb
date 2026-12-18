@@ -27,5 +27,5 @@ class TimeEntriesController < ApplicationController
       @current_project = @entry.card.project
     end
 
-    def entry_params = params.permit(:started_at, :ended_at, :note)
+    def entry_params = params.permit(:started_at, :ended_at, :note, :duration, :day)
 end

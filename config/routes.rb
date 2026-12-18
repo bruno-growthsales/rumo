@@ -79,7 +79,7 @@ Rails.application.routes.draw do
 
   # Metas da empresa (acima dos projetos). As rotas mais específicas vêm antes de /metas/:id.
   resources :pillars, path: "metas/pilares", only: %i[create update destroy]
-  resources :metrics, path: "metas/metricas", only: %i[create update destroy] do
+  resources :metrics, path: "metas/metricas", only: %i[index create update destroy] do
     resources :readings, only: :create, controller: :metric_readings, path: "leituras"
   end
   resources :card_metrics, path: "metas/iniciativas", only: %i[create destroy]

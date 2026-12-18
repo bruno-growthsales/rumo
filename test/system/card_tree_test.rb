@@ -82,9 +82,7 @@ class CardTreeTest < ApplicationSystemTestCase
       assert_no_text "Nenhuma ligação"
     end
     shot "painel-problema"
-    within("[role=dialog]") do
-      click_on "Ligações"
-      assert_text "Nenhuma ligação"
-    end
+    within("[role=dialog]") { click_on "Dependências e ligações: Dependências" }
+    within("[data-slot=popover-content]") { assert_text "Nada ligado" }
   end
 end

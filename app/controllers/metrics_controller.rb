@@ -2,6 +2,11 @@
 class MetricsController < ApplicationController
   include StrategyAccess
 
+  # Lista para escolher no card ("Métrica que move"); só JSON.
+  def index
+    render json: strategy.metric_choices.map { camel(it) }
+  end
+
   def create
     strategy.create_metric(name: nil, target_value: nil, **fields(:metric, StrategyApi::METRIC_FIELDS + %w[objective_id]))
     done

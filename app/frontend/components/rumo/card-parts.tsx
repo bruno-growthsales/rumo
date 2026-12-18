@@ -9,15 +9,19 @@ import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Bar, DateRange } from './bits'
-import { Faces, PeoplePicker } from './person'
+import { Faces } from './person'
 import { peopleOf, useProject } from './context'
-import { HealthBadge } from './status-updates'
+import { HealthChip } from './status-updates'
+import { TimeChip } from './time'
+import { DepsChip } from './links'
+import { OwnerChip, StageChip } from './chip'
 
 // Lista única de subtarefas: cada item é um card filho. Fechado, é caixinha + título (o antigo
 // "passo"); aberto, mostra responsável, datas, saúde, tempo e as subtarefas dele, em qualquer nível.
 // Usada no painel do card e no modal rápido.
 
-// Espaço para mais detalhes no item aberto (chips vindos de outras partes do painel).
+// Espaço para mais detalhes no item aberto, além dos chips de responsável, datas, etapa,
+// saúde, tempo e dependências.
 export type SubtaskExtra = (k: Card) => ReactNode
 
 type Composer = { parentId: number; text: string }
@@ -328,14 +332,12 @@ function SubtaskNode({ k, parent, siblings, index, depth }: { k: Card; parent: C
         <div className="ml-[0.9rem] border-l border-line pl-2">
           {/* Detalhes: o essencial da subtarefa, editável ali mesmo. */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 pl-1 text-xs text-ink-3" data-testid="subtask-details">
-            <span className="inline-flex items-center gap-1.5">
-              <PeoplePicker members={scope.members} value={k.ownerId ? [k.ownerId] : []} multiple={false} disabled={!canEdit} label={t('card.kids.owner', { title: k.title })} onChange={(ids) => api.updateCard(k.id, { owner_id: ids[0] ?? null }, tree.via)} />
-              <span className={cn(!k.ownerId && 'text-muted-foreground')}>{k.ownerId ? ctx.members.get(k.ownerId)?.name : t('card.kids.noOwner')}</span>
-            </span>
+            <OwnerChip card={k} size="sm" />
             <DateRange name={t('card.kids.due', { title: k.title })} start={k.startsOn} end={k.dueDate} late={late && !!k.dueDate} onChange={canEdit ? (a, b) => api.updateCard(k.id, { starts_on: a, due_date: b }, tree.via) : undefined} />
-            {k.stage > 0 && k.stage < 4 && <span className="inline-flex h-6 items-center rounded-full bg-paper-3 px-2 font-medium text-ink">{ctx.stage(k.stage)}</span>}
-            {k.status && <HealthBadge health={k.status.health} />}
-            {k.trackedHours > 0 && <span className="tabular-nums">{t('time.tracked', { hours: k.trackedHours.toLocaleString(locale) })}</span>}
+            {k.stage > 0 && k.stage < 4 && <StageChip card={k} size="sm" />}
+            <HealthChip card={k} size="sm" via={tree.via} />
+            <TimeChip card={k} size="sm" />
+            <DepsChip card={k} size="sm" />
             {tree.extra?.(k)}
             <button type="button" className="ml-auto inline-flex items-center gap-1 text-ink-3 hover:text-ink hover:underline" onClick={() => ctx.openCard(k.id)}>
               {t('card.kids.openCard')} <ArrowUpRight className="size-3.5" aria-hidden="true" />

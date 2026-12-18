@@ -119,6 +119,8 @@ export type Card = {
   ownerId: number | null
   originCardId: number | null
   kpi: string | null
+  // Métricas das Metas que o card promete mover (ligação CardMetric).
+  metrics: CardMetricRef[]
   goal: string | null
   pivot: string | null
   measureStart: string | null
@@ -167,6 +169,9 @@ export type Card = {
   links: CardLink[]
   blockedBy: LinkedCard[]
 }
+
+// Métrica ligada ao card: linkId desfaz a ligação; current/target na unidade da métrica.
+export type CardMetricRef = { linkId: number; id: number; name: string; unit: string | null; current: number; target: number }
 
 // Atualização de status do card: saúde (chave) e nota como digitada.
 export type Health = 'on_track' | 'at_risk' | 'off_track'

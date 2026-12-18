@@ -95,20 +95,37 @@ class StrategyApi
     { reading: reading.to_h, metric: m.reload.stats(today) }
   end
 
-  # Card de um projeto da pessoa passa a prometer mover a métrica.
+  # Métricas aceitas para escolher no card ("Métrica que move"), com o objetivo de cada uma.
+  def metric_choices
+    read!
+    Metric.accepted.includes(:objective, :readings).order(:name).map { |m| { id: m.id, name: m.name, unit: m.unit, objective: m.objective&.title, target: m.target_value.to_f, current: m.current_value.to_f } }
+  end
+
+  # Card de um projeto da pessoa passa a prometer mover a métrica. Quem edita as metas
+  # liga qualquer card; quem edita o card liga uma métrica aceita (e entra no histórico dele).
   def link_initiative(card_id:, metric_id:, proposed: false, batch_id: nil)
-    edit!
     card = Card.where(project: user.projects).find_by(id: card_id) || raise(NotFound, "task #{card_id} not found")
+    from_card = !permission.can_edit?
+    card_edit!(card) if from_card
     metric = find_metric(metric_id)
-    link = CardMetric.find_by(card:, metric:) || CardMetric.create!(card:, metric:, proposed: !!proposed, batch_id:)
+    raise NotFound, "metric #{metric_id} not found" if from_card && metric.proposed?
+    # Proposta (lote da IA) é coisa de quem edita as metas.
+    proposed = false if from_card
+    link = CardMetric.find_by(card:, metric:)
+    link ||= ApplicationRecord.transaction do
+      CardMetric.create!(card:, metric:, proposed: !!proposed, batch_id:).tap { card.log!(kind: "meta", what: "metric.linked", to: metric.name) unless proposed }
+    end
     initiative(link)
   end
 
   def unlink_initiative(id:)
-    edit!
     link = CardMetric.find_by(id:) || raise(NotFound, "link #{id} not found")
     raise NotFound, "link #{id} not found" unless visible_link?(link)
-    link.destroy!
+    card_edit!(link.card) unless permission.can_edit?
+    ApplicationRecord.transaction do
+      link.destroy!
+      link.card.log!(kind: "meta", what: "metric.unlinked", to: link.metric.name) unless link.proposed?
+    end
     { removed: id }
   end
 
@@ -137,6 +154,7 @@ class StrategyApi
   private
     def read! = permission.can_read? || deny!
     def edit! = permission.can_edit? || deny!
+    def card_edit!(card) = (permission.can_read? && Permission.new(user, card.project).can_edit?(card)) || deny!
     def deny! = raise(Denied, I18n.t("flash.denied"))
 
     # Proposta só aparece para quem edita (é quem decide aceitar ou não).

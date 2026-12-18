@@ -153,6 +153,7 @@ export const es: Messages = {
     comments: 'Comentarios', commentHint: 'Escribe un comentario. Usa @Nombre para avisar a alguien.', send: 'Comentar', noComments: 'Ningún comentario todavía.', deleteComment: 'Borrar comentario',
   },
   log: {
+    metric: { linked: 'Métrica vinculada', unlinked: 'Métrica desvinculada' },
     link: { created: 'Vínculo creado', removed: 'Vínculo eliminado' },
     child: { created: 'Subtarea creada' },
     skip: 'Etapa saltada', noReason: 'sin justificación', iceFollow: 'como el proyecto',
@@ -160,7 +161,7 @@ export const es: Messages = {
     field: {
       parent_id: 'Dentro de', starts_on: 'Inicio',
       ice_enabled: 'ICE de la tarjeta',
-      estimate_hours: 'Estimación (h)',
+      estimate_hours: 'Estimación',
       due_date: 'Plazo', title: 'Problema', impact: 'Impacto deseado', area_id: 'Área', owner_id: 'Responsable de la tarjeta', exec_area_id: 'Área que ejecuta', measure_start: 'Inicio de la medición',
       measure_end: 'Fin de la medición', kpi: 'KPI', goal: 'Meta', pivot: 'Si no se cumple la meta', result_real: 'Resultado real', hit: '¿Se cumplió?', impediments: 'Impedimentos',
       delivery: 'Entrega realizada', evidence_data: 'Evidencias', learned: 'Aprendizaje', cancel_reason: 'Motivo de cancelación',
@@ -329,6 +330,27 @@ export const es: Messages = {
   shortcuts: {
     title: 'Atajos de teclado', description: 'Funcionan fuera de los campos de texto.', page: 'En esta pantalla', screens: 'Pantallas', general: 'General',
     help: 'Mostrar los atajos', goTo: 'Ir a {screen}', search: 'Buscar y filtrar', newCard: 'Nueva tarjeta', pending: 'Resolver pendientes', command: 'Buscar tarjeta, solución o pantalla',
+  },
+  chips: {
+    more: 'Más acciones', history: 'Historial',
+    owner: 'Responsable', ownerNone: 'Sin responsable',
+    area: 'Área', areaNone: 'Sin área', areaPick: 'Área de la tarjeta', execPick: 'Área que ejecuta',
+    health: { label: 'Salud', none: 'Sin estado', pick: '¿Cómo va?', note: 'Nota corta (opcional)', noteHint: 'Escríbela antes de elegir, si quieres', last: 'Último: {who}, {date}', older: 'Los anteriores quedan en el Historial de la tarjeta.' },
+    time: {
+      label: 'Tiempo de {title}', none: 'Tiempo', of: '{tracked} / {estimate}', withKids: '{total} con subtareas',
+      log: 'Registrar tiempo', estimate: 'Estimación', entries: 'Ver registros', back: 'Volver',
+      amount: '¿Cuánto tiempo?', amountHint: '45min, 1h30, 1,5', estimateLabel: 'Estimación total', day: 'Día', note: 'Nota (opcional)',
+      save: 'Registrar', saveEstimate: 'Guardar estimación', clearEstimate: 'Quitar estimación', update: 'Guardar cambio',
+      invalid: 'No se pudo leer. Usa 45min, 1h30 o 1,5.', empty: 'Ningún registro todavía.', read: 'Leído como {value}',
+    },
+    deps: { none: 'Dependencias', links: { one: '1 vínculo', other: '{count} vínculos' }, title: 'Dependencias y vínculos', empty: 'Nada vinculado. Busca la tarjeta de la que depende esta.', options: 'Más opciones', blocking: 'Todavía bloquea' },
+    missing: { one: 'Falta 1 ítem para {stage}', other: 'Faltan {count} ítems para {stage}' }, showMissing: 'Ver lo que falta',
+  },
+  outcome: {
+    title: 'Resultado esperado', metric: 'Métrica que mueve', pick: 'Elegir métrica', search: 'Buscar métrica…', none: 'Todavía no hay métricas en Metas.',
+    noMatch: 'Ninguna métrica con ese nombre.', unlink: 'Quitar {name}', now: 'hoy {value}', target: 'meta {value}',
+    legacy: 'KPI en texto', legacyHint: 'Anotado antes de las métricas. Puedes mantenerlo o cambiarlo por una métrica.',
+    goal: 'Valor esperado', goalHint: 'Ej.: 85', measure: 'Medición', owner: 'Responsable', exec: 'Área que ejecuta',
   },
   time: {
     start: 'Iniciar cronómetro en {title}', stop: 'Detener cronómetro de {title}', running: 'Cronómetro en marcha', on: 'Cronómetro en {title}',

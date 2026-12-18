@@ -175,6 +175,8 @@ pt-BR:
               before_start: não pode ser antes do início
         time_entry:
           attributes:
+            duration:
+              invalid: "não deu pra ler. Use 45min, 1h30 ou 1,5"
             ended_at:
               before_start: não pode ser antes do início
             user:
@@ -190,6 +192,7 @@ pt-BR:
       project:
         status_stale_days: Dias sem atividade
       time_entry:
+        duration: Tempo
         started_at: Início
         ended_at: Fim
         note: Nota
