@@ -161,19 +161,20 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_match "not found", message
   end
 
-  test "subtarefas em qualquer nível, ideias e apelidos de passo pelo MCP" do
+  test "subtarefas em qualquer nível e ideias pelo MCP; ferramentas de passo saíram" do
     names = rpc("tools/list")["result"]["tools"].map { |t| t["name"] }
-    assert_empty %w[add_subtask set_subtask_done add_step update_step set_step_done add_solution use_idea update_solution] - names
-    assert_not_includes names, "step_to_subtask"
+    assert_empty %w[add_subtask set_subtask_done add_solution use_idea update_solution] - names
+    # Um id de passo antigo não pode cair numa subtarefa por engano: as ferramentas de passo saíram.
+    assert_empty %w[add_step update_step set_step_done step_to_subtask] & names
     error, sub = call_tool("add_subtask", task_id: @card.id, title: "Tela de login", subtasks: [ "Layout" ])
     assert_not error, sub
     layout = sub["subtasks"].first["id"]
     error, deep = call_tool("add_subtask", parent_id: layout, title: "Cores")
     assert_not error, deep
-    error, step = call_tool("add_step", card_id: sub["id"], title: "Validar senha")
+    error, step = call_tool("add_subtask", task_id: sub["id"], title: "Validar senha")
     assert_not error, step
-    error, step = call_tool("update_step", id: step["id"], done: true)
-    assert step["done"]
+    error, step = call_tool("set_subtask_done", id: step["id"], done: true)
+    assert_not error, step
     error, done = call_tool("set_subtask_done", id: deep["id"], done: true)
     assert_not error, done
     _, task = call_tool("get_task", id: @card.id)
@@ -187,7 +188,7 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_not error, used
     assert_equal [ @card.id, idea["id"] ], [ used["parent_id"], used["source_idea"]["id"] ]
 
-    error, message = call_tool("add_step", card_id: @secret.id, title: "Intruso")
+    error, message = call_tool("add_subtask", task_id: @secret.id, title: "Intruso")
     assert error
     assert_match "not found", message
     assert @project.activity_intact?

@@ -15,8 +15,8 @@ module RumoMcp
     a full card of the same project (own stage, owner, area, dates, comments, history). In the app it
     is a checklist item: ticking it (set_subtask_done) finishes it in any flow, without the stage
     requirements; unticking sends it back to the stage it had. Create them with add_subtask (any
-    depth: pass the subtask as task_id) or create_task with parent_id. Steps no longer exist: the old
-    step tools (add_step, update_step, set_step_done) are deprecated aliases that work on subtasks.
+    depth: pass the subtask as task_id) or create_task with parent_id. Steps no longer exist: they
+    became subtasks, and the old step tools were removed (old step ids are not card ids).
     Ideas are options for a problem (add_solution), scored with ICE, shown in the idea and planning
     stages of the problems flow (in the tasks flow only on tasks with ICE on). use_idea chooses one:
     it becomes a subtask (same title, keeps the ICE score) and leaves the list of ideas; canceling that
@@ -63,7 +63,7 @@ module RumoMcp
   TOOLS = [
     ListProjects, ListTasks, GetTask, Analyze,
     CreateTask, CreateMany, UpdateTask, SetDates, GetGantt, LinkTasks, UnlinkTasks, MoveTask, CancelTask, ReopenTask, AddComment,
-    AddSubtask, SetSubtaskDone, AddSolution, UseIdea, UpdateSolution, AddStep, UpdateStep, SetStepDone, GetTeamStatus, PostStatusUpdate,
+    AddSubtask, SetSubtaskDone, AddSolution, UseIdea, UpdateSolution, GetTeamStatus, PostStatusUpdate,
     ListObjectives, GetObjective, GetJourney, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
     AcceptProposed, UndoBatch,
     StartTimer, StopTimer, GetTimeReport
