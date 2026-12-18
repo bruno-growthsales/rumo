@@ -138,7 +138,7 @@ To keep the token out of the command, use a `.mcp.json` in the project and expor
 }
 ```
 
-Tools: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `update_task`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`.
+Tools: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`.
 
 ## Configuration
 

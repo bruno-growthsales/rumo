@@ -138,7 +138,7 @@ Para não deixar o token no comando, use um `.mcp.json` no projeto e exporte `RU
 }
 ```
 
-Ferramentas: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `update_task`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`.
+Ferramentas: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`.
 
 ## Configuração
 
