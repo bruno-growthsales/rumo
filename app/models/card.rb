@@ -8,12 +8,12 @@ class Card < ApplicationRecord
   TRACKED = {
     "title" => "campo", "impact" => "campo", "area_id" => "campo",
     "owner_id" => "pessoa", "exec_area_id" => "pessoa",
-    "measure_start" => "prazo", "measure_end" => "prazo", "due_date" => "prazo",
+    "measure_start" => "prazo", "measure_end" => "prazo", "starts_on" => "prazo", "due_date" => "prazo",
     "kpi" => "meta", "goal" => "meta", "pivot" => "meta",
     "result_real" => "meta", "hit" => "meta",
     "impediments" => "acao", "delivery" => "acao",
     "evidence_data" => "meta", "learned" => "meta", "cancel_reason" => "acao",
-    "ice_enabled" => "campo"
+    "ice_enabled" => "campo", "parent_id" => "campo"
   }.freeze
 
   # Pular etapa no modo aviso sem justificativa. missing: o que ficaria para trás.
@@ -34,6 +34,9 @@ class Card < ApplicationRecord
   belongs_to :area, optional: true
   belongs_to :exec_area, class_name: "Area", optional: true
   belongs_to :origin_card, class_name: "Card", optional: true
+  # Subtarefas em níveis: o filho é um card completo, do mesmo projeto do pai.
+  belongs_to :parent, class_name: "Card", optional: true, inverse_of: :children
+  has_many :children, -> { order(:position, :id) }, class_name: "Card", foreign_key: :parent_id, inverse_of: :parent, dependent: :nullify
   has_many :solutions, -> { kept.order(:position, :id) }, dependent: :destroy
   # Removidas (ainda dá pra desfazer); saem junto quando o card é apagado.
   has_many :discarded_solutions, -> { discarded }, class_name: "Solution", dependent: :destroy
@@ -49,11 +52,21 @@ class Card < ApplicationRecord
   validates :title, presence: true
   validates :hit, inclusion: { in: HITS }, allow_blank: true
   validate :references_belong_to_project
+  validate :parent_without_cycle
+  validate :due_after_start
+
+  # Filho criado só com o pai (MCP) herda o projeto e a área dele.
+  before_validation(on: :create) do
+    next unless parent
+    self.project_id ||= parent.project_id
+    self.area_id ||= parent.area_id if parent.project_id == project_id
+  end
 
   after_create :log_created
   after_update :log_field_changes
 
   scope :open, -> { where.not(stage: %i[finished canceled]) }
+  scope :roots, -> { where(parent_id: nil) }
 
   def stage_number = self.class.stages.fetch(stage)
   def stage_name = project.stage_name(stage_number)
@@ -74,9 +87,32 @@ class Card < ApplicationRecord
     list.map(&:effective_due).compact.min
   end
 
+  # Passos (ou soluções sem passos) e filhos não cancelados; filho conta como feito ao finalizar.
   def progress
-    parts = used_solutions.flat_map { |s| s.steps.any? ? s.steps.to_a : [ s ] }
-    [ parts.count(&:done), parts.size ]
+    parts = used_solutions.flat_map { |s| s.steps.any? ? s.steps.to_a : [ s ] }.map(&:done)
+    parts += live_children.map(&:finished?)
+    [ parts.count(true), parts.size ]
+  end
+
+  def live_children = children.reject(&:canceled?)
+
+  # Ids de todos os filhos, netos etc. (para barrar ciclos).
+  def descendant_ids
+    ids = []
+    level = [ id ]
+    ids += level while (level = Card.where(parent_id: level).pluck(:id) - ids - [ id ]).any?
+    ids
+  end
+
+  # Do pai mais próximo até a raiz.
+  def ancestors
+    list = []
+    node = parent
+    while node && list.exclude?(node) && node != self
+      list << node
+      node = node.parent
+    end
+    list
   end
 
   # O que falta para avançar de etapa. Cada item: { key:, ok:, field:, params: }.
@@ -149,8 +185,10 @@ class Card < ApplicationRecord
     stage_number
   end
 
-  def cancel!(reason)
+  # with_children: cancela junto os filhos ainda abertos (e os filhos deles).
+  def cancel!(reason, with_children: false)
     transaction do
+      children.open.each { it.cancel!(reason, with_children: true) } if with_children
       update!(cancel_reason: reason.to_s.strip.presence || "—")
       change_stage!(5)
     end
@@ -196,6 +234,7 @@ class Card < ApplicationRecord
 
     def log_created
       log!(kind: "etapa", what: "created", to: stage_number, stage: stage_number)
+      parent&.log!(kind: "acao", what: "child.created", to: title)
     end
 
     def log_field_changes
@@ -211,7 +250,9 @@ class Card < ApplicationRecord
       case field
       when "area_id", "exec_area_id" then Area.find_by(id: value)&.name.to_s
       when "owner_id" then User.find_by(id: value)&.name.to_s
-      when "measure_start", "measure_end", "due_date" then value&.to_date&.iso8601.to_s
+      when "measure_start", "measure_end", "starts_on", "due_date" then value&.to_date&.iso8601.to_s
+      # Pai pelo título, como digitado.
+      when "parent_id" then Card.find_by(id: value)&.title.to_s
       # nil (segue o projeto) fica vazio; true/false como texto.
       when "ice_enabled" then value.nil? ? "" : value.to_s
       else value.to_s
@@ -226,5 +267,16 @@ class Card < ApplicationRecord
       end
       errors.add(:origin_card, :other_project) if origin_card_id && (origin_card.nil? || origin_card.project_id != project_id)
       errors.add(:owner, :not_member) if owner_id_changed? && owner_id && !project.memberships.exists?(user_id: owner_id)
+    end
+
+    # Pai do mesmo projeto, e nunca o próprio card nem um descendente dele.
+    def parent_without_cycle
+      return unless parent_id
+      return errors.add(:parent, :other_project) if parent.nil? || parent.project_id != project_id
+      errors.add(:parent, :cycle) if parent_id == id || (persisted? && parent_id_changed? && descendant_ids.include?(parent_id))
+    end
+
+    def due_after_start
+      errors.add(:due_date, :before_start) if starts_on && due_date && due_date < starts_on
     end
 end

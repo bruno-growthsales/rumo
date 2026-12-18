@@ -54,6 +54,8 @@ export const ptBR = {
     bi: { q: 'Como estamos?', a: '{late}, {doing} em uso.', none: 'Nada atrasado', empty: 'Nenhuma solução em uso.' },
   },
   n: {
+    children: { one: '1 card filho', other: '{count} cards filhos' },
+    openChildren: { one: 'Cancelar também o card filho aberto', other: 'Cancelar também os {count} cards filhos abertos' },
     notChosen: { one: '1 não escolhida', other: '{count} não escolhidas' },
     weak: { one: '1 solução em uso tem nota baixa. Ver a fila', other: '{count} soluções em uso têm nota baixa. Ver a fila' },
     inPlanning: { one: '1 solução em planejamento', other: '{count} soluções em planejamento' },
@@ -78,6 +80,7 @@ export const ptBR = {
     sit: { atrasado: 'Atrasado', sem: 'Sem responsável ou prazo', travado: 'Com impedimento', uso: 'Em uso', fila: 'Na fila' },
   },
   board: {
+    showChildren: 'Mostrar cards filhos', childrenOf: '{done}/{total} filhos', inParent: 'em {title}',
     noIdeas: 'Sem ideias', kanban: 'Kanban', list: 'Lista', order: 'Ordem', byScore: 'Por nota', manual: 'Manual', canceled: 'Ver cancelados · {count}', hideCanceled: 'Esconder cancelados',
     noSolution: 'Sem solução em uso', measureUntil: 'Medição até {date}', defineMeasure: 'Definir medição', noResult: 'Sem resultado',
     newSubtaskIn: 'Nova subtarefa em {title}', byDue: 'Por prazo', newIdeaIn: 'Nova ideia em {title}', newSolutionIn: 'Nova solução em {title}', dragHint: 'Arraste para reordenar',
@@ -88,6 +91,7 @@ export const ptBR = {
     expand: 'Expandir', collapse: 'Recolher',
   },
   sol: {
+    stepHint: 'Novo passo, Enter para salvar', stepNew: 'Novo passo em {title}',
     markDone: 'Concluir', reopen: 'Reabrir', newSubtask: 'Nova subtarefa', 
     missingScores: 'as três notas', badRange: 'o prazo vem antes do início', badStepRange: 'um passo termina antes de começar', stepAfterDue: 'um passo passa do prazo da solução', stopUsing: 'Tirar de uso', inUse: 'Em uso', queued: 'Na fila', done: 'Concluída', blocked: 'Impedida', use: 'Usar', until: 'até {date}', stepsDone: '{done}/{count} passos', dueMoved: { one: 'remarcada 1 vez', other: 'remarcada {count} vezes' },
     newIdea: 'Nova ideia', newSolution: 'Nova solução', editIdea: 'Editar ideia', editSolution: 'Editar solução', idea: 'Ideia', solution: 'Solução',
@@ -123,6 +127,8 @@ export const ptBR = {
   },
   skip: { title: 'Pular para {stage}?', missing: 'Fica para trás:', reason: 'Por que avançar assim?', reasonHint: 'A justificativa fica no histórico do card', confirm: 'Ir para {stage}' },
   card: {
+    kids: { title: 'Cards filhos', add: 'Novo card filho', addHint: 'Título do card filho, Enter para criar', empty: 'Nenhum card filho. Quebre em partes com responsável e prazo próprios.', progress: '{done} de {total} finalizados', parent: 'Dentro de', open: 'Abrir {title}' },
+    period: 'Período',
     jumpTo: 'Pular para {stage}', ice: { label: 'ICE', auto: 'Como o projeto ({state})', on: 'Ligado', off: 'Desligado' },
     subtasks: 'Subtarefas', noSubtasks: 'Nenhuma subtarefa ainda. Quebre a tarefa em partes, se ajudar.', 
     originLabel: 'Nasceu de', childrenLabel: 'Gerou', newFromHere: 'Novo problema a partir daqui', bornFrom: 'Nasce de: {title}', optional: 'Campos opcionais', histKinds: { all: 'Tudo', stages: 'Etapas', solutions: 'Soluções', fields: 'Campos' }, back: 'Voltar etapa', goTo: 'Ir pra {stage}', history: 'Histórico', prev: 'Card anterior', next: 'Próximo card', more: 'Mais ações', backTo: 'Voltar para {stage}', cancel: 'Cancelar card', reopen: 'Reabrir como Ideia',
@@ -138,9 +144,11 @@ export const ptBR = {
     comments: 'Comentários', commentHint: 'Escreva um comentário. Use @Nome para avisar alguém.', send: 'Comentar', noComments: 'Nenhum comentário ainda.', deleteComment: 'Apagar comentário',
   },
   log: {
+    child: { created: 'Card filho criado' },
     skip: 'Etapa pulada', noReason: 'sem justificativa', iceFollow: 'como o projeto',
     created: 'Criado em', stage: 'Etapa',
     field: {
+      parent_id: 'Card pai', starts_on: 'Início',
       ice_enabled: 'ICE do card',
       due_date: 'Prazo', title: 'Problema', impact: 'Impacto desejado', area_id: 'Área', owner_id: 'Responsável pelo card', exec_area_id: 'Área que executa', measure_start: 'Início da medição',
       measure_end: 'Fim da medição', kpi: 'KPI', goal: 'Meta', pivot: 'Se não bater a meta', result_real: 'Resultado real', hit: 'Atingimento', impediments: 'Impedimentos',

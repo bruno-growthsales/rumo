@@ -106,8 +106,13 @@ export type Card = {
   pivot: string | null
   measureStart: string | null
   measureEnd: string | null
-  // Prazo próprio do card (modo tarefas).
+  // Período do card (início e prazo), em qualquer projeto.
+  startsOn: string | null
   dueDate: string | null
+  // Card pai (subtarefas em níveis) e quantos filhos não cancelados já finalizaram.
+  parentId: number | null
+  childrenDone: number
+  childrenTotal: number
   // Card de projeto em modo tarefas.
   task: boolean
   impediments: string | null

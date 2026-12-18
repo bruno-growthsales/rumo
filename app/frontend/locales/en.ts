@@ -53,6 +53,8 @@ export const en: Messages = {
     bi: { q: 'How are we doing?', a: '{late}, {doing} in use.', none: 'Nothing late', empty: 'No solutions in use.' },
   },
   n: {
+    children: { one: '1 child card', other: '{count} child cards' },
+    openChildren: { one: 'Also cancel the open child card', other: 'Also cancel the {count} open child cards' },
     notChosen: { one: '1 not chosen', other: '{count} not chosen' },
     weak: { one: '1 solution in use has a low score. See the queue', other: '{count} solutions in use have low scores. See the queue' },
     inPlanning: { one: '1 solution in planning', other: '{count} solutions in planning' },
@@ -77,6 +79,7 @@ export const en: Messages = {
     sit: { atrasado: 'Late', sem: 'No owner or due date', travado: 'Impediment', uso: 'In use', fila: 'Queued' },
   },
   board: {
+    showChildren: 'Show child cards', childrenOf: '{done}/{total} children', inParent: 'in {title}',
     noIdeas: 'No ideas', kanban: 'Kanban', list: 'List', order: 'Order', byScore: 'By score', manual: 'Manual', canceled: 'Show canceled · {count}', hideCanceled: 'Hide canceled',
     noSolution: 'No solution in use', measureUntil: 'Measuring until {date}', defineMeasure: 'Set measurement', noResult: 'No result',
     newSubtaskIn: 'New subtask in {title}', byDue: 'By due date', newIdeaIn: 'New idea in {title}', newSolutionIn: 'New solution in {title}', dragHint: 'Drag to reorder',
@@ -87,6 +90,7 @@ export const en: Messages = {
     expand: 'Expand', collapse: 'Collapse',
   },
   sol: {
+    stepHint: 'New step, Enter to save', stepNew: 'New step in {title}',
     markDone: 'Mark done', reopen: 'Reopen', newSubtask: 'New subtask', 
     missingScores: 'all three scores', badRange: 'the due date is before the start', badStepRange: 'a step ends before it starts', stepAfterDue: 'a step goes past the solution due date', stopUsing: 'Stop using', inUse: 'In use', queued: 'Queued', done: 'Done', blocked: 'Blocked', use: 'Use', until: 'until {date}', stepsDone: '{done}/{count} steps', dueMoved: { one: 'rescheduled once', other: 'rescheduled {count} times' },
     newIdea: 'New idea', newSolution: 'New solution', editIdea: 'Edit idea', editSolution: 'Edit solution', idea: 'Idea', solution: 'Solution',
@@ -122,6 +126,8 @@ export const en: Messages = {
   },
   skip: { title: 'Skip to {stage}?', missing: 'Left behind:', reason: 'Why move on like this?', reasonHint: "The reason stays in the card's history", confirm: 'Go to {stage}' },
   card: {
+    kids: { title: 'Child cards', add: 'New child card', addHint: 'Child card title, Enter to create', empty: 'No child cards. Break it into parts with their own owner and due date.', progress: '{done} of {total} finished', parent: 'Inside', open: 'Open {title}' },
+    period: 'Period',
     jumpTo: 'Skip to {stage}', ice: { label: 'ICE', auto: 'Same as project ({state})', on: 'On', off: 'Off' },
     subtasks: 'Subtasks', noSubtasks: 'No subtasks yet. Break the task into parts if it helps.', 
     originLabel: 'Came from', childrenLabel: 'Led to', newFromHere: 'New problem from here', bornFrom: 'Comes from: {title}', optional: 'Optional fields', histKinds: { all: 'All', stages: 'Stages', solutions: 'Solutions', fields: 'Fields' }, back: 'Back one stage', goTo: 'Go to {stage}', history: 'History', prev: 'Previous card', next: 'Next card', more: 'More actions', backTo: 'Back to {stage}', cancel: 'Cancel card', reopen: 'Reopen as Idea',
@@ -137,9 +143,11 @@ export const en: Messages = {
     comments: 'Comments', commentHint: 'Write a comment. Use @Name to notify someone.', send: 'Comment', noComments: 'No comments yet.', deleteComment: 'Delete comment',
   },
   log: {
+    child: { created: 'Child card created' },
     skip: 'Stage skipped', noReason: 'no reason', iceFollow: 'same as project',
     created: 'Created in', stage: 'Stage',
     field: {
+      parent_id: 'Parent card', starts_on: 'Start',
       ice_enabled: 'Card ICE',
       due_date: 'Due date', title: 'Problem', impact: 'Desired impact', area_id: 'Area', owner_id: 'Card owner', exec_area_id: 'Executing area', measure_start: 'Measurement start',
       measure_end: 'Measurement end', kpi: 'KPI', goal: 'Goal', pivot: 'If we miss the goal', result_real: 'Actual result', hit: 'Goal hit?', impediments: 'Impediments',

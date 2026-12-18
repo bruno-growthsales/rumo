@@ -1,20 +1,22 @@
 module RumoMcp
   class CreateTask < MCP::Tool
     tool_name "create_task"
-    description "Create a task (card) in a project. It starts in the idea stage unless you pass stage (allowed when the project's lock_mode is warn or free, or its flow is tasks). Optionally set description, area, owner, due date, ICE on/off and a first subtask/idea."
+    description "Create a task (card) in a project. It starts in the idea stage unless you pass stage (allowed when the project's lock_mode is warn or free, or its flow is tasks). With parent_id it becomes a child task of that card (same project; project_id may be omitted). Optionally set description, area, owner, start and due dates, ICE on/off and a first subtask/idea. To create a whole tree at once, use create_many."
     input_schema(
       properties: {
-        project_id: { type: "integer" },
+        project_id: { type: "integer", description: "Required unless parent_id is given" },
+        parent_id: { type: "integer", description: "Make it a child task of this task (any depth)" },
         title: { type: "string" },
         description: { type: "string", description: "Desired impact (problems flow) or task description" },
         area_id: { type: "integer" },
         owner_id: { type: "integer", description: "A member of the project" },
-        due_date: { type: "string", format: "date", description: "YYYY-MM-DD" },
+        starts_on: { type: "string", format: "date", description: "Start date, YYYY-MM-DD" },
+        due_date: { type: "string", format: "date", description: "Due date, YYYY-MM-DD (not before starts_on)" },
         first_subtask: { type: "string", description: "Title of a first idea/subtask" },
         stage: { type: %w[string integer], description: "0-4 or idea, planning, executing, measuring, finished (default idea; strict projects only accept idea)" },
         ice_enabled: { type: "boolean", description: "Turn ICE scoring on or off for this task (default: follow the project)" }
       },
-      required: %w[project_id title]
+      required: %w[title]
     )
     annotations(read_only_hint: false, destructive_hint: false, idempotent_hint: false, open_world_hint: false)
 

@@ -37,7 +37,7 @@ class ProjectSnapshot
 
   private
     def cards
-      @project.cards.includes(:project, :owner, :comments, solutions: [ :assignees, { steps: :assignees } ]).order(:stage, :position, :id)
+      @project.cards.includes(:project, :owner, :comments, :children, solutions: [ :assignees, { steps: :assignees } ]).order(:stage, :position, :id)
     end
 
     # Uma consulta só para o projeto inteiro, em vez de uma por solução.
@@ -48,7 +48,10 @@ class ProjectSnapshot
         id: c.id, projectId: c.project_id, stage: c.stage_number, position: c.position, title: c.title, impact: c.impact,
         areaId: c.area_id, execAreaId: c.exec_area_id, ownerId: c.owner_id, originCardId: c.origin_card_id,
         kpi: c.kpi, goal: c.goal, pivot: c.pivot,
-        measureStart: c.measure_start&.iso8601, measureEnd: c.measure_end&.iso8601, dueDate: c.due_date&.iso8601, task: @project.tasks?,
+        measureStart: c.measure_start&.iso8601, measureEnd: c.measure_end&.iso8601, task: @project.tasks?,
+        # Período do card (todos os projetos) e o card pai (subtarefas em níveis).
+        startsOn: c.starts_on&.iso8601, dueDate: c.due_date&.iso8601, parentId: c.parent_id,
+        childrenDone: c.live_children.count(&:finished?), childrenTotal: c.live_children.size,
         impediments: c.impediments, delivery: c.delivery, evidenceData: c.evidence_data,
         resultReal: c.result_real, hit: c.hit, learned: c.learned, cancelReason: c.cancel_reason,
         createdAt: c.created_at.iso8601, updatedAt: c.updated_at.iso8601,

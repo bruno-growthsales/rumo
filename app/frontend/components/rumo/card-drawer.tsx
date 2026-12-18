@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, History, MoreHorizontal, Plus, ShieldCheck, Trash2, X } from 'lucide-react'
 import type { Card, CardHistory, Requirement, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { byRank, decision, nota, reqText, solScore } from '@/lib/rumo'
+import { ancestorsOf, byRank, childrenOf, decision, nota, reqText, solScore } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { DateRange } from './bits'
+import { Bar, DateRange } from './bits'
 import { Faces, PeoplePicker } from './person'
 import { Checkbox } from '@/components/ui/checkbox'
 import { logText, viaText } from './log-text'
@@ -261,9 +261,11 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   const [hist, setHist] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [showAll, setShowAll] = useState(false)
+  const [addingStep, setAddingStep] = useState<number | null>(null)
   useEffect(() => {
     setCancelling(false)
     setShowAll(false)
+    setAddingStep(null)
   }, [card?.id])
 
   if (!card) return <Sheet open={false} />
@@ -286,6 +288,9 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   const next = ctx.stage(stage + 1)
   const origin = c.originCardId ? ctx.project.cards.find((x) => x.id === c.originCardId) : null
   const children = ctx.project.cards.filter((x) => x.originCardId === c.id)
+  // Subtarefas em níveis: filhos diretos e o caminho até a raiz.
+  const kids = childrenOf(ctx.project.cards, c.id)
+  const parents = ancestorsOf(ctx.project.cards, c).reverse()
   // O problema derivado nasce no projeto deste card: só se der para criar nele.
   const newFrom = scope.permission.canCreate ? ctx.newProblemFrom : undefined
   // Depois da Ideia, as não escolhidas ficam recolhidas (como no design).
@@ -384,18 +389,30 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
             </div>
 
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-              <SheetTitle className="text-[28px] leading-tight font-bold tracking-[-0.02em]">{c.title}</SheetTitle>
-              {(c.ownerId || c.measureEnd || c.dueDate) && (
-                <div className="flex flex-wrap items-center gap-2 text-sm text-ink-3">
-                  {c.ownerId && ctx.members.get(c.ownerId) && (
-                    <span className="inline-flex items-center gap-2">
-                      <Faces people={[ctx.members.get(c.ownerId)!]} size="md" /> {ctx.members.get(c.ownerId)!.name}
+              {parents.length > 0 && (
+                <nav aria-label={t('card.kids.parent')} className="-mb-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                  <span>{t('card.kids.parent')}</span>
+                  {parents.map((p, i) => (
+                    <span key={p.id} className="inline-flex items-center gap-1">
+                      {i > 0 && <ChevronRight className="size-3" aria-hidden="true" />}
+                      <button type="button" className="hover:text-ink hover:underline" onClick={() => ctx.openCard(p.id)}>{p.title}</button>
                     </span>
-                  )}
-                  {c.measureEnd && <span className="rounded-full bg-paper-2 px-2.5 py-1 text-xs">{t('board.measureUntil', { date: fmt(c.measureEnd) })}</span>}
-                  {c.dueDate && <span className={cn('rounded-full px-2.5 py-1 text-xs', stage < 4 && c.dueDate < ctx.today ? 'bg-danger-100 text-danger-2' : 'bg-paper-2')}>{t('sol.until', { date: fmt(c.dueDate) })}</span>}
-                </div>
+                  ))}
+                </nav>
               )}
+              <SheetTitle className="text-[28px] leading-tight font-bold tracking-[-0.02em]">{c.title}</SheetTitle>
+              <div className="flex flex-wrap items-center gap-2 text-sm text-ink-3">
+                {c.ownerId && ctx.members.get(c.ownerId) && (
+                  <span className="inline-flex items-center gap-2">
+                    <Faces people={[ctx.members.get(c.ownerId)!]} size="md" /> {ctx.members.get(c.ownerId)!.name}
+                  </span>
+                )}
+                {c.measureEnd && <span className="rounded-full bg-paper-2 px-2.5 py-1 text-xs">{t('board.measureUntil', { date: fmt(c.measureEnd) })}</span>}
+                {/* Período do card (início e prazo), em qualquer projeto; nas tarefas se edita no bloco Tarefa. */}
+                {(!task || c.startsOn || c.dueDate) && <span data-field="due_date">
+                  <DateRange pill name={f('period')} start={c.startsOn} end={c.dueDate} late={stage < 4 && !!c.dueDate && c.dueDate < ctx.today} onChange={c.canEdit && !canceled && !task ? (a, b) => api.updateCard(c.id, { starts_on: a, due_date: b }, ctx.via) : undefined} />
+                </span>}
+              </div>
 
               {canceled && <p className="rounded-xl border bg-paper-2 p-4 text-sm text-ink-3">{t('card.canceled', { reason: c.cancelReason })}</p>}
 
@@ -454,7 +471,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                             <ul className={cn('mt-2 space-y-1', ice && 'ml-[3.75rem]')}>
                               {s.steps.map((st) => (
                                 <li key={st.id} className="flex min-h-8 items-center gap-2.5">
-                                  <Checkbox id={`dst-${st.id}`} checked={st.done} disabled={!c.canEdit || (task ? stage > 3 : stage !== 2)} onCheckedChange={() => api.toggleStep(s.id, st.id, ctx.via)} />
+                                  <Checkbox id={`dst-${st.id}`} checked={st.done} disabled={!c.canEdit || stage > 3} onCheckedChange={() => api.toggleStep(s.id, st.id, ctx.via)} />
                                   <label htmlFor={`dst-${st.id}`} className={cn('min-w-0 flex-1 truncate text-sm', st.done && 'text-muted-foreground line-through decoration-muted-2')}>
                                     {st.title}
                                   </label>
@@ -464,10 +481,11 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                               ))}
                             </ul>
                           )}
+                          {addingStep === s.id && <StepInput sol={s} className={cn('mt-2', ice && 'ml-[3.75rem]')} onClose={() => setAddingStep(null)} />}
                           {s.inUse && c.canEdit && stage < 4 && (
                             <div className={cn('mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm', ice && 'ml-[3.75rem]')}>
                               <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => ctx.editSolution(c, s)}>{t('common.edit')}</button>
-                              {!s.done && <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => ctx.editSolution(c, s)}>{t('sol.addStep')}</button>}
+                              {!s.done && addingStep !== s.id && <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => setAddingStep(s.id)}>{t('sol.addStep')}</button>}
                               {doing && <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => api.toggle(s.id, 'blocked', ctx.via)}>{s.blocked ? t('execute.unblock') : t('execute.blockedBtn')}</button>}
                               {!s.done && stage < 3 && !task && <button type="button" className="text-ink-3 hover:text-danger-2 hover:underline" onClick={() => api.toggle(s.id, 'in_use', ctx.via)}>{t('sol.stopUsing')}</button>}
                               {task && !s.steps.length && <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => api.toggle(s.id, 'done', ctx.via)}>{s.done ? t('sol.reopen') : t('sol.markDone')}</button>}
@@ -485,6 +503,8 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                 )}
               </section>
 
+              <ChildCards card={c} kids={kids} canAdd={scope.permission.canCreate && c.canEdit && !canceled && stage < 4} />
+
               {task && (
                 <Section title={t('card.sections.task')} current>
                   <TextField id="f-title" label={f('task')} field="title" value={c.title} card={c} />
@@ -498,8 +518,10 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                       </div>
                     </div>
                     <div className="grid gap-1.5">
-                      <Label htmlFor="f-due">{f('dueDate')}</Label>
-                      <Input id="f-due" type="date" className="bg-paper-3" value={c.dueDate ?? ''} disabled={!c.canEdit} onChange={(e) => api.updateCard(c.id, { due_date: e.target.value }, ctx.via)} />
+                      <Label>{f('period')}</Label>
+                      <div className="flex h-9 items-center">
+                        <DateRange name={f('period')} start={c.startsOn} end={c.dueDate} onChange={c.canEdit ? (a, b) => api.updateCard(c.id, { starts_on: a, due_date: b }, ctx.via) : undefined} />
+                      </div>
                     </div>
                   </div>
                   {areaSelect('area_id', c.areaId, f('area'))}
@@ -644,7 +666,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
           )}
         </div>
       </SheetContent>
-      <CancelDialog card={c} open={cancelling} onClose={() => setCancelling(false)} onDone={onClose} />
+      <CancelDialog card={c} openKids={kids.filter((k) => k.stage < 4).length} open={cancelling} onClose={() => setCancelling(false)} onDone={onClose} />
     </Sheet>
   )
 }
@@ -670,18 +692,23 @@ function IceToggle({ card, projectIce }: { card: Card; projectIce: boolean }) {
 }
 
 // Cancelar pede o motivo numa janela; sem motivo, o botão fica desligado.
-function CancelDialog({ card, open, onClose, onDone }: { card: Card; open: boolean; onClose: () => void; onDone: () => void }) {
+// Com cards filhos abertos, pergunta se eles caem junto (marcado por padrão).
+function CancelDialog({ card, openKids, open, onClose, onDone }: { card: Card; openKids: number; open: boolean; onClose: () => void; onDone: () => void }) {
   const ctx = useProject()
   const { t } = ctx.i18n
   const [reason, setReason] = useState('')
-  useEffect(() => setReason(''), [open, card.id])
+  const [withKids, setWithKids] = useState(true)
+  useEffect(() => {
+    setReason('')
+    setWithKids(true)
+  }, [open, card.id])
   const why = reason.trim()
   const confirm = () => {
     if (!why) return
     api.cancel(card.id, why, ctx.via, () => {
       onClose()
       onDone()
-    })
+    }, openKids > 0 && withKids)
   }
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -701,6 +728,12 @@ function CancelDialog({ card, open, onClose, onDone }: { card: Card; open: boole
             <Label htmlFor="motivo">{t('card.reasonLabel')}</Label>
             <Input id="motivo" autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('card.reasonHint')} />
           </div>
+          {openKids > 0 && (
+            <div className="flex items-center gap-2">
+              <Checkbox id="cancel-kids" checked={withKids} onCheckedChange={(v) => setWithKids(v === true)} />
+              <Label htmlFor="cancel-kids">{t('n.openChildren', { count: openKids })}</Label>
+            </div>
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common.back')}
@@ -712,5 +745,100 @@ function CancelDialog({ card, open, onClose, onDone }: { card: Card; open: boole
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+// Novo passo direto na lista: Enter salva e deixa o campo aberto para o próximo; Esc fecha.
+function StepInput({ sol, className, onClose }: { sol: Solution; className?: string; onClose: () => void }) {
+  const ctx = useProject()
+  const { t } = ctx.i18n
+  const [title, setTitle] = useState('')
+  const save = () => {
+    const v = title.trim()
+    if (!v) return onClose()
+    api.updateSolution(sol.id, { steps_attributes: [{ title: v, position: sol.steps.length }] }, ctx.via, () => setTitle(''))
+  }
+  return (
+    <Input
+      autoFocus
+      value={title}
+      className={cn('h-8 w-auto bg-paper-3 text-sm', className)}
+      placeholder={t('sol.stepHint')}
+      aria-label={t('sol.stepNew', { title: sol.title })}
+      onChange={(e) => setTitle(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          save()
+        } else if (e.key === 'Escape') {
+          e.stopPropagation()
+          onClose()
+        }
+      }}
+      onBlur={() => !title.trim() && onClose()}
+    />
+  )
+}
+
+// Cards filhos: lista com etapa, responsável e prazo, progresso e criação na hora (Enter).
+function ChildCards({ card, kids, canAdd }: { card: Card; kids: Card[]; canAdd: boolean }) {
+  const ctx = useProject()
+  const { t, fmt } = ctx.i18n
+  const [title, setTitle] = useState('')
+  useEffect(() => setTitle(''), [card.id])
+  if (!kids.length && !canAdd) return null
+  const done = card.childrenDone
+  const total = card.childrenTotal
+  const add = () => {
+    const v = title.trim()
+    if (v) api.createChild(card.projectId, card.id, v, ctx.via, () => setTitle(''))
+  }
+  return (
+    <section className="grid grid-cols-1 gap-2" aria-label={t('card.kids.title')}>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">{t('card.kids.title')}</h3>
+        {total > 0 && (
+          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Bar value={done} total={total} className="w-16" /> {t('card.kids.progress', { done, total })}
+          </span>
+        )}
+      </div>
+      {kids.length > 0 && (
+        <ul className="divide-y border-t">
+          {kids.map((k) => {
+            const late = k.stage < 4 && !!k.dueDate && k.dueDate < ctx.today
+            return (
+              <li key={k.id} className="flex min-h-10 items-center gap-3 py-1.5">
+                <span className={cn('size-2 shrink-0 rounded-full', k.stage === 4 ? 'bg-ok-fg' : k.stage === 5 ? 'bg-muted-2' : 'bg-brand')} aria-hidden="true" />
+                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => ctx.openCard(k.id)} aria-label={t('card.kids.open', { title: k.title })}>
+                  <span className={cn('block truncate text-sm', k.stage >= 4 && 'text-muted-foreground line-through decoration-muted-2')}>{k.title}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {[ctx.stage(k.stage), k.childrenTotal ? t('board.childrenOf', { done: k.childrenDone, total: k.childrenTotal }) : null].filter(Boolean).join(' · ')}
+                  </span>
+                </button>
+                {k.dueDate && <span className={cn('text-xs whitespace-nowrap', late ? 'text-danger-2' : 'text-muted-foreground')}>{fmt(k.dueDate)}</span>}
+                <Faces people={peopleOf(ctx, k.ownerId ? [k.ownerId] : [])} />
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {!kids.length && <p className="border-t pt-3 text-sm text-muted-foreground">{t('card.kids.empty')}</p>}
+      {canAdd && (
+        <Input
+          value={title}
+          className="h-9 bg-paper-3"
+          placeholder={t('card.kids.addHint')}
+          aria-label={t('card.kids.add')}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              add()
+            }
+          }}
+        />
+      )}
+    </section>
   )
 }

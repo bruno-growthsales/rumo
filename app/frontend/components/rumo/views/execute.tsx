@@ -3,7 +3,7 @@ import { router } from '@inertiajs/react'
 import { ChevronDown, Lock, LockOpen } from 'lucide-react'
 import type { Card, Solution, Step } from '@/types'
 import { api } from '@/lib/actions'
-import { byRankAcross, day, decision, doingSol, dueOf, involves, lateSol, nota, openSols, pc, solScore } from '@/lib/rumo'
+import { ancestorsOf, byRankAcross, day, decision, doingSol, dueOf, involves, lateSol, nota, openSols, pc, solScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -38,9 +38,13 @@ export function Execute({ cards }: { cards: Card[] }) {
   // Tarefas (modo tarefas) estão em andamento em qualquer etapa antes de Finalizado.
   const running = sorted.filter(({ c }) => (c.task ? c.stage < 4 : c.stage === 2))
   const planned = sorted.filter(({ c }) => !c.task && c.stage === 1)
-  // Tarefas sem subtarefa em aberto: a própria tarefa é o que fazer (responsável e prazo do card).
+  // Caminho do card na árvore ("Pai › Filho"), para saber de onde vem cada coisa.
+  const parentPath = (c: Card) => ancestorsOf(ctx.project.cards, c).reverse().map((x) => x.title).join(' › ')
+  const pathOf = (c: Card) => [parentPath(c), c.title].filter(Boolean).join(' › ')
+  // Tarefas sem subtarefa nem card filho em aberto: a própria tarefa é o que fazer
+  // (responsável e prazo do card). Com filhos abertos, quem aparece são os filhos.
   const loose = cards
-    .filter((c) => c.task && c.stage < 4 && !openSols(c).length && (!mine || c.ownerId === ctx.meId))
+    .filter((c) => c.task && c.stage < 4 && !openSols(c).length && c.childrenTotal === c.childrenDone && (!mine || c.ownerId === ctx.meId))
     .sort((a, b) => (dueOf(a) ?? '9999').localeCompare(dueOf(b) ?? '9999'))
   const looseToday = loose.filter((c) => !!c.dueDate && c.dueDate <= today)
   const weak = filtered.filter(({ c, s }) => ctx.iceOf(c) && decision(solScore(s, modeOf(c)), modeOf(c)) !== 'start')
@@ -89,7 +93,7 @@ export function Execute({ cards }: { cards: Card[] }) {
           </span>
           <button type="button" onClick={() => ctx.openCard(c.id)} className="col-start-2 row-start-1 min-w-0 text-left sm:col-auto sm:row-auto">
             <span className="block truncate text-[15px] font-medium">{c.title}</span>
-            <span className="block truncate text-sm text-muted-foreground">{[ctx.stage(c.stage), ctx.all ? ctx.scopeOf(c).name : null].filter(Boolean).join(' · ')}</span>
+            <span className="block truncate text-sm text-muted-foreground">{[ctx.stage(c.stage), parentPath(c) || null, ctx.all ? ctx.scopeOf(c).name : null].filter(Boolean).join(' · ')}</span>
           </button>
           <span className="hidden sm:block"><Faces people={peopleOf(ctx, c.ownerId ? [c.ownerId] : [])} need size="md" /></span>
           <span className="hidden sm:block" />
@@ -111,7 +115,7 @@ export function Execute({ cards }: { cards: Card[] }) {
           <span className="col-start-1 row-start-1 font-editorial text-2xl leading-none text-ink-3 tabular-nums sm:col-auto sm:row-auto">{ctx.iceOf(c) ? nota(solScore(s, modeOf(c)), modeOf(c), locale) : ''}</span>
           <button type="button" onClick={() => ctx.editSolution(c, s)} className="col-start-2 row-start-1 min-w-0 text-left sm:col-auto sm:row-auto">
             <span className="block truncate text-[15px] font-medium">{s.title}</span>
-            <span className="block truncate text-sm text-muted-foreground">{ctx.all ? `${c.title} · ${ctx.scopeOf(c).name}` : c.title}</span>
+            <span className="block truncate text-sm text-muted-foreground">{ctx.all ? `${pathOf(c)} · ${ctx.scopeOf(c).name}` : pathOf(c)}</span>
           </button>
           <span className="hidden sm:block"><Faces people={peopleOf(ctx, s.assigneeIds)} need size="md" /></span>
           <span className="hidden text-sm text-ink-3 tabular-nums sm:block">{s.steps.length ? `${done}/${s.steps.length}` : ''}</span>
@@ -140,7 +144,7 @@ export function Execute({ cards }: { cards: Card[] }) {
               const id = `st-${s.id}-${stp?.id ?? 'sol'}`
               return (
                 <div key={id} className="grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[1.25rem_minmax(0,1fr)_2rem_7.5rem_minmax(0,1.2fr)]">
-                  <Checkbox id={id} checked={isDone} disabled={!c.canEdit || (c.task ? c.stage > 3 : c.stage !== 2)} onCheckedChange={toggle} />
+                  <Checkbox id={id} checked={isDone} disabled={!c.canEdit || c.stage > 3} onCheckedChange={toggle} />
                   <label htmlFor={id} className={cn('truncate text-sm', isDone && 'text-muted-foreground line-through decoration-muted-2')}>
                     {stp ? stp.title : t('execute.solutionDone')}
                   </label>

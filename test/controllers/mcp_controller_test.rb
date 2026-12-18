@@ -135,4 +135,29 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     error, = call_tool("create_task", project_id: @project.id, title: "Nova", area_id: 999_999)
     assert error
   end
+
+  test "create_many com ref e set_dates pelo MCP" do
+    error, data = call_tool("create_many", tasks: [
+      { ref: "plano", project_id: @project.id, title: "Plano" },
+      { ref: "etapa", parent_ref: "plano", title: "Etapa 1", due_date: "2027-05-01" }
+    ])
+    assert_not error, data
+    plano, etapa = data["tasks"].map { it["id"] }
+    assert_equal plano, Card.find(etapa).parent_id
+    assert_equal "mcp", Card.find(etapa).activity_logs.first.via
+
+    error, data = call_tool("set_dates", items: [ { id: plano, starts_on: "2027-04-01", due_date: "2027-06-01" }, { id: etapa, starts_on: "2027-04-10" } ])
+    assert_not error, data
+    assert_equal Date.new(2027, 4, 10), Card.find(etapa).starts_on
+
+    error, data = call_tool("get_task", id: plano)
+    assert_not error
+    assert_equal [ "2027-04-01", "2027-06-01", [ etapa ] ], [ data["starts_on"], data["due_date"], data["children"].map { it["id"] } ]
+  end
+
+  test "set_dates não mexe em card alheio" do
+    error, message = call_tool("set_dates", items: [ { id: @secret.id, due_date: "2027-01-01" } ])
+    assert error
+    assert_match "not found", message
+  end
 end

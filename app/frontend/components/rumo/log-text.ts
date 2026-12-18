@@ -11,6 +11,8 @@ export function logText(i18n: I18n, e: LogEntry, stage: (n: number) => string) {
     if (e.what === 'stage' || e.what === 'created') return stage(Number(v))
     if (e.what === 'field.ice_enabled') return t(v === 'true' ? 'card.ice.on' : 'card.ice.off')
     if (e.what === 'field.hit') return t(`hits.${v}` as Key)
+    // Título do pai e do filho ficam como digitados (sem virar data).
+    if (e.what === 'field.parent_id' || e.what === 'child.created') return v
     if (e.what === 'solution.usage') return t(`log.usage.${v}` as Key)
     return dates(v)
   }

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import type { Card, Color, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { COLORS, DECISION_COLOR, byCardRank, byRank, cardScore, columnName, decision, dueOf, lateSol, nota, progress, solScore } from '@/lib/rumo'
+import { COLORS, DECISION_COLOR, byCardRank, byRank, cardScore, childrenOf, columnName, decision, dueOf, lateSol, nota, progress, rootsOf, solScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Bar, DateRange, Pill } from '../bits'
@@ -123,6 +123,63 @@ export function ListView({ cards }: { cards: Card[] }) {
     }
   }
 
+  // Uma linha de card com as soluções e, recuados, os cards filhos (em qualquer nível).
+  const renderCard = (c: Card, depth: number): ReactNode => {
+    const open = !closed[c.id]
+    const cells = cardCells(c)
+    const sorted = [...c.solutions].sort((a, b) => Number(b.inUse) - Number(a.inUse) || byRank(ctx.modeOf(c))(a, b))
+    // Depois da Ideia, só as escolhidas; as outras ficam em "N não escolhidas".
+    const fold = c.stage > 0 && sorted.some((s) => s.inUse)
+    // Cards filhos logo abaixo das soluções, recuados (recolhem junto com o pai).
+    const kids = childrenOf(cards, c.id)
+    const sols = fold && !all[c.id] ? sorted.filter((s) => s.inUse) : sorted
+    const hidden = sorted.length - sols.length
+    return (
+      <div key={c.id} className={depth ? 'border-t border-line/60' : 'border-b'}>
+        <div className={cn('grid items-center gap-3 px-2 py-2.5 text-sm', depth ? 'bg-paper-2' : 'bg-paper-3')} style={grid}>
+          <div className="flex min-w-0 items-center gap-1" style={{ paddingLeft: `${depth * 1.5}rem` }}>
+            <button type="button" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-paper-2" onClick={() => setClosed({ ...closed, [c.id]: open })} aria-expanded={open} aria-label={open ? t('list.collapse') : t('list.expand')}>
+              {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+            </button>
+            <button type="button" className="truncate text-left font-semibold hover:underline" onClick={() => ctx.openCard(c.id)}>
+              {c.title}
+            </button>
+            {ctx.all && !depth && <span className="shrink-0 truncate text-xs text-muted-foreground">{ctx.scopeOf(c).name}</span>}
+            {kids.length > 0 && <span className="shrink-0 font-mono text-xs text-muted-foreground" aria-label={t('n.children', { count: kids.length })}>{kids.length}</span>}
+            {c.canEdit && c.stage < 3 && (
+              <button type="button" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-brand hover:bg-brand-50" onClick={() => ctx.quickCard(c.id, true)} aria-label={c.stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}>
+                <Plus className="size-4" />
+              </button>
+            )}
+          </div>
+          {cols.map((k) => <span key={k} className="min-w-0">{cells[k]}</span>)}
+        </div>
+        {open && (
+          <>
+            {sols.map((s) => {
+              const sc = solCells(c, s)
+              return (
+                <div key={s.id} className="grid items-center gap-3 border-t border-line/60 px-2 py-2 text-sm" style={grid}>
+                  <button type="button" onClick={() => ctx.editSolution(c, s)} style={{ paddingLeft: `${2.25 + depth * 1.5}rem` }} className={cn('truncate text-left hover:underline', s.done && 'text-muted-foreground', !s.inUse && 'text-muted-foreground')}>
+                    {s.title}
+                  </button>
+                  {cols.map((k) => <span key={k} className="min-w-0">{sc[k]}</span>)}
+                </div>
+              )
+            })}
+            {hidden > 0 && (
+              <button type="button" className="block w-full border-t border-line/60 py-2 pl-11 text-left text-sm text-muted-foreground hover:text-ink" onClick={() => setAll({ ...all, [c.id]: true })}>
+                {t('n.notChosen', { count: hidden })}
+              </button>
+            )}
+            {kids.map((k) => renderCard(k, depth + 1))}
+          </>
+        )}
+      </div>
+    )
+  }
+  const roots = rootsOf(cards)
+
   return (
     <div className="-mx-4 overflow-x-auto px-4 md:-mx-6 md:px-6">
       <div className="min-w-[1100px] border-t">
@@ -132,7 +189,7 @@ export function ListView({ cards }: { cards: Card[] }) {
         </div>
         {/* Ordem do design: o que está andando primeiro. */}
         {[2, 1, 0, 3, 4].map((i) => {
-          const list = cards.filter((c) => c.stage === i).sort(byCardRank(ctx.modeOf))
+          const list = roots.filter((c) => c.stage === i).sort(byCardRank(ctx.modeOf))
           if (!list.length) return null
           const color = COLORS[stageColor(i)]
           return (
@@ -142,56 +199,7 @@ export function ListView({ cards }: { cards: Card[] }) {
                 <h2 className="inline-flex h-7 items-center rounded-full px-3 text-[13px] font-semibold" style={{ background: color.bg, color: color.fg }}>{ctx.stage(i)}</h2>
                 <span className="font-mono text-xs text-muted-foreground">{list.length}</span>
               </div>
-              {list.map((c) => {
-                const open = !closed[c.id]
-                const cells = cardCells(c)
-                const sorted = [...c.solutions].sort((a, b) => Number(b.inUse) - Number(a.inUse) || byRank(ctx.modeOf(c))(a, b))
-                // Depois da Ideia, só as escolhidas; as outras ficam em "N não escolhidas".
-                const fold = c.stage > 0 && sorted.some((s) => s.inUse)
-                const sols = fold && !all[c.id] ? sorted.filter((s) => s.inUse) : sorted
-                const hidden = sorted.length - sols.length
-                return (
-                  <div key={c.id} className="border-b">
-                    <div className="grid items-center gap-3 bg-paper-3 px-2 py-2.5 text-sm" style={grid}>
-                      <div className="flex min-w-0 items-center gap-1">
-                        <button type="button" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-paper-2" onClick={() => setClosed({ ...closed, [c.id]: open })} aria-expanded={open} aria-label={open ? t('list.collapse') : t('list.expand')}>
-                          {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-                        </button>
-                        <button type="button" className="truncate text-left font-semibold hover:underline" onClick={() => ctx.openCard(c.id)}>
-                          {c.title}
-                        </button>
-                        {ctx.all && <span className="shrink-0 truncate text-xs text-muted-foreground">{ctx.scopeOf(c).name}</span>}
-                        {c.canEdit && c.stage < 3 && (
-                          <button type="button" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-brand hover:bg-brand-50" onClick={() => ctx.quickCard(c.id, true)} aria-label={c.stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}>
-                            <Plus className="size-4" />
-                          </button>
-                        )}
-                      </div>
-                      {cols.map((k) => <span key={k} className="min-w-0">{cells[k]}</span>)}
-                    </div>
-                    {open && (
-                      <>
-                        {sols.map((s) => {
-                          const sc = solCells(c, s)
-                          return (
-                            <div key={s.id} className="grid items-center gap-3 border-t border-line/60 px-2 py-2 text-sm" style={grid}>
-                              <button type="button" onClick={() => ctx.editSolution(c, s)} className={cn('truncate pl-9 text-left hover:underline', s.done && 'text-muted-foreground', !s.inUse && 'text-muted-foreground')}>
-                                {s.title}
-                              </button>
-                              {cols.map((k) => <span key={k} className="min-w-0">{sc[k]}</span>)}
-                            </div>
-                          )
-                        })}
-                        {hidden > 0 && (
-                          <button type="button" className="block w-full border-t border-line/60 py-2 pl-11 text-left text-sm text-muted-foreground hover:text-ink" onClick={() => setAll({ ...all, [c.id]: true })}>
-                            {t('n.notChosen', { count: hidden })}
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )
-              })}
+              {list.map((c) => renderCard(c, 0))}
             </section>
           )
         })}

@@ -1,17 +1,21 @@
 class CardsController < ApplicationController
-  FIELDS = %i[title impact area_id exec_area_id owner_id kpi goal pivot measure_start measure_end impediments delivery evidence_data result_real hit learned due_date ice_enabled].freeze
+  FIELDS = %i[title impact area_id exec_area_id owner_id kpi goal pivot measure_start measure_end impediments delivery evidence_data result_real hit learned starts_on due_date parent_id ice_enabled].freeze
 
   before_action :set_card, except: %i[create reorder]
 
   def create
     project = Current.user.projects.find(params[:project_id])
     return deny! unless Permission.new(Current.user, project).can_create?
+    return deny! unless parent_allowed?(params[:parent_id])
 
     idea = params[:idea].presence&.permit(:title, :impact, :confidence, :ease, :evidence)
-    card = project.create_card!(params.permit(:title, :impact, :area_id, :origin_card_id, :owner_id, :due_date, :stage, :ice_enabled), creator: Current.user, idea:)
+    card = project.create_card!(params.permit(:title, :impact, :area_id, :origin_card_id, :owner_id, :starts_on, :due_date, :stage, :ice_enabled, :parent_id), creator: Current.user, idea:)
     # "Todos os projetos" volta para lá; "Salvar e criar ideias" abre o modal rápido do card novo.
     todos = params[:back] == "todos"
-    if params[:then] == "quick"
+    # Subtarefa criada na hora (Enter no card pai): fica na mesma tela, com o pai aberto.
+    if card.parent_id
+      redirect_back_or_to project_path(project, card: card.parent_id)
+    elsif params[:then] == "quick"
       flash.inertia[:quick] = card.id
       redirect_to todos ? all_projects_path : project_path(project), notice: t("flash.card_created")
     else
@@ -23,6 +27,7 @@ class CardsController < ApplicationController
 
   def update
     return deny! unless permission.can_edit?(@card)
+    return deny! unless parent_allowed?(params[:parent_id])
     @card.update(params.permit(*FIELDS)) ? redirect_back_or_to(project_path(@card.project)) : back_with_errors(@card)
   end
 
@@ -48,7 +53,7 @@ class CardsController < ApplicationController
   def cancel
     return deny! unless permission.can_cancel?(@card)
     return redirect_back_or_to(project_path(@card.project)) if @card.canceled?
-    @card.cancel!(params[:reason])
+    @card.cancel!(params[:reason], with_children: params[:children].present?)
     # O aviso vem com "Desfazer" no cliente (como a mudança de etapa).
     flash.inertia[:canceled] = { cardId: @card.id, message: t("flash.card_canceled") }
     redirect_back_or_to project_path(@card.project)
@@ -77,6 +82,14 @@ class CardsController < ApplicationController
   end
 
   private
+    # Pendurar um card em outro pede poder editar o pai, buscado só nos projetos da pessoa.
+    # Pai de outro projeto ainda é barrado pela validação do Card.
+    def parent_allowed?(parent_id)
+      return true if parent_id.blank?
+      parent = Card.where(project: Current.user.projects).find_by(id: parent_id)
+      !!parent && Permission.new(Current.user, parent.project).can_edit?(parent)
+    end
+
     def set_card
       @card = Card.where(project: Current.user.projects).find(params[:id])
       @current_project = @card.project
