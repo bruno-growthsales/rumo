@@ -20,7 +20,7 @@ class NotificationsAndMeasureTest < ApplicationSystemTestCase
     click_on "Notificações, 2 novas"
     within("[data-slot=popover-content]") do
       assert_selector "h2", text: "Ana Souza"
-      within("section[aria-label='Precisa de você']") { assert_text "Travada" }
+      within("section[aria-label='Precisa de você']") { assert_text "Impedida" }
       within("section[aria-label='Novidades']") { click_on text: "Caio Lima mencionou você" }
     end
 

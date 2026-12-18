@@ -22,6 +22,7 @@ import { BoardEditorDialog } from '@/components/rumo/board-editor'
 import { api } from '@/lib/actions'
 import { passCard } from '@/lib/filtering'
 import { useI18n } from '@/lib/i18n'
+import { modKey, type Shortcut } from '@/lib/shortcuts'
 import { QUEUE_EVENT, byRankAcross, doingSol, lateSol, nota, pendings, solScore, type Pending } from '@/lib/rumo'
 
 type Props = {
@@ -157,38 +158,27 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   const closeCard = () => {
     router.visit(window.location.pathname, { preserveState: true, preserveScroll: true, only: ['openCardId'] })
   }
+  const start = useCallback(() => {
+    const items = pendings(project.cards.filter((c) => c.stage !== 5), modeOf, today, iceOf)
+    if (!items.length) return toast(t('queue.none'))
+    setQueue({ items, i: 0 })
+    setQuick({ id: items[0].id, add: false })
+  }, [project.cards, modeOf, iceOf, today, t])
   useEffect(() => {
-    const start = () => {
-      const items = pendings(project.cards.filter((c) => c.stage !== 5), modeOf, today, iceOf)
-      if (!items.length) return toast(t('queue.none'))
-      setQueue({ items, i: 0 })
-      setQuick({ id: items[0].id, add: false })
-    }
-    // Atalho "p" fora de campos de texto, como no design.
-    const key = (e: KeyboardEvent) => {
-      // O alvo pode ser o próprio document (sem closest).
-      const el = e.target instanceof Element ? e.target : null
-      if (e.metaKey || e.ctrlKey || e.altKey || el?.closest('input, textarea, select, [contenteditable], [role=dialog]')) return
-      const views: View[] = ['quadro', 'decidir', 'fazer', 'medir', 'bi']
-      if (e.key === 'p') start()
-      else if (e.key === '/') {
-        e.preventDefault()
-        document.querySelector<HTMLInputElement>('[role=search] input')?.focus()
-      } else if (e.key === 'n' && permission.canCreate) {
-        e.preventDefault()
-        setNewProblem('')
-      } else if (/^[1-6]$/.test(e.key)) {
-        const i = Number(e.key) - 1
-        router.visit(i === 5 ? `/projects/${settingsId}/configuracoes` : VIEW_PATH(base, views[i]))
-      }
-    }
     window.addEventListener(QUEUE_EVENT, start)
-    document.addEventListener('keydown', key)
-    return () => {
-      window.removeEventListener(QUEUE_EVENT, start)
-      document.removeEventListener('keydown', key)
-    }
-  }, [project.cards, base, settingsId, modeOf, iceOf, today, ctx, t, permission.canCreate])
+    return () => window.removeEventListener(QUEUE_EVENT, start)
+  }, [start])
+  // Atalhos desta tela (fora de campos de texto, como no design). As teclas das abas ficam no AppShell.
+  const shortcuts = useMemo<Shortcut[]>(
+    () => [
+      { keys: ['/'], label: t('shortcuts.search'), run: () => document.querySelector<HTMLInputElement>('[role=search] input')?.focus() },
+      ...(permission.canCreate ? [{ keys: ['n'], label: project.flow === 'tasks' ? t('nav.newTask') : t('nav.newProblem'), run: () => setNewProblem('') }] : []),
+      { keys: ['p'], label: t('shortcuts.pending'), run: start },
+      { keys: [`${modKey()} K`], label: t('shortcuts.command') },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [start, permission.canCreate, project.flow, i18n.locale],
+  )
   const closeQuick = () => {
     setQuick(null)
     setQueue(null)
@@ -214,6 +204,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   const open = live.filter((c) => c.stage < 4)
   // Ajuda curta no ⓘ do subtítulo (como no design).
   const HELP: Partial<Record<View, string>> = {
+    quadro: project.flow === 'tasks' ? undefined : t('help.board'),
     decidir: t('help.decide', { start: nota(mode === 'media' ? 7 : 500, mode, i18n.locale), wait: nota(mode === 'media' ? 5 : 250, mode, i18n.locale) }),
     fazer: t('help.do', { date: fmt(today) }),
     medir: t('help.measure'),
@@ -229,7 +220,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
 
   return (
     <ProjectContext.Provider value={ctx}>
-      <AppShell projectId={settingsId} all={all} combined={combined} noIce={!anyIce} newLabel={project.flow === 'tasks' ? t('nav.newTask') : undefined} tab={view} onNewProblem={permission.canCreate ? () => setNewProblem('') : undefined}>
+      <AppShell projectId={settingsId} all={all} combined={combined} noIce={!anyIce} newLabel={project.flow === 'tasks' ? t('nav.newTask') : undefined} tab={view} shortcuts={shortcuts} onNewProblem={permission.canCreate ? () => setNewProblem('') : undefined}>
         <Head title={project.name} />
         <PageHeading question={screens[view][0]} answer={screens[view][1]} help={HELP[view]}>
           {/* Como no design: busca na linha do título, à direita, junto dos controles da tela. */}
