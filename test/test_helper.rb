@@ -13,9 +13,13 @@ module ActiveSupport
     parallelize(workers: :number_of_processors)
     fixtures :all
 
-    # Monta um projeto com pessoas de cada tipo de cadastro.
+    # Monta um projeto com pessoas de cada tipo de cadastro. Por padrão no modo trava
+    # (o dos projetos que já existiam); lock_mode: escolhe outro.
     def build_project(roles = { admin: users(:one) })
+      roles = roles.dup
+      lock_mode = roles.delete(:lock_mode) || "strict"
       project = Project.create_from_template!(name: "Teste", template: "company", admin: roles.delete(:admin) || users(:one))
+      project.update!(lock_mode:)
       roles.each { |role, user| project.memberships.create!(user:, role: role.to_s, accepted_at: Time.current) }
       project
     end
