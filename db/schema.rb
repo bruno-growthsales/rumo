@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -243,6 +243,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_140000) do
     t.string "flow", default: "problems", null: false
     t.boolean "ice_enabled", default: true, null: false
     t.string "lock_mode", default: "warn", null: false
+    t.integer "status_stale_days", default: 3, null: false
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -290,6 +291,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_140000) do
     t.index ["card_id"], name: "index_solutions_on_card_id"
     t.index ["discarded_at"], name: "index_solutions_on_discarded_at"
     t.index ["title"], name: "index_solutions_on_title_trgm", opclass: :gin_trgm_ops, using: :gin
+  end
+
+  create_table "status_requests", force: :cascade do |t|
+    t.bigint "card_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "answered_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["card_id", "user_id"], name: "index_status_requests_open", unique: true, where: "(answered_at IS NULL)"
+    t.index ["card_id"], name: "index_status_requests_on_card_id"
+    t.index ["user_id"], name: "index_status_requests_on_user_id"
+  end
+
+  create_table "status_updates", force: :cascade do |t|
+    t.bigint "card_id", null: false
+    t.bigint "user_id"
+    t.string "author_name", null: false
+    t.string "health", null: false
+    t.string "note"
+    t.datetime "created_at", null: false
+    t.index ["card_id", "created_at"], name: "index_status_updates_on_card_id_and_created_at"
+    t.index ["card_id"], name: "index_status_updates_on_card_id"
+    t.index ["user_id"], name: "index_status_updates_on_user_id"
   end
 
   create_table "steps", force: :cascade do |t|
@@ -377,5 +401,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_140000) do
   add_foreign_key "sessions", "users"
   add_foreign_key "smtp_settings", "users", column: "updated_by_id", on_delete: :nullify
   add_foreign_key "solutions", "cards"
+  add_foreign_key "status_requests", "cards", on_delete: :cascade
+  add_foreign_key "status_requests", "users", on_delete: :cascade
+  add_foreign_key "status_updates", "cards", on_delete: :cascade
+  add_foreign_key "status_updates", "users", on_delete: :nullify
   add_foreign_key "steps", "solutions"
 end

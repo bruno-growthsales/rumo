@@ -42,8 +42,8 @@ Rails.application.routes.draw do
   patch "projects/:id", to: "projects#update"
   delete "projects/:id", to: "projects#destroy"
   # "Todos os projetos": as mesmas telas, juntando os projetos de quem está logado. Vem antes de :id.
-  get "projects/todos(/:view)", to: "projects#index", as: :all_projects, constraints: { view: /quadro|decidir|fazer|medir|bi/ }
-  get "projects/:id(/:view)", to: "projects#show", as: :project, constraints: { view: /quadro|decidir|fazer|medir|bi/ }
+  get "projects/todos(/:view)", to: "projects#index", as: :all_projects, constraints: { view: /quadro|decidir|fazer|medir|bi|equipe/ }
+  get "projects/:id(/:view)", to: "projects#show", as: :project, constraints: { view: /quadro|decidir|fazer|medir|bi|equipe/ }
   get "projects/:project_id/configuracoes(/:tab)", to: "settings#show", as: :settings
 
   resources :cards, only: :update do
@@ -56,6 +56,7 @@ Rails.application.routes.draw do
       post :reorder, on: :collection
     end
     resources :comments, only: :create
+    resources :status_updates, only: :create
   end
   resources :comments, only: :destroy
   resources :solutions, only: %i[update destroy] do

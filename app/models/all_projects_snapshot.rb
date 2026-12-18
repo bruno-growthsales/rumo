@@ -24,6 +24,8 @@ class AllProjectsSnapshot
       flow: parts.all? { |h| h[:flow] == "tasks" } ? "tasks" : "problems",
       # Só um padrão: o cliente usa o modo de trava do projeto de cada card.
       lockMode: Project.new.lock_mode,
+      # Só um padrão: o cliente usa os dias de cada projeto para "parado".
+      staleDays: Project.new.status_stale_days,
       # Cada projeto pode ter nomes e cores próprios nas etapas; juntos, valem os padrões.
       board: Project.new.board_payload,
       areas: parts.flat_map { |h| h[:areas] },

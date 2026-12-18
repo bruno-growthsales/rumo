@@ -18,6 +18,10 @@ module RumoMcp
     (measure_start/measure_end are only the measurement window of the problems flow).
     To lay out a plan, use create_many (refs link parents created in the same batch) and set_dates.
     Start with list_projects to learn ids, stages, areas and members.
+    To follow the team, use team_status (per person: in progress, overdue, stale, latest health, load;
+    or one person's summary for yesterday/week) and post_status_update (health on_track, at_risk or
+    off_track and a short note). Tasks in executing with no activity for the project's stale days get
+    an automatic request for a status update; posting one answers it.
     Every change is recorded in the project's tamper-evident history with origin "mcp" and
     respects the user's role in each project.
 
@@ -35,7 +39,7 @@ module RumoMcp
   TOOLS = [
     ListProjects, ListTasks, GetTask, Analyze,
     CreateTask, CreateMany, UpdateTask, SetDates, MoveTask, CancelTask, ReopenTask, AddComment,
-    AddSubtask, UpdateSubtask, SetStepDone,
+    AddSubtask, UpdateSubtask, SetStepDone, GetTeamStatus, PostStatusUpdate,
     ListObjectives, GetObjective, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
     AcceptProposed, UndoBatch
   ].freeze
@@ -46,7 +50,7 @@ module RumoMcp
     MCP::Server.new(
       name: "rumo", title: "Rumo", version: "1.0.0",
       instructions: INSTRUCTIONS, tools: TOOLS,
-      server_context: { api: TaskApi.new(user, base_url:), strategy: StrategyApi.new(user, base_url:) }
+      server_context: { api: TaskApi.new(user, base_url:), strategy: StrategyApi.new(user, base_url:), team: TeamApi.new(user) }
     )
   end
 

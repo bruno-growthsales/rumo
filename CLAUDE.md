@@ -48,6 +48,7 @@ Duas sessões nunca editam a mesma pasta. A segunda trabalha num git worktree: `
 - MCP em `/mcp` (`McpController`, `app/mcp/rumo_mcp`): token pessoal (`ApiToken`, só o hash no banco), regras em `TaskApi`, origem `mcp` no histórico. Ação nova vai como método de modelo, usado pela interface e pelo `TaskApi`.
 - Datas curtas ("8 dez", "8 Dec", "8 dic") vêm de `fmt`/`range` no cliente e de `Fmt` no servidor (e-mails).
 - `Project#board`: nomes/cores das etapas e colunas da lista por projeto. Nome vazio = tradução padrão.
+- Status e equipe: `StatusUpdate` (saúde `on_track`/`at_risk`/`off_track` e nota; só acrescenta, entra no histórico como `status.<saúde>`). `StatusRequestJob` (diário) pede status em card parado em Executando há `Project#status_stale_days` (aviso `status`). `TeamStatus` faz a conta por pessoa (MCP `team_status`); a aba Equipe (`views/team.tsx`) repete a regra no cliente.
 - `Comment` com menções `@Nome` (notificação `mencao`). `IceImport` lê CSV; `ActivityExport` exporta e confere a cadeia (`bin/rails rumo:verify[arquivo]`).
 
 ## Regras que não podem quebrar

@@ -15,7 +15,7 @@ class SettingsController < ApplicationController
       systemAdmin: system_admin,
       instantInvite: permission.can_instant_invite?,
       permission: permission.to_h,
-      project: { id: project.id, name: project.name, iceMode: project.ice_mode, iceEnabled: project.ice_enabled, flow: project.flow, lockMode: project.lock_mode, board: project.board_payload,
+      project: { id: project.id, name: project.name, iceMode: project.ice_mode, iceEnabled: project.ice_enabled, flow: project.flow, lockMode: project.lock_mode, staleDays: project.status_stale_days, board: project.board_payload,
                  areas: project.areas.map { |a| { id: a.id, name: a.name, uses: a.usage_count } }, members: ProjectSnapshot.new(project, Current.user).members,
                  invitations: permission.can_admin? ? invitations(project) : [] },
       roles: Membership::ROLES,

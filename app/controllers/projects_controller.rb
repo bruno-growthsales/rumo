@@ -1,5 +1,5 @@
 class ProjectsController < ApplicationController
-  VIEWS = %w[quadro decidir fazer medir bi].freeze
+  VIEWS = %w[quadro decidir fazer medir bi equipe].freeze
 
   def show
     project = current_project
@@ -59,7 +59,7 @@ class ProjectsController < ApplicationController
 
   def update
     return deny! unless permission.can_admin?
-    attrs = params.permit(:name, :ice_mode, :flow, :ice_enabled, :lock_mode).to_h
+    attrs = params.permit(:name, :ice_mode, :flow, :ice_enabled, :lock_mode, :status_stale_days).to_h
     if params[:board].present?
       board = params.require(:board).permit(list_columns: [], stages: [ %i[name color] ], column_names: Project::LIST_COLUMNS, ice_names: Project::ICE_KEYS).to_h
       # Formulário comum manda as etapas como hash indexado ("0" => {...}).
@@ -90,6 +90,7 @@ class ProjectsController < ApplicationController
       card = cards.find_by(id: card_id)
       return { logs: [], comments: [] } unless card
       {
+        statuses: StatusUpdate.where(card:).order(created_at: :desc, id: :desc).limit(50).map(&:to_h),
         logs: card.activity_logs.order(:seq).map { |l| ActivityLogPresenter.call(l) },
         comments: card.comments.includes(:user).map { |c| { id: c.id, body: c.body, at: c.created_at.iso8601, userId: c.user_id, userName: c.user.name, mine: c.user_id == Current.user.id } }
       }

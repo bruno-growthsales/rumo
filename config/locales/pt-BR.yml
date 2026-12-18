@@ -160,6 +160,11 @@ pt-BR:
             password_challenge:
               invalid: não confere
     attributes:
+      status_update:
+        health: Saúde
+        note: Nota
+      project:
+        status_stale_days: Dias sem atividade
       card:
         parent: Card pai
         starts_on: Início

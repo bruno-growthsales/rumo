@@ -160,6 +160,11 @@ en:
             password_challenge:
               invalid: is incorrect
     attributes:
+      status_update:
+        health: Health
+        note: Note
+      project:
+        status_stale_days: Days without activity
       card:
         parent: Parent card
         starts_on: Start

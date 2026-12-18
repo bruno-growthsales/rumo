@@ -15,6 +15,7 @@ class ProjectSnapshot
       iceEnabled: @project.ice_enabled,
       flow: @project.flow,
       lockMode: @project.lock_mode,
+      staleDays: @project.status_stale_days,
       board: @project.board_payload,
       areas: @project.areas.map { |a| { id: a.id, name: a.name, projectId: @project.id } },
       members: members,
@@ -25,7 +26,7 @@ class ProjectSnapshot
   # O que a visão "Todos os projetos" precisa do projeto de cada card: nome, modo ICE,
   # permissões e quem pode ser escolhido como responsável.
   def scope
-    { id: @project.id, name: @project.name, iceMode: @project.ice_mode, iceEnabled: @project.ice_enabled, iceNames: @project.ice_names, flow: @project.flow, lockMode: @project.lock_mode, permission: @permission.to_h, memberIds: @project.memberships.map(&:user_id) }
+    { id: @project.id, name: @project.name, iceMode: @project.ice_mode, iceEnabled: @project.ice_enabled, iceNames: @project.ice_names, flow: @project.flow, lockMode: @project.lock_mode, staleDays: @project.status_stale_days, permission: @permission.to_h, memberIds: @project.memberships.map(&:user_id) }
   end
 
   def members
@@ -43,6 +44,11 @@ class ProjectSnapshot
     # Uma consulta só para o projeto inteiro, em vez de uma por solução.
     def due_moves = @due_moves ||= @project.activity_logs.due_moves
 
+    # Última atualização de status e última atividade de cada card (aba Equipe e selo de saúde).
+    def card_ids = @card_ids ||= @project.cards.ids
+    def statuses = @statuses ||= StatusUpdate.latest_by_card(card_ids)
+    def activity = @activity ||= TeamStatus.last_activity(card_ids)
+
     def card(c)
       {
         id: c.id, projectId: c.project_id, stage: c.stage_number, position: c.position, title: c.title, impact: c.impact,
@@ -57,6 +63,7 @@ class ProjectSnapshot
         createdAt: c.created_at.iso8601, updatedAt: c.updated_at.iso8601,
         requirements: c.requirements(@today),
         commentCount: c.comments.size,
+        status: statuses[c.id]&.to_h, lastActivityAt: (activity[c.id] || c.updated_at).iso8601,
         canEdit: @permission.can_edit?(c),
         canMove: @permission.can_move?(c),
         # ice: vale para o card (o dele ou o do projeto); iceEnabled: a escolha do card (nil segue o projeto).

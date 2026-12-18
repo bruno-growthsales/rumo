@@ -28,6 +28,7 @@ class ProjectSnapshotTest < ActiveSupport::TestCase
     queries = []
     callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("activity_logs") }
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { ProjectSnapshot.new(@project, users(:one)).to_h }
-    assert_equal 1, queries.size
+    # Remarcações de prazo e última atividade dos cards: uma consulta cada, não uma por solução.
+    assert_equal 2, queries.size
   end
 end
