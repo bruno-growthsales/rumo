@@ -77,4 +77,21 @@ class ProfileTest < ApplicationSystemTestCase
     assert_text "Salvo"
     assert_equal area, users(:one).memberships.find_by!(project: @project).area
   end
+
+  test "token de agente é marcado na criação e aparece na lista" do
+    sign_in users(:one)
+    visit settings_path(@project, tab: "perfil")
+
+    fill_in "mcp-name", with: "Rotina semanal"
+    find("#mcp-agent").click
+    click_on "Criar token"
+    assert_text "Seu token novo"
+    assert ApiToken.find_by!(name: "Rotina semanal").agent?
+    within("li", text: "Rotina semanal") { assert_text "Agente" }
+
+    fill_in "mcp-name", with: "Notebook"
+    click_on "Criar token"
+    assert_selector "li", text: "Notebook"
+    assert_not ApiToken.find_by!(name: "Notebook").agent?
+  end
 end

@@ -9,6 +9,15 @@ class CardLinksControllerTest < ActionDispatch::IntegrationTest
     @b = @project.cards.create!(title: "Implantar sistema", area: @area)
   end
 
+  test "o navegador não se passa por origem de token" do
+    sign_in_as users(:one)
+    %w[ai mcp api].each_with_index do |via, i|
+      c = @project.cards.create!(title: "Origem #{i}", area: @area)
+      post card_links_path(c), params: { other_id: @a.id, kind: "relates" }, headers: { "X-Rumo-Via" => via }
+      assert_nil c.activity_logs.find_by!(what: "link.created").via
+    end
+  end
+
   test "liga com tipo e folga, registra a origem e aparece no snapshot" do
     sign_in_as users(:one)
     assert_difference -> { CardLink.count } => 1 do

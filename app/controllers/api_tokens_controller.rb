@@ -1,7 +1,7 @@
 # Tokens pessoais do MCP. O token em texto volta uma única vez, no flash.
 class ApiTokensController < ApplicationController
   def create
-    token, plain = ApiToken.issue!(Current.user, params.require(:name))
+    token, plain = ApiToken.issue!(Current.user, params.require(:name), agent: params[:agent] == "1")
     flash.inertia[:apiToken] = { id: token.id, token: plain }
     redirect_back_or_to root_path, notice: t("flash.api_token_created")
   rescue ActiveRecord::RecordInvalid => e

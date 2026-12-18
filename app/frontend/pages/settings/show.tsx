@@ -48,7 +48,7 @@ type Props = {
   apiTokens: ApiToken[]
   mcpUrl: string
 }
-type ApiToken = { id: number; name: string; createdAt: string; lastUsedAt: string | null }
+type ApiToken = { id: number; name: string; agent: boolean; createdAt: string; lastUsedAt: string | null }
 
 export default function Settings(props: Props) {
   const { t } = useI18n()
@@ -633,6 +633,7 @@ function McpTokens({ tokens, url }: { tokens: ApiToken[]; url: string }) {
           {tokens.map((tk) => (
             <li key={tk.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
               <span className="min-w-0 flex-1 truncate font-medium">{tk.name}</span>
+              {tk.agent && <span className="rounded-full border px-2 py-0.5 text-xs text-ink-3">{t('settings.mcp.agentBadge')}</span>}
               <span className="text-xs text-muted-foreground">{t('settings.mcp.created', { date: fmt(tk.createdAt) })}</span>
               <span className="text-xs text-muted-foreground">{tk.lastUsedAt ? t('settings.mcp.lastUsed', { date: fmt(tk.lastUsedAt) }) : t('settings.mcp.never')}</span>
               <Button variant="ghost" size="sm" className="text-danger-2" aria-label={t('settings.mcp.revokeOf', { name: tk.name })} onClick={() => router.delete(`/api_tokens/${tk.id}`, { preserveScroll: true })}>
@@ -651,6 +652,11 @@ function McpTokens({ tokens, url }: { tokens: ApiToken[]; url: string }) {
               {errors.name && <p className="text-xs text-danger-2">{errors.name}</p>}
             </div>
             <Button type="submit" variant="outline" disabled={processing}>{t('settings.mcp.create')}</Button>
+            {/* Token de agente: rotina agendada, sem pessoa conferindo; o histórico mostra a origem IA. */}
+            <Label htmlFor="mcp-agent" className="flex basis-full items-start gap-2 text-sm font-normal text-ink-2">
+              <Checkbox id="mcp-agent" name="agent" value="1" className="mt-0.5" />
+              <span>{t('settings.mcp.agent')}<span className="block text-xs text-ink-3">{t('settings.mcp.agentHint')}</span></span>
+            </Label>
           </>
         )}
       </Form>
