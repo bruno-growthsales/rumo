@@ -39,6 +39,8 @@ class Card < ApplicationRecord
   has_many :discarded_solutions, -> { discarded }, class_name: "Solution", dependent: :destroy
   has_many :comments, -> { order(:created_at) }, dependent: :destroy
   has_many :activity_logs, dependent: :nullify
+  # Métricas da empresa que este card promete mover.
+  has_many :card_metrics, dependent: :destroy
 
   inertia_broadcasts_to :project
 

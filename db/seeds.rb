@@ -82,4 +82,16 @@ fin.reload.move_to!(4)
 idea.("Atendimento", "Mensagens chegam de madrugada", "Responder a qualquer hora", [ [ "Abrir atendimento 24 horas", [ 6, 3, 2 ] ] ]).cancel!("Exige uma equipe que não temos hoje")
 
 Project.create_from_template!(name: "Exemplo · Produto digital", template: "digital_product", admin: people[:ana])
+
+# Metas da empresa: Ana edita (strategist); os outros só leem.
+people[:ana].update!(strategist: true)
+Current.via = "strategy"
+growth = Pillar.create!(name: "Crescimento")
+goal = Objective.create!(title: "1.000 clientes pagantes até dez/2027", pillar: growth, owner: people[:ana], due_on: Date.new(2027, 12, 31))
+clients = goal.metrics.create!(name: "Clientes pagantes", unit: "clientes", start_value: 320, target_value: 1000, start_on: d.(-84), due_on: goal.due_on)
+[ [ -84, 320 ], [ -56, 351 ], [ -28, 384 ], [ 0, 410 ] ].each { |n, v| clients.record!(value: v, on: d.(n), author: people[:ana]) }
+meetings = goal.metrics.create!(name: "Presença nas reuniões comerciais", unit: "%", start_value: 70, target_value: 90, parent: clients, due_on: d.(180))
+meetings.record!(value: 91, on: d.(-60), author: people[:caio])
+CardMetric.create!(card: fin, metric: meetings)
+goal.metrics.create!(name: "Pedidos perdidos por mês", start_value: 12, target_value: 2, direction: "down", parent: clients, due_on: d.(120))
 puts "Pronto. Entre com ana@exemplo.com / senha-de-teste"

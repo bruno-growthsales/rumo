@@ -61,3 +61,22 @@ namespace :rumo do
     end
   end
 end
+
+# Quem edita as metas da empresa (pilares, objetivos, métricas): também só pelo servidor.
+namespace :rumo do
+  desc "Permite editar as metas da empresa: bin/rails 'rumo:strategist[email]'"
+  task :strategist, [ :email ] => :environment do |_, args|
+    user = User.find_by(email_address: args.fetch(:email).strip.downcase) or abort("Nenhuma conta com o e-mail #{args[:email]}")
+    user.update!(strategist: true)
+    puts "#{user.email_address} agora edita as metas da empresa"
+  end
+
+  namespace :strategist do
+    desc "Tira a permissão: bin/rails 'rumo:strategist:revoke[email]'"
+    task :revoke, [ :email ] => :environment do |_, args|
+      user = User.find_by(email_address: args.fetch(:email).strip.downcase) or abort("Nenhuma conta com o e-mail #{args[:email]}")
+      user.update!(strategist: false)
+      puts "#{user.email_address} não edita mais as metas da empresa"
+    end
+  end
+end

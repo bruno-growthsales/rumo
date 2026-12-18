@@ -108,12 +108,36 @@ en:
     smtp_removed: "Email settings removed: the environment variables apply, if any"
     smtp_test_sent: "Test email sent to %{email}"
     smtp_test_failed: "The test email wasn't sent. Check the server, port, user and password. Error: %{error}"
+    not_found: Not found
+    objective_removed: Objective removed
+    pillar_removed: Pillar removed
+    metric_removed: Metric removed
+    reading_recorded: Reading recorded
+    proposal_accepted: Proposal accepted
+    proposal_discarded: Proposal discarded
+    batch_undone:
+      one: "Batch undone: 1 item removed"
+      other: "Batch undone: %{count} items removed"
   errors:
     api_token_name: Give the token a name
     project_name: Give the project a name
   activerecord:
     errors:
       models:
+        objective:
+          attributes:
+            base:
+              has_readings: Has a metric with readings; the numbers stay in the history
+            owner:
+              not_member: isn't part of any project
+        metric:
+          attributes:
+            base:
+              has_readings: A metric with readings can't be removed
+        metric_reading:
+          attributes:
+            read_on:
+              in_future: can't be in the future
         card:
           attributes:
             base:
@@ -131,6 +155,22 @@ en:
             password_challenge:
               invalid: is incorrect
     attributes:
+      pillar:
+        name: Pillar name
+      objective:
+        title: Objective
+        owner: Owner
+        status: Status
+      metric:
+        name: Metric name
+        unit: Unit
+        start_value: Start value
+        target_value: Target
+        parent: Parent metric
+        direction: Direction
+      metric_reading:
+        value: Value
+        read_on: Date
       user:
         password_challenge: Current password
         avatar_initials: Avatar initials

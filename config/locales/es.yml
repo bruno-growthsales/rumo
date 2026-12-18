@@ -108,12 +108,36 @@ es:
     smtp_removed: "Configuración de correo eliminada: vale la de las variables de entorno, si existe"
     smtp_test_sent: "Correo de prueba enviado a %{email}"
     smtp_test_failed: "No se envió el correo de prueba. Revisa servidor, puerto, usuario y contraseña. Error: %{error}"
+    not_found: No encontrado
+    objective_removed: Objetivo eliminado
+    pillar_removed: Pilar eliminado
+    metric_removed: Métrica eliminada
+    reading_recorded: Lectura registrada
+    proposal_accepted: Propuesta aceptada
+    proposal_discarded: Propuesta descartada
+    batch_undone:
+      one: "Lote deshecho: 1 elemento eliminado"
+      other: "Lote deshecho: %{count} elementos eliminados"
   errors:
     api_token_name: Dale un nombre al token
     project_name: Ponle un nombre al proyecto
   activerecord:
     errors:
       models:
+        objective:
+          attributes:
+            base:
+              has_readings: Tiene una métrica con lecturas; los números quedan en el historial
+            owner:
+              not_member: no forma parte de ningún proyecto
+        metric:
+          attributes:
+            base:
+              has_readings: Una métrica con lecturas no se puede eliminar
+        metric_reading:
+          attributes:
+            read_on:
+              in_future: no puede estar en el futuro
         card:
           attributes:
             base:
@@ -131,6 +155,22 @@ es:
             password_challenge:
               invalid: es incorrecta
     attributes:
+      pillar:
+        name: Nombre del pilar
+      objective:
+        title: Objetivo
+        owner: Responsable
+        status: Estado
+      metric:
+        name: Nombre de la métrica
+        unit: Unidad
+        start_value: Valor inicial
+        target_value: Meta
+        parent: Métrica madre
+        direction: Dirección
+      metric_reading:
+        value: Valor
+        read_on: Fecha
       user:
         password_challenge: Contraseña actual
         avatar_initials: Iniciales del avatar

@@ -78,6 +78,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.index ["user_id"], name: "index_avatars_on_user_id", unique: true
   end
 
+  create_table "card_metrics", force: :cascade do |t|
+    t.bigint "card_id", null: false
+    t.bigint "metric_id", null: false
+    t.boolean "proposed", default: false, null: false
+    t.string "batch_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["batch_id"], name: "index_card_metrics_on_batch_id"
+    t.index ["card_id", "metric_id"], name: "index_card_metrics_on_card_id_and_metric_id", unique: true
+    t.index ["card_id"], name: "index_card_metrics_on_card_id"
+    t.index ["metric_id"], name: "index_card_metrics_on_metric_id"
+  end
+
   create_table "cards", force: :cascade do |t|
     t.bigint "project_id", null: false
     t.bigint "creator_id"
@@ -144,6 +157,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.index ["user_id"], name: "index_memberships_on_user_id"
   end
 
+  create_table "metric_readings", force: :cascade do |t|
+    t.bigint "metric_id", null: false
+    t.bigint "author_id"
+    t.string "author_name", null: false
+    t.decimal "value", precision: 20, scale: 4, null: false
+    t.date "read_on", null: false
+    t.string "via"
+    t.datetime "created_at", null: false
+    t.index ["author_id"], name: "index_metric_readings_on_author_id"
+    t.index ["metric_id", "read_on"], name: "index_metric_readings_on_metric_id_and_read_on"
+    t.index ["metric_id"], name: "index_metric_readings_on_metric_id"
+  end
+
+  create_table "metrics", force: :cascade do |t|
+    t.bigint "objective_id"
+    t.bigint "parent_id"
+    t.string "name", null: false
+    t.string "unit"
+    t.decimal "start_value", precision: 20, scale: 4, default: "0.0", null: false
+    t.decimal "target_value", precision: 20, scale: 4, null: false
+    t.date "start_on"
+    t.date "due_on"
+    t.string "direction", default: "up", null: false
+    t.boolean "proposed", default: false, null: false
+    t.string "batch_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["batch_id"], name: "index_metrics_on_batch_id"
+    t.index ["objective_id"], name: "index_metrics_on_objective_id"
+    t.index ["parent_id"], name: "index_metrics_on_parent_id"
+  end
+
   create_table "notification_preferences", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "kind", null: false
@@ -161,6 +206,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.datetime "created_at", null: false
     t.index ["user_id", "key"], name: "index_notification_reads_on_user_id_and_key", unique: true
     t.index ["user_id"], name: "index_notification_reads_on_user_id"
+  end
+
+  create_table "objectives", force: :cascade do |t|
+    t.bigint "pillar_id"
+    t.bigint "owner_id"
+    t.string "title", null: false
+    t.date "due_on"
+    t.string "status", default: "on_track", null: false
+    t.integer "position", default: 0, null: false
+    t.boolean "proposed", default: false, null: false
+    t.string "batch_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["batch_id"], name: "index_objectives_on_batch_id"
+    t.index ["owner_id"], name: "index_objectives_on_owner_id"
+    t.index ["pillar_id"], name: "index_objectives_on_pillar_id"
+  end
+
+  create_table "pillars", force: :cascade do |t|
+    t.string "name", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "projects", force: :cascade do |t|
@@ -233,6 +301,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.index ["solution_id"], name: "index_steps_on_solution_id"
   end
 
+  create_table "strategy_logs", force: :cascade do |t|
+    t.integer "seq", null: false
+    t.bigint "objective_id"
+    t.string "subject_type", null: false
+    t.bigint "subject_id"
+    t.string "label"
+    t.string "what", null: false
+    t.text "from_value"
+    t.text "to_value"
+    t.bigint "actor_id"
+    t.string "actor_name", null: false
+    t.string "via"
+    t.string "digest", null: false
+    t.datetime "created_at", null: false
+    t.index ["actor_id"], name: "index_strategy_logs_on_actor_id"
+    t.index ["objective_id"], name: "index_strategy_logs_on_objective_id"
+    t.index ["seq"], name: "index_strategy_logs_on_seq", unique: true
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email_address", null: false
     t.string "password_digest", null: false
@@ -247,6 +334,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.string "avatar_initials"
     t.boolean "instant_invite", default: false, null: false
     t.boolean "invite_password", default: false, null: false
+    t.boolean "strategist", default: false, null: false
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
@@ -258,6 +346,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
   add_foreign_key "areas", "projects"
   add_foreign_key "assignments", "users"
   add_foreign_key "avatars", "users"
+  add_foreign_key "card_metrics", "cards"
+  add_foreign_key "card_metrics", "metrics"
   add_foreign_key "cards", "areas"
   add_foreign_key "cards", "areas", column: "exec_area_id"
   add_foreign_key "cards", "cards", column: "origin_card_id"
@@ -270,8 +360,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
   add_foreign_key "memberships", "projects"
   add_foreign_key "memberships", "users"
   add_foreign_key "memberships", "users", column: "invited_by_id", on_delete: :nullify
+  add_foreign_key "metric_readings", "metrics"
+  add_foreign_key "metric_readings", "users", column: "author_id"
+  add_foreign_key "metrics", "metrics", column: "parent_id"
+  add_foreign_key "metrics", "objectives"
   add_foreign_key "notification_preferences", "users"
   add_foreign_key "notification_reads", "users"
+  add_foreign_key "objectives", "pillars"
+  add_foreign_key "objectives", "users", column: "owner_id"
   add_foreign_key "sessions", "users"
   add_foreign_key "smtp_settings", "users", column: "updated_by_id", on_delete: :nullify
   add_foreign_key "solutions", "cards"
