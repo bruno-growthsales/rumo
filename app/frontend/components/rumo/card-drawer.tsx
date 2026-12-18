@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, History, MoreHorizontal, Plus, ShieldCheck, Trash2, X } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, History, MoreHorizontal, ShieldCheck, Trash2, X } from 'lucide-react'
 import type { Card, CardHistory, Requirement, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { ancestorsOf, byRank, childrenOf, decision, nota, progress, reqText, solScore } from '@/lib/rumo'
+import { ancestorsOf, childrenOf, progress, reqText } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
@@ -14,14 +14,14 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Bar, DateRange } from './bits'
-import { Faces, PeoplePicker } from './person'
+import { PeoplePicker } from './person'
 import { Checkbox } from '@/components/ui/checkbox'
 import { logText, viaText } from './log-text'
-import { areaName, peopleOf, useProject } from './context'
+import { areaName, useProject } from './context'
 import { HealthBadge, StatusUpdates } from './status-updates'
 import { CardTime } from './time'
 import { BlockedBadge, CardLinks } from './links'
-import { Fold, StepList, StepRow, SubtaskList } from './card-parts'
+import { Fold, IdeaList, SubtaskTree } from './card-parts'
 
 // Clicar no aviso (ex.: "Desfazer") não fecha o painel.
 const keepForToast = (e: { target: EventTarget | null; preventDefault: () => void }) => {
@@ -29,14 +29,17 @@ const keepForToast = (e: { target: EventTarget | null; preventDefault: () => voi
 }
 type Props = { card: Card | null; history: CardHistory; siblings: Card[]; onClose: () => void }
 
-// Requisitos que se resolvem nas ideias/soluções (os outros são campos do card).
-const SOLUTION_REQS = ['idea_scored', 'choose_solution', 'solutions_owner_due', 'finish_solutions']
+// Requisitos que se resolvem nas ideias ou nas subtarefas (os outros são campos do card).
+const LIST_REQS: Record<string, string> = { choose_solution: 'ideas', solutions_owner_due: 'subtasks', finish_solutions: 'subtasks' }
 
-// Item do "falta": leva ao campo (data-field) ou abre a ideia/solução que resolve.
+// Item do "falta": leva ao campo (data-field), à lista que resolve ou abre a ideia sem nota.
 export function goToRequirement(r: Requirement, card: Card, editSolution: (card: Card, sol?: Solution | null) => void) {
-  if (SOLUTION_REQS.includes(r.key)) {
-    const sol = card.solutions.find((s) => (r.key === 'finish_solutions' || r.key === 'solutions_owner_due' ? s.inUse && !s.done : !s.inUse))
-    return editSolution(card, sol ?? null)
+  if (r.key === 'idea_scored') return editSolution(card, card.solutions.find((s) => !s.inUse && s.ice.some((v) => !v)) ?? null)
+  const list = LIST_REQS[r.key] && document.querySelector<HTMLElement>(`[data-testid="${LIST_REQS[r.key]}"]`)
+  if (LIST_REQS[r.key]) {
+    if (list) list.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    else if (r.key === 'choose_solution') editSolution(card, null)
+    return
   }
   // Início e fim da medição ficam no mesmo seletor.
   const field = r.field === 'measure_start' ? 'measure_end' : r.field
@@ -263,20 +266,14 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   const { t, fmt, locale } = ctx.i18n
   const [hist, setHist] = useState(false)
   const [cancelling, setCancelling] = useState(false)
-  const [showAll, setShowAll] = useState(false)
-  const [addingStep, setAddingStep] = useState<number | null>(null)
   useEffect(() => {
     setCancelling(false)
-    setShowAll(false)
-    setAddingStep(null)
   }, [card?.id])
 
   if (!card) return <Sheet open={false} />
   // Modo ICE, permissões, pessoas e áreas vêm do projeto do card.
   const scope = ctx.scopeOf(card)
-  const mode = scope.iceMode
-  // Sem ICE, nada de notas; no modo tarefas, um bloco só (Tarefa) e subtarefas sem escolha.
-  const ice = card.ice
+  // No modo tarefas, um bloco só (Tarefa) e ideias só com ICE no card.
   const task = scope.flow === 'tasks'
   // Fora do modo trava, dá pra pular etapas (no aviso, com justificativa pedida pelo servidor).
   const skips = task || scope.lockMode !== 'strict'
@@ -287,30 +284,16 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   const missField = new Set(miss.map((r) => r.field).filter(Boolean))
   const at = siblings.findIndex((x) => x.id === c.id)
   const go = (n: number) => siblings.length > 1 && ctx.openCard(siblings[(at + n + siblings.length) % siblings.length].id)
-  const sols = [...c.solutions].sort((a, b) => Number(b.inUse) - Number(a.inUse) || Number(a.done) - Number(b.done) || a.position - b.position || byRank(mode)(a, b))
   const next = ctx.stage(stage + 1)
   const origin = c.originCardId ? ctx.project.cards.find((x) => x.id === c.originCardId) : null
   const children = ctx.project.cards.filter((x) => x.originCardId === c.id)
   // Subtarefas em níveis: filhos diretos e o caminho até a raiz.
   const kids = childrenOf(ctx.project.cards, c.id)
   const parents = ancestorsOf(ctx.project.cards, c).reverse()
-  // Progresso geral: passos do card, subtarefas e soluções em uso (Card#progress).
+  // Progresso geral: subtarefas finalizadas (Card#progress).
   const [done, total] = progress(c)
   // O problema derivado nasce no projeto deste card: só se der para criar nele.
   const newFrom = scope.permission.canCreate ? ctx.newProblemFrom : undefined
-  // Depois da Ideia, as não escolhidas ficam recolhidas (como no design).
-  const chosen = sols.filter((s) => s.inUse)
-  const fold = !task && stage > 0 && chosen.length > 0
-  const shownSols = fold && !showAll ? chosen : sols
-  const hiddenSols = fold ? sols.length - chosen.length : 0
-  const moveSol = (id: number, dir: -1 | 1) => {
-    const ids = sols.map((s) => s.id)
-    const i = ids.indexOf(id)
-    const j = i + dir
-    if (j < 0 || j >= ids.length) return
-    ;[ids[i], ids[j]] = [ids[j], ids[i]]
-    api.reorderSolutions(c.id, ids, ctx.via)
-  }
   const f = (k: string) => t(`card.fields.${k}` as Key)
   const areaSelect = (field: 'area_id' | 'exec_area_id', value: number | null, label: string) => (
     <div className="grid gap-1.5" data-field={field}>
@@ -437,92 +420,11 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
 
               {canceled && <p className="rounded-lg bg-paper-2 px-4 py-3 text-sm text-ink-3">{t('card.canceled', { reason: c.cancelReason })}</p>}
 
-              {/* Tarefa › Subtarefas › Passos: logo abaixo do título, sempre com o "+" à vista. */}
-              <SubtaskList card={c} />
-              <StepList card={c} />
-
-              {/* Ideias e soluções: nos problemas, sempre; nas tarefas, só quando o card já tem alguma. */}
-              {(!task || sols.length > 0) && (
-              <section className="grid grid-cols-1 gap-1" aria-label={stage === 0 && !task ? t('card.ideas') : t('card.solutions')}>
-                <div className="flex min-h-8 flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-semibold">{stage === 0 && !task ? t('card.ideas') : t('card.solutions')}</h3>
-                  <div className="ml-auto flex flex-wrap items-center gap-2">
-                    {!task && <IceToggle card={c} projectIce={scope.iceEnabled} />}
-                    {c.canEdit && stage < (task ? 4 : 3) && (
-                      <Button variant="ghost" size="sm" className="text-brand hover:text-brand" onClick={() => ctx.editSolution(c, null)}>
-                        <Plus /> {stage === 0 && !task ? t('sol.newIdea') : t('sol.newSolution')}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                {sols.length === 0 && <p className="text-sm text-muted-foreground">{t('card.noIdeas')}</p>}
-                {sols.length > 0 && (
-                  <ul className="-mx-2 grid">
-                    {shownSols.map((s) => {
-                      const i = sols.indexOf(s)
-                      const sc = solScore(s, mode)
-                      const d = decision(sc, mode)
-                      const doing = s.inUse && !s.done && (task ? stage < 4 : stage >= 1)
-                      return (
-                        <li key={s.id} className="rounded-md px-2 py-2 hover:bg-paper-2/60">
-                          <div className="flex items-center gap-3">
-                            {ice && <span className={cn('w-12 shrink-0 font-editorial text-[28px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, mode, locale)}</span>}
-                            <button type="button" onClick={() => ctx.editSolution(c, s)} className="min-w-0 flex-1 text-left">
-                              <span className={cn('block truncate text-[15px] font-medium', s.done && 'line-through decoration-muted-2', !s.inUse && stage > 0 && 'text-muted-foreground')}>{s.title}</span>
-                              <span className={cn('block truncate text-xs', s.blocked ? 'text-danger-2' : 'text-muted-foreground')}>
-                                {s.inUse ? (s.done ? t('sol.done') : s.blocked ? t('sol.blocked') : t('sol.inUse')) : ice ? t(`decisions.${d}`) : t('sol.queued')}
-                                {s.effectiveDue ? ` · ${t('sol.until', { date: fmt(s.effectiveDue) })}` : ''}
-                                {doing && s.dueMoved ? ` · ${t('sol.dueMoved', { count: s.dueMoved })}` : ''}
-                                {s.steps.length ? ` · ${t('sol.stepsDone', { done: s.steps.filter((x) => x.done).length, count: s.steps.length })}` : ''}
-                              </span>
-                            </button>
-                            <Faces people={peopleOf(ctx, s.assigneeIds)} need={doing} />
-                            {c.canEdit && sols.length > 1 && (
-                              <span className="hidden flex-col sm:flex">
-                                <Button variant="ghost" size="icon-xs" disabled={i === 0} aria-label={t('sol.moveUp')} onClick={() => moveSol(s.id, -1)}>
-                                  <ArrowUp />
-                                </Button>
-                                <Button variant="ghost" size="icon-xs" disabled={i === sols.length - 1} aria-label={t('sol.moveDown')} onClick={() => moveSol(s.id, 1)}>
-                                  <ArrowDown />
-                                </Button>
-                              </span>
-                            )}
-                            {c.canEdit && stage < 3 && !s.done && !s.inUse && !task && (
-                              <Button variant="outline" size="sm" onClick={() => api.toggle(s.id, 'in_use', ctx.via)}>
-                                {t('sol.use')}
-                              </Button>
-                            )}
-                          </div>
-                          {/* Os passos da solução em uso aparecem aqui mesmo, com as mesmas ações dos passos do card. */}
-                          {s.inUse && s.steps.length > 0 && (
-                            <ul className={cn('mt-1 grid', ice && 'ml-[3.75rem]')}>
-                              {s.steps.map((st) => (
-                                <StepRow key={st.id} step={st} card={c} canEdit={c.canEdit && stage <= 3} />
-                              ))}
-                            </ul>
-                          )}
-                          {addingStep === s.id && <StepInput sol={s} className={cn('mt-2', ice && 'ml-[3.75rem]')} onClose={() => setAddingStep(null)} />}
-                          {s.inUse && c.canEdit && stage < 4 && (
-                            <div className={cn('mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm', ice && 'ml-[3.75rem]')}>
-                              <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => ctx.editSolution(c, s)}>{t('common.edit')}</button>
-                              {!s.done && addingStep !== s.id && <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => setAddingStep(s.id)}>{t('sol.addStep')}</button>}
-                              {doing && <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => api.toggle(s.id, 'blocked', ctx.via)}>{s.blocked ? t('execute.unblock') : t('execute.blockedBtn')}</button>}
-                              {!s.done && stage < 3 && !task && <button type="button" className="text-ink-3 hover:text-danger-2 hover:underline" onClick={() => api.toggle(s.id, 'in_use', ctx.via)}>{t('sol.stopUsing')}</button>}
-                              {task && !s.steps.length && <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => api.toggle(s.id, 'done', ctx.via)}>{s.done ? t('sol.reopen') : t('sol.markDone')}</button>}
-                            </div>
-                          )}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-                {hiddenSols > 0 && (
-                  <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setShowAll(!showAll)} aria-expanded={showAll}>
-                    {showAll ? t('common.showLess') : t('n.notChosen', { count: hiddenSols })}
-                  </Button>
-                )}
-              </section>
-              )}
+              {/* Lista única de subtarefas (em árvore) logo abaixo do título, com o "+" sempre à vista.
+                  Ideias: nos problemas até o Planejamento; nas tarefas, só com ICE no card. */}
+              {!task && stage < 2 && <IdeaList card={c} extra={<IceToggle card={c} projectIce={scope.iceEnabled} />} />}
+              <SubtaskTree card={c} />
+              {task && c.ice && <IdeaList card={c} />}
 
               {task && (
                 <Section title={t('card.details')} current>
@@ -769,36 +671,3 @@ function CancelDialog({ card, openKids, open, onClose, onDone }: { card: Card; o
     </Dialog>
   )
 }
-
-// Novo passo direto na lista: Enter salva e deixa o campo aberto para o próximo; Esc fecha.
-function StepInput({ sol, className, onClose }: { sol: Solution; className?: string; onClose: () => void }) {
-  const ctx = useProject()
-  const { t } = ctx.i18n
-  const [title, setTitle] = useState('')
-  const save = () => {
-    const v = title.trim()
-    if (!v) return onClose()
-    api.updateSolution(sol.id, { steps_attributes: [{ title: v, position: sol.steps.length }] }, ctx.via, () => setTitle(''))
-  }
-  return (
-    <Input
-      autoFocus
-      value={title}
-      className={cn('h-8 w-auto bg-paper-3 text-sm', className)}
-      placeholder={t('sol.stepHint')}
-      aria-label={t('sol.stepNew', { title: sol.title })}
-      onChange={(e) => setTitle(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          save()
-        } else if (e.key === 'Escape') {
-          e.stopPropagation()
-          onClose()
-        }
-      }}
-      onBlur={() => !title.trim() && onClose()}
-    />
-  )
-}
-

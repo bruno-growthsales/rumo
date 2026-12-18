@@ -38,7 +38,7 @@ class ProjectSnapshot
 
   private
     def cards
-      @project.cards.includes(:project, :owner, :comments, :children, :parent, :source_idea, { outgoing_links: { to_card: :project }, incoming_links: { from_card: :project } }, solutions: [ :assignees, :subtask ]).order(:stage, :position, :id)
+      @project.cards.includes(:project, :owner, :comments, :parent, :source_idea, { children: [ :children, :source_idea, { incoming_links: :from_card } ] }, { outgoing_links: { to_card: :project }, incoming_links: { from_card: :project } }, solutions: [ :assignees, :subtask ]).order(:stage, :position, :id)
     end
 
     # Última atualização de status e última atividade de cada card (aba Equipe e selo de saúde).
@@ -60,6 +60,8 @@ class ProjectSnapshot
         dueOn: c.due_on&.iso8601,
         # Subtarefa que veio de uma ideia: a ideia de origem e a nota dela.
         solutionId: c.solution_id, ideaIce: c.source_idea&.ice,
+        # Subtarefas diretas (não canceladas), resumidas para as telas que leem só o card (Fazer, filtros, pendências).
+        subtasks: c.live_children.map { |k| subtask(k) },
         childrenDone: c.live_children.count(&:finished?), childrenTotal: c.live_children.size,
         impediments: c.impediments, delivery: c.delivery, evidenceData: c.evidence_data,
         resultReal: c.result_real, hit: c.hit, learned: c.learned, cancelReason: c.cancel_reason,
@@ -91,6 +93,11 @@ class ProjectSnapshot
     end
 
     def visible_project_ids = @visible_project_ids ||= @user ? @user.projects.pluck(:id) : []
+
+    def subtask(k)
+      { id: k.id, title: k.title, done: k.finished?, stage: k.stage_number, ownerId: k.owner_id, startsOn: k.starts_on&.iso8601,
+        dueOn: k.due_on&.iso8601, blocked: k.blocked?, ice: k.source_idea&.ice, position: k.position }
+    end
 
     def solution(s)
       {

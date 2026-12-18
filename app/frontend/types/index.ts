@@ -81,8 +81,11 @@ export type Area = { id: number; name: string; projectId?: number }
 // anyStage: o card pode nascer em qualquer etapa; canAddArea: pode criar área ali mesmo.
 export type CreatableProject = { id: number; name: string; flow: Flow; anyStage: boolean; canAddArea: boolean; areas: Area[] }
 
-export type Step = { id: number; title: string; done: boolean; startsOn: string | null; dueOn: string | null; assigneeIds: number[] }
+// Subtarefa vista do card de cima: feita (Finalizado), responsável, prazo que vale e trava
+// (predecessora aberta). ice: a nota da ideia de origem, quando veio de uma.
+export type Sub = { id: number; title: string; done: boolean; stage: number; ownerId: number | null; startsOn: string | null; dueOn: string | null; blocked: boolean; ice: [number, number, number] | null; position: number }
 
+// Ideia: opção com nota ICE. Usada (inUse), virou a subtarefa subtaskId e sai da lista de ideias.
 export type Solution = {
   id: number
   title: string
@@ -90,17 +93,12 @@ export type Solution = {
   evidence: string | null
   position: number
   inUse: boolean
-  done: boolean
-  blocked: boolean
+  subtaskId: number | null
   startsOn: string | null
   dueOn: string | null
-  effectiveStart: string | null
-  effectiveDue: string | null
-  dueMoved: number
   readyCriteria: string | null
   fallbackPlan: string | null
   assigneeIds: number[]
-  steps: Step[]
 }
 
 export type ReqKey =
@@ -153,9 +151,15 @@ export type Card = {
   // Horas estimadas e lançadas (cronômetro e manuais).
   estimateHours: number | null
   trackedHours: number
+  // Ideias do card (as usadas também, para a nota).
   solutions: Solution[]
-  // Checklist do próprio card (passos fora das soluções).
-  steps: Step[]
+  // Prazo que vale: o do card ou o mais próximo das subtarefas abertas.
+  dueOn: string | null
+  // Subtarefas diretas não canceladas, resumidas (a árvore completa vem dos cards do projeto).
+  subtasks: Sub[]
+  // Subtarefa que veio de uma ideia: a ideia de origem e a nota dela.
+  solutionId: number | null
+  ideaIce: [number, number, number] | null
   // Última atualização de status e última atividade (histórico ou comentário).
   status: StatusEntry | null
   lastActivityAt: string

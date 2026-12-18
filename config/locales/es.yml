@@ -18,15 +18,15 @@ es:
     impact: impacto deseado
     area: área
     idea_scored: una idea con puntaje ICE
-    choose_solution: elegir la solución que se va a usar
-    solutions_owner_due: responsable y plazo en cada solución en uso
+    choose_solution: usar una idea (se vuelve subtarea)
+    solutions_owner_due: responsable y plazo en cada subtarea que vino de una idea
     owner: responsable de la tarjeta
     exec_area: área que ejecuta
     kpi: KPI
     goal: meta
     measure_start: inicio de la medición
     measure_end: fin de la medición
-    finish_solutions: terminar las soluciones en uso
+    finish_solutions: terminar las subtareas que vinieron de ideas
     delivery: registrar la entrega
     measure_over: "llegar al fin de la medición, el %{date}"
     result: resultado real

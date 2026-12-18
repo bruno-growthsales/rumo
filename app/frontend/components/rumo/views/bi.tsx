@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Card, View } from '@/types'
 import type { Filter } from '@/components/rumo/filter-bar'
-import { DECISIONS, day, decision, doingSol, lateSol, nota, solScore } from '@/lib/rumo'
+import { DECISIONS, day, decision, doingSub, ideasOf, lateSub, nota, subScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { useProject } from '../context'
 import { TimeSection } from './time-section'
@@ -84,11 +84,12 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
   const drill = (to: View, ...add: Filter[]) => onDrill([...filters.filter((f) => !add.some((a) => a.t === f.t)), ...add], to)
 
   const live = cards.filter((c) => c.stage !== 5)
-  const doing = live.flatMap((c) => c.solutions.filter((s) => doingSol(c, s)).map((s) => ({ c, s })))
-  const isLate = (x: (typeof doing)[number]) => lateSol(x.c, x.s, ctx.today)
+  // Em andamento: subtarefas abertas; na fila: ideias que esperam decisão.
+  const doing = live.flatMap((c) => c.subtasks.filter((s) => doingSub(c, s)).map((s) => ({ c, s })))
+  const isLate = (x: (typeof doing)[number]) => lateSub(x.c, x.s, ctx.today)
   const late = doing.filter(isLate)
-  const loose = doing.filter(({ s }) => !s.assigneeIds.length || !s.effectiveDue)
-  const queued = live.filter((c) => c.stage < 3).reduce((n, c) => n + c.solutions.filter((s) => !s.inUse && !s.done).length, 0)
+  const loose = doing.filter(({ s }) => !s.ownerId || !s.dueOn)
+  const queued = live.filter((c) => c.stage < 2).reduce((n, c) => n + ideasOf(c).length, 0)
   const done = live.filter((c) => c.stage === 4)
   const hits = done.filter((c) => c.hit === 'hit').length
   const pct = (a: number, b: number) => Math.round((a / b) * 100)
@@ -107,7 +108,7 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
     .map((a) => {
       const list = doing.filter(({ c }) => (areaOf(c) ?? 0) === a.id)
       const fin = done.filter((c) => (areaOf(c) ?? 0) === a.id)
-      const scores = list.map(({ c, s }) => solScore(s, modeOf(c))).filter(Boolean)
+      const scores = list.map(({ c, s }) => subScore(s, modeOf(c))).filter(Boolean)
       // Média só faz sentido num modo ICE; "Sem área" pode juntar projetos com modos diferentes.
       const modes = [...new Set(list.map(({ c }) => modeOf(c)))]
       return {
@@ -128,7 +129,7 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
 
   const people = new Map<number, { ok: number; late: number }>()
   doing.forEach((x) => {
-    ;(x.s.assigneeIds.length ? x.s.assigneeIds : [0]).forEach((id) => {
+    ;[x.s.ownerId ?? 0].forEach((id) => {
       const r = people.get(id) ?? { ok: 0, late: 0 }
       if (isLate(x)) r.late++
       else r.ok++
@@ -139,12 +140,12 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
     .map(([id, r]) => ({ key: String(id), label: id ? (ctx.members.get(id)?.name ?? '?') : t('bi.unassigned'), ...r, onClick: () => (id ? drill('fazer', { t: 'pessoa', v: String(id) }) : drill('fazer', { t: 'sit', v: 'sem' })) }))
     .sort((a, b) => b.ok + b.late - (a.ok + a.late))
 
-  const byPrio: Row[] = DECISIONS.map((d) => ({ key: d, label: t(`decisions.${d}`), ok: doing.filter(({ c, s }) => decision(solScore(s, modeOf(c)), modeOf(c)) === d).length, late: 0, onClick: () => drill('fazer', { t: 'nota', v: d }, { t: 'sit', v: 'uso' }) }))
+  const byPrio: Row[] = DECISIONS.map((d) => ({ key: d, label: t(`decisions.${d}`), ok: doing.filter(({ c, s }) => decision(subScore(s, modeOf(c)), modeOf(c)) === d).length, late: 0, onClick: () => drill('fazer', { t: 'nota', v: d }, { t: 'sit', v: 'uso' }) }))
 
   const measured = live.filter((c) => c.stage === 3 || c.stage === 4).sort((a, b) => a.stage - b.stage || (a.measureEnd || '').localeCompare(b.measureEnd || ''))
 
   const delays = late
-    .map(({ c, s }) => ({ c, s, days: day(ctx.today) - day(s.effectiveDue!) }))
+    .map(({ c, s }) => ({ c, s, days: day(ctx.today) - day(s.dueOn!) }))
     .sort((a, b) => b.days - a.days)
     .slice(0, 8)
 
@@ -238,11 +239,11 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
         ) : (
           <ul className="divide-y">
             {delays.map(({ c, s, days }) => {
-              const who = s.assigneeIds.map((id) => ctx.members.get(id)?.name).filter(Boolean).join(', ') || t('bi.unassigned')
+              const who = (s.ownerId && ctx.members.get(s.ownerId)?.name) || t('bi.unassigned')
               const area = ctx.areas.get(areaOf(c) ?? 0)?.name
               return (
                 <li key={s.id}>
-                  <button type="button" onClick={() => ctx.editSolution(c, s)} className="flex w-full items-center gap-4 py-3 text-left hover:bg-paper-2">
+                  <button type="button" onClick={() => ctx.openCard(s.id)} className="flex w-full items-center gap-4 py-3 text-left hover:bg-paper-2">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{s.title}</span>
                       <span className="block truncate text-xs text-muted-foreground">{[area, who].filter(Boolean).join(' · ')}</span>

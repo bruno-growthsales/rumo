@@ -1,5 +1,5 @@
 import type { Card, Member, StatusEntry } from '@/types'
-import { day, dueOf, involves, openSols } from '@/lib/rumo'
+import { day, dueOf, involves, openSubs } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Avatar } from '../person'
 import { Empty } from '../bits'
@@ -9,10 +9,10 @@ import { useProject, type Ctx } from '../context'
 export type TeamRow = { member: Member; open: Card[]; doing: Card[]; late: Card[]; stale: Card[]; health: StatusEntry | null }
 
 // Mesmas regras do TeamStatus (servidor): responde pelo card quem é responsável por ele
-// ou por uma solução (ou passo) em aberto; o prazo de quem está só numa solução é o dela.
-const involved = (c: Card, id: number) => c.ownerId === id || openSols(c).some((s) => involves(s, id))
+// ou por uma subtarefa aberta; o prazo de quem está só numa subtarefa é o dela.
+const involved = (c: Card, id: number) => c.ownerId === id || openSubs(c).some((s) => involves(s, id))
 export const dueFor = (c: Card, id: number) =>
-  c.ownerId === id ? dueOf(c) : openSols(c).filter((s) => involves(s, id)).map((s) => s.effectiveDue).filter(Boolean).sort()[0]
+  c.ownerId === id ? dueOf(c) : openSubs(c).filter((s) => involves(s, id)).map((s) => s.dueOn).filter(Boolean).sort()[0]
 export const idleDays = (c: Card, today: string) => day(today) - day(c.lastActivityAt)
 
 // Uma linha por pessoa da tela, com os cards abertos (já filtrados pela barra de filtros).

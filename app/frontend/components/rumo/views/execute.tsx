@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import { ChevronDown, Lock, LockOpen } from 'lucide-react'
-import type { Card, Solution, Step } from '@/types'
+import { ArrowUpRight, ChevronDown } from 'lucide-react'
+import type { Card, Sub } from '@/types'
 import { api } from '@/lib/actions'
-import { ancestorsOf, byRankAcross, day, decision, doingSol, dueOf, involves, lateSol, nota, openSols, pc, solScore } from '@/lib/rumo'
+import { ancestorsOf, childrenOf, day, decision, doingSub, dueOf, involves, lateSub, nota, openSubs, pc, rankOf, subScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -16,10 +16,11 @@ import { peopleOf, useProject } from '../context'
 import { RunningTimer, TimerButton } from '../time'
 import { BlockedBadge } from '../links'
 
-type Item = { c: Card; s: Solution }
+// Item do Fazer: uma subtarefa em andamento (s) do card de cima (c).
+type Item = { c: Card; s: Sub }
 type Order = 'prioridade' | 'prazo' | 'hoje'
-// Parte da agenda: um passo, ou a própria solução quando ela não tem passos.
-type Part = Item & { st: Step | null; due: string | null; who: number[] }
+// Parte da agenda: uma subtarefa de dentro (st), ou a própria subtarefa quando ela não tem filhas.
+type Part = Item & { st: Card | null; due: string | null; who: number[] }
 
 // Quem faz o quê, e até quando.
 export function Execute({ cards }: { cards: Card[] }) {
@@ -32,10 +33,17 @@ export function Execute({ cards }: { cards: Card[] }) {
   // Nota no modo ICE do projeto de cada card ("Todos os projetos" junta modos diferentes).
   const modeOf = ctx.modeOf
   const today = ctx.today
-  const all: Item[] = cards.flatMap((c) => c.solutions.filter((s) => doingSol(c, s)).map((s) => ({ c, s })))
+  // Subtarefas em andamento. A que já aparece como item mostra as filhas dentro dela
+  // (não viram itens à parte).
+  const candidates: Item[] = cards.flatMap((c) => c.subtasks.filter((s) => doingSub(c, s)).map((s) => ({ c, s })))
+  const shownIds = new Set(candidates.map(({ s }) => s.id))
+  const all = candidates.filter(({ c }) => !shownIds.has(c.id))
   const filtered = all.filter(({ s }) => !mine || involves(s, ctx.meId))
-  const rank = byRankAcross(modeOf)
-  const byDue = (a: Item, b: Item) => (a.s.effectiveDue || '9999').localeCompare(b.s.effectiveDue || '9999')
+  const rank = (a: Item, b: Item) => rankOf(subScore(b.s, modeOf(b.c)), modeOf(b.c)) - rankOf(subScore(a.s, modeOf(a.c)), modeOf(a.c)) || (a.s.dueOn || '9999').localeCompare(b.s.dueOn || '9999')
+  const byDue = (a: Item, b: Item) => (a.s.dueOn || '9999').localeCompare(b.s.dueOn || '9999')
+  // O card da subtarefa e as filhas dela (não canceladas).
+  const cardOf = (s: Sub) => ctx.project.cards.find((x) => x.id === s.id)
+  const inner = (s: Sub) => childrenOf(ctx.project.cards, s.id).filter((x) => x.stage !== 5)
   const sorted = [...filtered].sort(order === 'prazo' ? byDue : rank)
   // Tarefas (modo tarefas) estão em andamento em qualquer etapa antes de Finalizado.
   const running = sorted.filter(({ c }) => (c.task ? c.stage < 4 : c.stage === 2))
@@ -55,27 +63,31 @@ export function Execute({ cards }: { cards: Card[] }) {
       </span>
     )
   }
-  // Tarefas sem subtarefa nem card filho em aberto: a própria tarefa é o que fazer
-  // (responsável e prazo do card). Com filhos abertos, quem aparece são os filhos.
+  // Tarefas sem subtarefa em aberto: a própria tarefa é o que fazer (responsável e prazo
+  // do card). Com subtarefas abertas, quem aparece são elas.
   const loose = cards
-    .filter((c) => c.task && c.stage < 4 && !openSols(c).length && c.childrenTotal === c.childrenDone && (!mine || c.ownerId === ctx.meId))
+    .filter((c) => c.task && c.stage < 4 && !openSubs(c).length && !shownIds.has(c.id) && (!mine || c.ownerId === ctx.meId))
     .sort((a, b) => (dueOf(a) ?? '9999').localeCompare(dueOf(b) ?? '9999'))
   const looseToday = loose.filter((c) => !!c.dueDate && c.dueDate <= today)
-  const weak = filtered.filter(({ c, s }) => ctx.iceOf(c) && decision(solScore(s, modeOf(c)), modeOf(c)) !== 'start')
+  const weak = filtered.filter(({ c, s }) => ctx.iceOf(c) && !!s.ice && decision(subScore(s, modeOf(c)), modeOf(c)) !== 'start')
 
   // Hoje: o que já começou e não terminou, na ordem da nota.
   const agenda: Part[] = running
     .slice()
     .sort(rank)
-    .flatMap(({ c, s }): Part[] => (s.steps.length ? s.steps.map((st) => ({ c, s, st, due: st.dueOn || s.effectiveDue, who: st.assigneeIds.length ? st.assigneeIds : s.assigneeIds })) : [{ c, s, st: null, due: s.effectiveDue, who: s.assigneeIds }]))
-    .filter((p) => !(p.st ? p.st.done : p.s.done) && ((p.st?.startsOn || p.s.effectiveStart || '') <= today))
+    .flatMap(({ c, s }): Part[] => {
+      const list = inner(s)
+      const own = s.ownerId ? [s.ownerId] : []
+      return list.length ? list.map((st) => ({ c, s, st, due: st.dueOn || s.dueOn, who: st.ownerId ? [st.ownerId] : own })) : [{ c, s, st: null, due: s.dueOn, who: own }]
+    })
+    .filter((p) => !(p.st ? p.st.stage === 4 : p.s.done) && ((p.st?.startsOn || p.s.startsOn || '') <= today))
 
   // Régua de semanas para os passos (mesma conta do protótipo).
   const spans: [number, number][] = []
   filtered.forEach(({ s }) =>
-    (s.steps.length ? s.steps : [null]).forEach((st) => {
-      const b = st?.dueOn || s.effectiveDue
-      const a = st?.startsOn || st?.dueOn || s.effectiveStart
+    (inner(s).length ? inner(s) : [null]).forEach((st) => {
+      const b = st?.dueOn || s.dueOn
+      const a = st?.startsOn || st?.dueOn || s.startsOn
       if (a && b) spans.push([day(a), day(b)])
     }),
   )
@@ -86,12 +98,10 @@ export function Execute({ cards }: { cards: Card[] }) {
   const len = weeks * 7
   const todayX = pc(((now + 0.5 - d0) / len) * 100)
 
-  const status = (c: Card, s: Solution) => {
-    const late = lateSol(c, s, today)
-    const due = s.effectiveDue ? t(late ? 'execute.lateSince' : 'execute.until', { date: fmt(s.effectiveDue) }) : t('execute.noDue')
-    // Prazo que já mudou fica visível: quem remarca muito precisa ser visto.
-    const text = s.dueMoved ? `${due} · ${t('sol.dueMoved', { count: s.dueMoved })}` : due
-    return { text, hot: late || !s.effectiveDue || !s.assigneeIds.length }
+  const status = (c: Card, s: Sub) => {
+    const late = lateSub(c, s, today)
+    const text = s.dueOn ? t(late ? 'execute.lateSince' : 'execute.until', { date: fmt(s.dueOn) }) : t('execute.noDue')
+    return { text, hot: late || !s.dueOn || !s.ownerId }
   }
 
   // Concluir a tarefa leva o card para Finalizado (precisa poder mover).
@@ -123,25 +133,28 @@ export function Execute({ cards }: { cards: Card[] }) {
 
   const Row = ({ c, s }: Item) => {
     const shown = open[s.id] ?? false
-    const done = s.steps.filter((x) => x.done).length
+    const kid = cardOf(s)
+    const list = inner(s)
+    const done = list.filter((x) => x.stage === 4).length
     const st = status(c, s)
-    const parts = s.steps.length ? s.steps : [null]
+    const parts: (Card | null)[] = list.length ? list : [null]
+    const canCheck = c.canEdit || !!kid?.canEdit
     return (
       <section className={cn('border-b', s.blocked && 'bg-danger-50/40')}>
         <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_3rem_minmax(9rem,auto)_2rem]">
-          <span className="col-start-1 row-start-1 font-editorial text-2xl leading-none text-ink-3 tabular-nums sm:col-auto sm:row-auto">{ctx.iceOf(c) ? nota(solScore(s, modeOf(c)), modeOf(c), locale) : ''}</span>
-          {/* Nome da solução abre a solução; título do card abre o card. */}
+          <span className="col-start-1 row-start-1 font-editorial text-2xl leading-none text-ink-3 tabular-nums sm:col-auto sm:row-auto">{ctx.iceOf(c) && s.ice ? nota(subScore(s, modeOf(c)), modeOf(c), locale) : ''}</span>
+          {/* Nome da subtarefa abre a subtarefa; título do card abre o card. */}
           <div className="col-start-2 row-start-1 min-w-0 sm:col-auto sm:row-auto">
-            <button type="button" onClick={() => ctx.editSolution(c, s)} className="block max-w-full truncate text-left text-[15px] font-medium hover:underline">
+            <button type="button" onClick={() => ctx.openCard(s.id)} className="block max-w-full truncate text-left text-[15px] font-medium hover:underline">
               {s.title}
             </button>
             {cardPath(c)}
           </div>
-          <span className="hidden sm:block"><Faces people={peopleOf(ctx, s.assigneeIds)} need size="md" /></span>
-          <span className="hidden text-sm text-ink-3 tabular-nums sm:block">{s.steps.length ? `${done}/${s.steps.length}` : ''}</span>
+          <span className="hidden sm:block"><Faces people={peopleOf(ctx, s.ownerId ? [s.ownerId] : [])} need size="md" /></span>
+          <span className="hidden text-sm text-ink-3 tabular-nums sm:block">{list.length ? `${done}/${list.length}` : ''}</span>
           <span className={cn('col-start-2 row-start-2 text-sm sm:col-auto sm:row-auto', st.hot ? 'text-danger-2' : 'text-ink-3')}>
-            {s.blocked ? t('sol.blocked') : st.text}
-            <BlockedBadge card={c} className="ml-2" />
+            {st.text}
+            {kid && <BlockedBadge card={kid} className="ml-2" />}
           </span>
           <button
             type="button"
@@ -156,22 +169,21 @@ export function Execute({ cards }: { cards: Card[] }) {
         {shown && (
           <div className="pb-4 sm:pl-16">
             {parts.map((stp) => {
-              const b = stp?.dueOn || s.effectiveDue
-              const a = stp?.startsOn || (stp?.dueOn ? stp.dueOn : s.effectiveStart)
+              const b = stp?.dueOn || s.dueOn
+              const a = stp?.startsOn || (stp?.dueOn ? stp.dueOn : s.startsOn)
               const ok = a && b && b >= a
-              const isDone = stp ? stp.done : s.done
+              const isDone = stp ? stp.stage === 4 : s.done
               const late = !isDone && !!b && b < today
-              const toggle = () => (stp ? api.toggleStep(s.id, stp.id, 'do') : api.toggle(s.id, 'done', 'do'))
-              const id = `st-${s.id}-${stp?.id ?? 'sol'}`
+              const id = `st-${s.id}-${stp?.id ?? 'self'}`
               return (
                 <div key={id} className="grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[1.25rem_minmax(0,1fr)_2rem_7.5rem_minmax(0,1.2fr)]">
-                  <Checkbox id={id} checked={isDone} disabled={!c.canEdit || c.stage > 3} onCheckedChange={toggle} />
+                  <Checkbox id={id} checked={isDone} disabled={!canCheck || c.stage > 3} onCheckedChange={() => api.check(stp ? stp.id : s.id, !isDone, 'do')} />
                   <label htmlFor={id} className={cn('truncate text-sm', isDone && 'text-muted-foreground line-through decoration-muted-2')}>
                     {stp ? stp.title : t('execute.solutionDone')}
                   </label>
-                  <span className="hidden md:block"><Faces people={peopleOf(ctx, stp?.assigneeIds.length ? stp.assigneeIds : s.assigneeIds)} /></span>
+                  <span className="hidden md:block"><Faces people={peopleOf(ctx, stp?.ownerId ? [stp.ownerId] : s.ownerId ? [s.ownerId] : [])} /></span>
                   <span className={cn('text-sm whitespace-nowrap', late ? 'text-danger-2' : 'text-muted-foreground')}>{ok ? range(a, b) : t('execute.noDate')}</span>
-                  {/* Mini Gantt: barra do passo e a linha de hoje. */}
+                  {/* Mini Gantt: barra da subtarefa e a linha de hoje. */}
                   <span className="relative hidden h-4 md:block" aria-hidden="true">
                     {ok && (
                       <span
@@ -184,19 +196,11 @@ export function Execute({ cards }: { cards: Card[] }) {
                 </div>
               )
             })}
-            {s.readyCriteria && <p className="pt-1 text-xs text-muted-foreground">{t('execute.readyWhen', { text: s.readyCriteria })}</p>}
             <div className="flex flex-wrap items-center gap-2 pt-3">
-              {c.canEdit && (
-                <Button variant="outline" size="sm" onClick={() => ctx.editSolution(c, s)}>
-                  {t('common.edit')}
-                </Button>
-              )}
-              <TimerButton card={c} />
-              {c.canEdit && (
-                <Button variant="ghost" size="sm" onClick={() => api.toggle(s.id, 'blocked', 'do')}>
-                  {s.blocked ? <><LockOpen /> {t('execute.unblock')}</> : <><Lock /> {t('execute.blockedBtn')}</>}
-                </Button>
-              )}
+              <Button variant="outline" size="sm" onClick={() => ctx.openCard(s.id)}>
+                {t('card.kids.openCard')} <ArrowUpRight />
+              </Button>
+              {kid && <TimerButton card={kid} />}
             </div>
           </div>
         )}
@@ -206,8 +210,8 @@ export function Execute({ cards }: { cards: Card[] }) {
 
   const empty = !running.length && !planned.length && !loose.length
   // Por prazo, tarefas e subtarefas se intercalam; por prioridade, as tarefas vêm depois (sem nota).
-  const mixed: { c: Card; s?: Solution; due: string }[] = [
-    ...running.map(({ c, s }) => ({ c, s, due: s.effectiveDue ?? '9999' })),
+  const mixed: { c: Card; s?: Sub; due: string }[] = [
+    ...running.map(({ c, s }) => ({ c, s, due: s.dueOn ?? '9999' })),
     ...loose.map((c) => ({ c, due: c.dueDate ?? '9999' })),
   ]
   if (order === 'prazo') mixed.sort((a, b) => a.due.localeCompare(b.due))
@@ -241,16 +245,16 @@ export function Execute({ cards }: { cards: Card[] }) {
               const isLate = !!p.due && p.due < today
               const txt = p.s.blocked ? t('sol.blocked') : !p.due ? t('execute.noDue') : isLate ? t('execute.wasDue', { date: fmt(p.due) }) : p.due === today ? t('execute.dueToday') : t('execute.until', { date: fmt(p.due) })
               const hot = p.s.blocked || !p.due || p.due <= today
-              const id = `ag-${p.s.id}-${p.st?.id ?? 'sol'}`
+              const id = `ag-${p.s.id}-${p.st?.id ?? 'self'}`
               return (
                 <li key={id} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b py-3 sm:grid-cols-[1.25rem_minmax(0,1fr)_2rem_minmax(9rem,auto)_auto]">
-                  <Checkbox id={id} disabled={!p.c.canEdit} onCheckedChange={() => (p.st ? api.toggleStep(p.s.id, p.st.id, 'do') : api.toggle(p.s.id, 'done', 'do'))} />
+                  <Checkbox id={id} disabled={!p.c.canEdit} onCheckedChange={() => api.check(p.st ? p.st.id : p.s.id, true, 'do')} />
                   <div className="min-w-0">
                     <label htmlFor={id} className="block truncate text-[15px]">{p.st ? p.st.title : p.s.title}</label>
                     <span className="block truncate text-sm text-muted-foreground">
                       {p.st && (
                         <>
-                          <button type="button" onClick={() => ctx.editSolution(p.c, p.s)} className="text-left hover:text-ink hover:underline">{p.s.title}</button>
+                          <button type="button" onClick={() => ctx.openCard(p.s.id)} className="text-left hover:text-ink hover:underline">{p.s.title}</button>
                           {' · '}
                         </>
                       )}
@@ -259,13 +263,7 @@ export function Execute({ cards }: { cards: Card[] }) {
                   </div>
                   <span className="hidden sm:block"><Faces people={peopleOf(ctx, p.who)} need /></span>
                   <span className={cn('col-start-2 text-sm sm:col-start-auto', hot ? 'text-danger-2' : 'text-muted-foreground')}>{txt}</span>
-                  <span className="col-start-2 flex gap-1 sm:col-start-auto">
-                    {p.c.canEdit && (
-                      <Button variant="ghost" size="sm" onClick={() => api.toggle(p.s.id, 'blocked', 'do')}>
-                        {p.s.blocked ? t('execute.unblock') : t('execute.blockedBtn')}
-                      </Button>
-                    )}
-                  </span>
+                  <span className="col-start-2 flex gap-1 sm:col-start-auto" />
                 </li>
               )
             })}

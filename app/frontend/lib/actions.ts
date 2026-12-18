@@ -34,15 +34,12 @@ export const api = {
     send('post', `/cards/${cardId}/solutions`, { solution }, { via, onSuccess }),
   updateSolution: (id: number, solution: Record<string, unknown>, via?: string, onSuccess?: () => void) =>
     send('patch', `/solutions/${id}`, { solution }, { via, onSuccess }),
-  toggle: (id: number, field: 'in_use' | 'done' | 'blocked', via?: string) => send('post', `/solutions/${id}/toggle`, { field }, { via }),
-  toggleStep: (id: number, stepId: number, via?: string) => send('post', `/solutions/${id}/toggle_step`, { step_id: stepId }, { via }),
-  // Passos do checklist do card (e ações em passos de solução: marcar e virar subtarefa).
-  createStep: (cardId: number, step: Record<string, unknown>, via?: string, onSuccess?: () => void) => send('post', `/cards/${cardId}/steps`, { step }, { via, onSuccess }),
-  updateStep: (id: number, step: Record<string, unknown>, via?: string, onSuccess?: () => void) => send('patch', `/steps/${id}`, { step }, { via, onSuccess }),
-  toggleCardStep: (id: number, via?: string) => send('post', `/steps/${id}/toggle`, {}, { via }),
-  removeStep: (id: number, via?: string) => send('delete', `/steps/${id}`, {}, { via }),
-  stepToSubtask: (id: number, via?: string) => send('post', `/steps/${id}/to_subtask`, {}, { via }),
-  reorderSteps: (cardId: number, ids: number[], via?: string) => send('post', `/cards/${cardId}/steps/reorder`, { ids }, { via }),
+  // Ideia vira subtarefa do card (Solution#use!).
+  useIdea: (id: number, via?: string) => send('post', `/solutions/${id}/use`, {}, { via }),
+  // Caixinha da subtarefa: marcada finaliza; desmarcada volta para a etapa de antes.
+  check: (id: number, done: boolean, via?: string) => send('post', `/cards/${id}/check`, { done }, { via }),
+  // Ordem das subtarefas irmãs.
+  reorderChildren: (parentId: number, ids: number[], via?: string) => send('post', `/cards/${parentId}/reorder_children`, { ids }, { via }),
   removeSolution: (id: number, via?: string) => send('delete', `/solutions/${id}`, {}, { via }),
   restoreSolution: (id: number, via?: string) => send('post', `/solutions/${id}/restore`, {}, { via }),
   markRead: (keys: string[], onFinish?: () => void) => send('post', '/notification_reads', { keys }, { onFinish }),
