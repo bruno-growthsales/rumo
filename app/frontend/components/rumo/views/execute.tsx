@@ -42,7 +42,19 @@ export function Execute({ cards }: { cards: Card[] }) {
   const planned = sorted.filter(({ c }) => !c.task && c.stage === 1)
   // Caminho do card na árvore ("Pai › Filho"), para saber de onde vem cada coisa.
   const parentPath = (c: Card) => ancestorsOf(ctx.project.cards, c).reverse().map((x) => x.title).join(' › ')
-  const pathOf = (c: Card) => [parentPath(c), c.title].filter(Boolean).join(' › ')
+  // Caminho até o card, com o título dele clicável para abrir o card.
+  const cardPath = (c: Card) => {
+    const parents = parentPath(c)
+    return (
+      <span className="block truncate text-sm text-muted-foreground">
+        {parents && `${parents} › `}
+        <button type="button" onClick={() => ctx.openCard(c.id)} className="text-left hover:text-ink hover:underline">
+          {c.title}
+        </button>
+        {ctx.all && ` · ${ctx.scopeOf(c).name}`}
+      </span>
+    )
+  }
   // Tarefas sem subtarefa nem card filho em aberto: a própria tarefa é o que fazer
   // (responsável e prazo do card). Com filhos abertos, quem aparece são os filhos.
   const loose = cards
@@ -118,10 +130,13 @@ export function Execute({ cards }: { cards: Card[] }) {
       <section className={cn('border-b', s.blocked && 'bg-danger-50/40')}>
         <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_3rem_minmax(9rem,auto)_2rem]">
           <span className="col-start-1 row-start-1 font-editorial text-2xl leading-none text-ink-3 tabular-nums sm:col-auto sm:row-auto">{ctx.iceOf(c) ? nota(solScore(s, modeOf(c)), modeOf(c), locale) : ''}</span>
-          <button type="button" onClick={() => ctx.editSolution(c, s)} className="col-start-2 row-start-1 min-w-0 text-left sm:col-auto sm:row-auto">
-            <span className="block truncate text-[15px] font-medium">{s.title}</span>
-            <span className="block truncate text-sm text-muted-foreground">{ctx.all ? `${pathOf(c)} · ${ctx.scopeOf(c).name}` : pathOf(c)}</span>
-          </button>
+          {/* Nome da solução abre a solução; título do card abre o card. */}
+          <div className="col-start-2 row-start-1 min-w-0 sm:col-auto sm:row-auto">
+            <button type="button" onClick={() => ctx.editSolution(c, s)} className="block max-w-full truncate text-left text-[15px] font-medium hover:underline">
+              {s.title}
+            </button>
+            {cardPath(c)}
+          </div>
           <span className="hidden sm:block"><Faces people={peopleOf(ctx, s.assigneeIds)} need size="md" /></span>
           <span className="hidden text-sm text-ink-3 tabular-nums sm:block">{s.steps.length ? `${done}/${s.steps.length}` : ''}</span>
           <span className={cn('col-start-2 row-start-2 text-sm sm:col-auto sm:row-auto', st.hot ? 'text-danger-2' : 'text-ink-3')}>
@@ -176,9 +191,6 @@ export function Execute({ cards }: { cards: Card[] }) {
                   {t('common.edit')}
                 </Button>
               )}
-              <Button variant="ghost" size="sm" onClick={() => ctx.openCard(c.id)}>
-                {t('execute.openCard')}
-              </Button>
               <TimerButton card={c} />
               {c.canEdit && (
                 <Button variant="ghost" size="sm" onClick={() => api.toggle(s.id, 'blocked', 'do')}>
@@ -233,10 +245,18 @@ export function Execute({ cards }: { cards: Card[] }) {
               return (
                 <li key={id} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b py-3 sm:grid-cols-[1.25rem_minmax(0,1fr)_2rem_minmax(9rem,auto)_auto]">
                   <Checkbox id={id} disabled={!p.c.canEdit} onCheckedChange={() => (p.st ? api.toggleStep(p.s.id, p.st.id, 'do') : api.toggle(p.s.id, 'done', 'do'))} />
-                  <label htmlFor={id} className="min-w-0">
-                    <span className="block truncate text-[15px]">{p.st ? p.st.title : p.s.title}</span>
-                    <span className="block truncate text-sm text-muted-foreground">{p.st ? p.s.title : p.c.title}</span>
-                  </label>
+                  <div className="min-w-0">
+                    <label htmlFor={id} className="block truncate text-[15px]">{p.st ? p.st.title : p.s.title}</label>
+                    <span className="block truncate text-sm text-muted-foreground">
+                      {p.st && (
+                        <>
+                          <button type="button" onClick={() => ctx.editSolution(p.c, p.s)} className="text-left hover:text-ink hover:underline">{p.s.title}</button>
+                          {' · '}
+                        </>
+                      )}
+                      <button type="button" onClick={() => ctx.openCard(p.c.id)} className="text-left hover:text-ink hover:underline">{p.c.title}</button>
+                    </span>
+                  </div>
                   <span className="hidden sm:block"><Faces people={peopleOf(ctx, p.who)} need /></span>
                   <span className={cn('col-start-2 text-sm sm:col-start-auto', hot ? 'text-danger-2' : 'text-muted-foreground')}>{txt}</span>
                   <span className="col-start-2 flex gap-1 sm:col-start-auto">
@@ -245,9 +265,6 @@ export function Execute({ cards }: { cards: Card[] }) {
                         {p.s.blocked ? t('execute.unblock') : t('execute.blockedBtn')}
                       </Button>
                     )}
-                    <Button variant="ghost" size="sm" onClick={() => ctx.openCard(p.c.id)}>
-                      {t('execute.openCard')}
-                    </Button>
                   </span>
                 </li>
               )

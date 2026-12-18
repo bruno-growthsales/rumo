@@ -108,7 +108,7 @@ export const en: Messages = {
     finishTask: 'Finish {title}', priority: 'Priority', due: 'Due date', today: 'Today', lateSince: 'late since {date}', until: 'until {date}', noDue: 'no due date', solutionDone: 'Solution done', noDate: 'No date', openCard: 'Open card', agendaNote: 'What is in progress or late, ordered by ICE score.', nothingToday: 'Nothing for today.', wasDue: 'Late, was due {date}', dueToday: 'Due today', note: 'The number is the ICE score. The red line marks today, {date}.', byDue: 'By due date', byScore: 'By score', mine: 'Only mine', empty: 'No solutions in use.', emptyMine: 'No solutions in use with you.', planned: 'Being planned · they start when the plan is closed',
     noSteps: 'No steps.', readyWhen: 'Done when: {text}', blockedBtn: 'Report impediment', unblock: 'Clear impediment', finish: 'Finish', seeSteps: 'Show steps', hideSteps: 'Hide steps',
   },
-  measure: { empty: 'No cards measuring or finished yet.', noKpi: 'KPI not set', goal: 'Goal: {value}', real: 'Actual: {value}', period: 'Measuring: {value}', define: 'set it', left: '{days} left', ended: 'Ended on {date}', noHit: 'Not evaluated', record: 'Record result', recordFor: 'Record result of {title}', save: 'Save result' },
+  measure: { empty: 'No cards measuring or finished yet.', noKpi: 'KPI not set', goal: 'Goal: {value}', real: 'Actual: {value}', period: 'Measuring: {value}', define: 'set it', left: '{days} left', ended: 'Ended on {date}', noHit: 'Not evaluated', record: 'Record result', recordFor: 'Record result of {title}', save: 'Save result', finish: 'Finish', finishFor: 'Finish {title}' },
   quick: { scoreLater: 'You can save without scores and add them later, with the team.', evidence: 'Evidence for confidence', missing: 'Missing: {list}.', discard: 'Discard', saveIdea: 'Save idea', saveSolution: 'Save solution', saveFirst: 'Save or discard what is open to move on.', seeCard: 'See card' },
   help: {
     board: 'In the Idea stage, a problem gathers ideas: solutions not chosen yet.\nPicking one makes it the card\'s solution.\nPress ? to see the shortcuts.',
@@ -119,6 +119,7 @@ export const en: Messages = {
   },
   queue: {
     open: 'Resolve pending items', none: 'Nothing pending right now', done: 'Pending items reviewed', pos: '{pos} of {total}', next: 'Next', finish: 'Finish',
+    mine: 'Mine', all: 'All', scope: 'Which pending items', noneMine: 'Nothing pending for you right now', seeAll: 'See all',
     why: { late: 'Solution late since {date}', blocked: 'Solution blocked by an impediment', loose: 'Solution in use without owner or due date', measureOver: 'Measurement over, result missing', readyMeasure: 'All done, ready to measure', planReady: 'Plan ready to execute', planIncomplete: 'Plan incomplete', noScore: 'No scored idea', toStart: 'Has an idea to start' },
   },
   bi: {

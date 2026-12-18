@@ -109,7 +109,7 @@ export const ptBR = {
     finishTask: 'Concluir {title}', priority: 'Prioridade', due: 'Prazo', today: 'Hoje', lateSince: 'atrasada desde {date}', until: 'até {date}', noDue: 'sem prazo', solutionDone: 'Solução concluída', noDate: 'Sem data', openCard: 'Abrir card', agendaNote: 'O que está em andamento ou atrasado, na ordem da nota ICE.', nothingToday: 'Nada pra hoje.', wasDue: 'Atrasada, era {date}', dueToday: 'Vence hoje', note: 'O número é a nota ICE. A linha vermelha marca hoje, {date}.', byDue: 'Por prazo', byScore: 'Por nota', mine: 'Só as minhas', empty: 'Nenhuma solução em uso.', emptyMine: 'Nenhuma solução em uso com você.', planned: 'Em planejamento · começam quando o plano fechar',
     noSteps: 'Sem passos.', readyWhen: 'Pronto quando: {text}', blockedBtn: 'Tem impedimento', unblock: 'Liberar', finish: 'Concluir', seeSteps: 'Ver passos', hideSteps: 'Recolher passos',
   },
-  measure: { empty: 'Nenhum card em medição ou finalizado ainda.', noKpi: 'KPI não definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medição: {value}', define: 'definir', left: 'Faltam {days}', ended: 'Encerrada em {date}', noHit: 'Sem atingimento', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Salvar resultado' },
+  measure: { empty: 'Nenhum card em medição ou finalizado ainda.', noKpi: 'KPI não definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medição: {value}', define: 'definir', left: 'Faltam {days}', ended: 'Encerrada em {date}', noHit: 'Sem atingimento', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Salvar resultado', finish: 'Finalizar', finishFor: 'Finalizar {title}' },
   quick: { scoreLater: 'Dá pra salvar sem as notas e dar depois, com o time.', evidence: 'Evidência da confiança', missing: 'Falta: {list}.', discard: 'Descartar', saveIdea: 'Salvar ideia', saveSolution: 'Salvar solução', saveFirst: 'Salve ou descarte o que está aberto pra avançar.', seeCard: 'Ver card' },
   help: {
     board: 'Na etapa Ideia, o problema junta ideias: soluções ainda não escolhidas.\nAo escolher uma, ela vira a solução do card.\nAperte ? para ver os atalhos.',
@@ -120,6 +120,7 @@ export const ptBR = {
   },
   queue: {
     open: 'Resolver pendências', none: 'Nenhuma pendência agora', done: 'Pendências revisadas', pos: '{pos} de {total}', next: 'Próxima', finish: 'Concluir',
+    mine: 'Minhas', all: 'Todas', scope: 'Quais pendências', noneMine: 'Nenhuma pendência sua agora', seeAll: 'Ver todas',
     why: { late: 'Solução atrasada desde {date}', blocked: 'Solução impedida', loose: 'Solução em uso sem responsável ou prazo', measureOver: 'Medição encerrada, falta o resultado', readyMeasure: 'Tudo concluído, pronto pra medir', planReady: 'Plano pronto pra executar', planIncomplete: 'Plano incompleto', noScore: 'Sem ideia com nota', toStart: 'Tem ideia pra iniciar' },
   },
   bi: {

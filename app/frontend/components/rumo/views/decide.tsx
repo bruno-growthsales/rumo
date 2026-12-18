@@ -29,18 +29,22 @@ export function Decide({ cards }: { cards: Card[] }) {
     const d = decision(sc, mode)
     return (
       <div className="flex items-center gap-4 border-b py-3 last:border-0">
-        <button type="button" onClick={() => ctx.editSolution(c, s)} className="flex min-w-0 flex-1 items-center gap-4 text-left" aria-label={`${pos}. ${s.title}`}>
-          <span className={cn('w-14 shrink-0 font-editorial text-[32px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, mode, locale)}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-medium">{s.title}</span>
-            <span className="block truncate text-sm text-muted-foreground">
-              {/* Como no design: a decisão vem em texto, junto do card e da conta. */}
-              <span className={cn(d === 'start' && 'text-ink', d === 'skip' && 'text-danger-2')}>{t(`decisions.${d}`)}</span> · {c.title}
-              {ctx.all && <> · {ctx.scopeOf(c).name}</>}
-              {sc ? <span className="hidden md:inline"> · {iceText(s.ice, mode, locale)}</span> : <> · {t('decide.scoreTogether')}</>}
-            </span>
+        <span className={cn('w-14 shrink-0 font-editorial text-[32px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, mode, locale)}</span>
+        {/* Nome da ideia abre a ideia (notas); título do card abre o card. */}
+        <div className="min-w-0 flex-1">
+          <button type="button" onClick={() => ctx.editSolution(c, s)} className="block max-w-full truncate text-left text-[15px] font-medium hover:underline" aria-label={`${pos}. ${s.title}`}>
+            {s.title}
+          </button>
+          <span className="block truncate text-sm text-muted-foreground">
+            {/* Como no design: a decisão vem em texto, junto do card e da conta. */}
+            <span className={cn(d === 'start' && 'text-ink', d === 'skip' && 'text-danger-2')}>{t(`decisions.${d}`)}</span> ·{' '}
+            <button type="button" onClick={() => ctx.openCard(c.id)} className="text-left hover:text-ink hover:underline">
+              {c.title}
+            </button>
+            {ctx.all && <> · {ctx.scopeOf(c).name}</>}
+            {sc ? <span className="hidden md:inline"> · {iceText(s.ice, mode, locale)}</span> : <> · {t('decide.scoreTogether')}</>}
           </span>
-        </button>
+        </div>
         {c.canEdit && (
           <Button variant="outline" size="sm" onClick={() => api.toggle(s.id, 'in_use', 'decide')}>
             {t('sol.use')}
