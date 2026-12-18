@@ -27,7 +27,7 @@ import { api } from '@/lib/actions'
 import { passCard } from '@/lib/filtering'
 import { useI18n } from '@/lib/i18n'
 import { modKey, type Shortcut } from '@/lib/shortcuts'
-import { QUEUE_EVENT, byRankAcross, doingSol, lateSol, nota, pendings, solScore, type Pending } from '@/lib/rumo'
+import { QUEUE_EVENT, byRankAcross, doingSol, lateSol, nota, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
 
 type Props = {
   view: View
@@ -82,6 +82,8 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   const [originId, setOriginId] = useState<number | null>(null)
   // Fila "Resolver pendências": passa card a card pelo modal rápido.
   const [queue, setQueue] = useState<{ items: Pending[]; i: number } | null>(null)
+  // Fila "Minhas" (padrão: só o que a pessoa pode resolver) ou "Todas"; fica lembrada.
+  const [queueScope, setQueueScope] = useState<QueueScope>(() => stored('rumo:queue', 'mine'))
   const scopes = useMemo(() => makeScopes(project, permission), [project, permission])
   const modeOf = useCallback((c: Card) => scopes.get(c.projectId)?.iceMode ?? project.iceMode, [scopes, project.iceMode])
   const iceOf = useCallback((c: Card) => c.ice, [])
@@ -164,22 +166,34 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   const closeCard = () => {
     router.visit(window.location.pathname, { preserveState: true, preserveScroll: true, only: ['openCardId'] })
   }
-  const start = useCallback(() => {
-    const items = pendings(project.cards.filter((c) => c.stage !== 5), modeOf, today, iceOf)
-    if (!items.length) return toast(t('queue.none'))
+  const start = useCallback((scope: QueueScope = queueScope) => {
+    const open = project.cards.filter((c) => c.stage !== 5)
+    const items = pendings(open, modeOf, today, iceOf, scope === 'mine' ? meId : undefined)
+    if (!items.length) {
+      // Nada seu, mas há pendências dos outros: oferece ver todas.
+      const others = scope === 'mine' && pendings(open, modeOf, today, iceOf).length > 0
+      return others ? toast(t('queue.noneMine'), { action: { label: t('queue.seeAll'), onClick: () => pickScope('all') } }) : toast(t('queue.none'))
+    }
     setQueue({ items, i: 0 })
     setQuick({ id: items[0].id, add: false })
-  }, [project.cards, modeOf, iceOf, today, t])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project.cards, modeOf, iceOf, today, t, queueScope, meId])
+  const pickScope = (scope: QueueScope) => {
+    setQueueScope(scope)
+    localStorage.setItem('rumo:queue', scope)
+    start(scope)
+  }
   useEffect(() => {
-    window.addEventListener(QUEUE_EVENT, start)
-    return () => window.removeEventListener(QUEUE_EVENT, start)
+    const run = () => start()
+    window.addEventListener(QUEUE_EVENT, run)
+    return () => window.removeEventListener(QUEUE_EVENT, run)
   }, [start])
   // Atalhos desta tela (fora de campos de texto, como no design). As teclas das abas ficam no AppShell.
   const shortcuts = useMemo<Shortcut[]>(
     () => [
       { keys: ['/'], label: t('shortcuts.search'), run: () => document.querySelector<HTMLInputElement>('[role=search] input')?.focus() },
       ...(permission.canCreate ? [{ keys: ['n'], label: project.flow === 'tasks' ? t('nav.newTask') : t('nav.newProblem'), run: () => setNewProblem('') }] : []),
-      { keys: ['p'], label: t('shortcuts.pending'), run: start },
+      { keys: ['p'], label: t('shortcuts.pending'), run: () => start() },
       { keys: [`${modKey()} K`], label: t('shortcuts.command') },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -288,7 +302,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
           card={quick ? (project.cards.find((c) => c.id === quick.id) ?? null) : null}
           add={quick?.add}
           onClose={closeQuick}
-          queue={queueItem && queue ? { pos: queue.i + 1, total: queue.items.length, item: queueItem, onNext: nextInQueue } : undefined}
+          queue={queueItem && queue ? { pos: queue.i + 1, total: queue.items.length, item: queueItem, onNext: nextInQueue, scope: queueScope, onScope: pickScope } : undefined}
         />
         <SkipDialog skip={skip} card={skip ? (project.cards.find((c) => c.id === skip.cardId) ?? null) : null} onClose={() => setSkip(null)} />
         <SolutionEditor card={editCard} solution={editSol} open={!!editing} onClose={() => setEditing(null)} />

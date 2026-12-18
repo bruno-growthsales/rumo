@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Card } from '@/types'
-import { day, num, pc } from '@/lib/rumo'
+import { day, missing, num, pc } from '@/lib/rumo'
 import { api } from '@/lib/actions'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -80,6 +80,9 @@ export function Measure({ cards }: { cards: Card[] }) {
         const max = Math.max(g || 0, r || 0) * 1.25 || 1
         // Fora do modo trava, o resultado pode ser registrado antes do fim da medição.
         const ask = !fin && ((c.measureEnd && left <= 0) || ctx.scopeOf(c).lockMode !== 'strict')
+        // Finalizar daqui quando a etapa deixa: no modo trava, só sem nada faltando;
+        // no aviso, o servidor recusa e a tela pede a justificativa (SkipDialog).
+        const finish = c.stage === 3 && c.canMove && (!missing(c).length || ctx.taskOf(c) || ctx.scopeOf(c).lockMode !== 'strict')
         // Com resultado registrado o gráfico compara com a meta; antes disso, mostra o tempo de medição.
         const scored = r !== null
         const timeLabel = left > 0 ? t('measure.left', { days: t('n.days', { count: left }) }) : t('measure.ended', { date: fmt(c.measureEnd) })
@@ -111,6 +114,11 @@ export function Measure({ cards }: { cards: Card[] }) {
             <div className="mt-auto flex flex-wrap items-center gap-2">
               {fin ? <Pill color={c.hit === 'hit' ? 'verde' : 'terracota'}>{c.hit ? t(`hits.${c.hit}`) : t('measure.noHit')}</Pill> : <Pill color="cinza">{timeLabel}</Pill>}
               {ask && c.canEdit && <RecordResult card={c} />}
+              {finish && (
+                <Button size="sm" onClick={() => api.move(c.id, 4, 'measure')} aria-label={t('measure.finishFor', { title: c.title })}>
+                  {t('measure.finish')}
+                </Button>
+              )}
             </div>
             {c.learned && <p className="border-t pt-2 text-xs text-ink-3">{c.learned}</p>}
           </section>

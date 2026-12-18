@@ -108,7 +108,14 @@ export const memberMap = (members: Member[]) => new Map(members.map((m) => [m.id
 // Pendências na ordem de urgência (fila "Resolver pendências"). Mesma regra do
 // protótipo: atraso e trava primeiro, depois o que falta, depois o que está pronto.
 export type Pending = { id: number; key: 'late' | 'blocked' | 'loose' | 'measureOver' | 'readyMeasure' | 'planReady' | 'planIncomplete' | 'noScore' | 'toStart'; date?: string }
-export function pendings(cards: Card[], modeOf: (c: Card) => IceMode, today: string, iceOf: (c: Card) => boolean = () => true): Pending[] {
+// Quem resolve cada pendência: atraso e impedimento são de quem faz (pessoas da
+// solução ou responsável pelo card); o resto pede mover, planejar ou dar nota,
+// que é de quem participa do card ou gere o projeto (o mesmo que Card#canMove).
+export const canAct = (c: Card, key: Pending['key'], me: number) =>
+  key === 'late' || key === 'blocked' ? c.ownerId === me || openSols(c).some((s) => involves(s, me)) : c.canMove
+export type QueueScope = 'mine' | 'all'
+// me: só as pendências em que essa pessoa pode agir (fila "Minhas").
+export function pendings(cards: Card[], modeOf: (c: Card) => IceMode, today: string, iceOf: (c: Card) => boolean = () => true, me?: number): Pending[] {
   const missing = (c: Card) => c.requirements.some((r) => !r.ok)
   const why = (c: Card): [number, Pending['key'], string?] | null => {
     const mode = modeOf(c)
@@ -127,7 +134,7 @@ export function pendings(cards: Card[], modeOf: (c: Card) => IceMode, today: str
   }
   return cards
     .map((c) => ({ c, w: why(c) }))
-    .filter((x): x is { c: Card; w: [number, Pending['key'], string?] } => !!x.w)
+    .filter((x): x is { c: Card; w: [number, Pending['key'], string?] } => !!x.w && (me === undefined || canAct(x.c, x.w[1], me)))
     .sort((a, b) => a.w[0] - b.w[0] || byCardRank(modeOf)(a.c, b.c))
     .map(({ c, w }) => ({ id: c.id, key: w[1], date: w[2] }))
 }

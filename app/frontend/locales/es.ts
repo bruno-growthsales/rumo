@@ -108,7 +108,7 @@ export const es: Messages = {
     finishTask: 'Terminar {title}', priority: 'Prioridad', due: 'Plazo', today: 'Hoy', lateSince: 'atrasada desde {date}', until: 'hasta {date}', noDue: 'sin plazo', solutionDone: 'Solución terminada', noDate: 'Sin fecha', openCard: 'Abrir tarjeta', agendaNote: 'Lo que está en curso o atrasado, por nota ICE.', nothingToday: 'Nada para hoy.', wasDue: 'Atrasada, vencía {date}', dueToday: 'Vence hoy', note: 'El número es la nota ICE. La línea roja marca hoy, {date}.', byDue: 'Por plazo', byScore: 'Por puntaje', mine: 'Solo las mías', empty: 'Ninguna solución en uso.', emptyMine: 'Ninguna solución en uso contigo.', planned: 'En planificación · empiezan cuando se cierre el plan',
     noSteps: 'Sin pasos.', readyWhen: 'Listo cuando: {text}', blockedBtn: 'Tiene impedimento', unblock: 'Liberar', finish: 'Terminar', seeSteps: 'Ver pasos', hideSteps: 'Ocultar pasos',
   },
-  measure: { empty: 'Ninguna tarjeta en medición o finalizada todavía.', noKpi: 'KPI no definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medición: {value}', define: 'definir', left: 'Faltan {days}', ended: 'Terminó el {date}', noHit: 'Sin evaluar', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Guardar resultado' },
+  measure: { empty: 'Ninguna tarjeta en medición o finalizada todavía.', noKpi: 'KPI no definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medición: {value}', define: 'definir', left: 'Faltan {days}', ended: 'Terminó el {date}', noHit: 'Sin evaluar', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Guardar resultado', finish: 'Finalizar', finishFor: 'Finalizar {title}' },
   quick: { scoreLater: 'Puedes guardar sin las notas y darlas después, con el equipo.', evidence: 'Evidencia de la confianza', missing: 'Falta: {list}.', discard: 'Descartar', saveIdea: 'Guardar idea', saveSolution: 'Guardar solución', saveFirst: 'Guarda o descarta lo que está abierto para avanzar.', seeCard: 'Ver tarjeta' },
   help: {
     board: 'En la etapa Idea, el problema reúne ideas: soluciones aún no elegidas.\nAl elegir una, pasa a ser la solución de la tarjeta.\nPulsa ? para ver los atajos.',
@@ -119,6 +119,7 @@ export const es: Messages = {
   },
   queue: {
     open: 'Resolver pendientes', none: 'Nada pendiente ahora', done: 'Pendientes revisados', pos: '{pos} de {total}', next: 'Siguiente', finish: 'Terminar',
+    mine: 'Mías', all: 'Todas', scope: 'Qué pendientes', noneMine: 'Nada pendiente para ti ahora', seeAll: 'Ver todas',
     why: { late: 'Solución atrasada desde {date}', blocked: 'Solución impedida', loose: 'Solución en uso sin responsable o plazo', measureOver: 'Medición terminada, falta el resultado', readyMeasure: 'Todo listo, para medir', planReady: 'Plan listo para ejecutar', planIncomplete: 'Plan incompleto', noScore: 'Sin idea con puntaje', toStart: 'Tiene idea para iniciar' },
   },
   bi: {

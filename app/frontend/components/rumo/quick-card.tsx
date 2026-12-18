@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Info, Plus } from 'lucide-react'
 import type { Card } from '@/types'
 import { api } from '@/lib/actions'
-import { byRank, decision, iceText, nota, pendings, solScore, type Pending } from '@/lib/rumo'
+import { byRank, decision, iceText, nota, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -16,11 +16,13 @@ import { DateRange } from './bits'
 import { PeoplePicker } from './person'
 import { MissingLinks, TextField, goToRequirement } from './card-drawer'
 import { useProject } from './context'
+import { Segmented } from './segmented'
 
 const EMPTY: { title: string; ice: Ice; evidence: string } = { title: '', ice: [0, 0, 0], evidence: '' }
 const SECTIONS = ['problem', 'plan', 'execution', 'result'] as const
 
-export type QuickQueue = { pos: number; total: number; item: Pending; onNext: () => void }
+// scope: fila "Minhas" (só o que a pessoa resolve) ou "Todas".
+export type QuickQueue = { pos: number; total: number; item: Pending; onNext: () => void; scope: QueueScope; onScope: (v: QueueScope) => void }
 
 // Abertura rápida do card: anotar ideias com as notas ICE e preencher o que a
 // etapa pede (plano, entrega, resultado) sem abrir o card inteiro. Abre pelo "+"
@@ -172,9 +174,12 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto bg-paper p-0 sm:max-w-[720px]">
         <div className="px-4 pt-6 pb-4 sm:px-6">
-          <p className={cn('mb-1 text-sm', why ? 'text-brand' : 'text-muted-foreground')} role={queue ? 'status' : undefined}>
-            {context}
-          </p>
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-2 pr-8">
+            <p className={cn('text-sm', why ? 'text-brand' : 'text-muted-foreground')} role={queue ? 'status' : undefined}>
+              {context}
+            </p>
+            {queue && <Segmented<QueueScope> value={queue.scope} label={t('queue.scope')} options={[['mine', t('queue.mine')], ['all', t('queue.all')]]} onChange={queue.onScope} />}
+          </div>
           <DialogTitle className="text-xl leading-snug font-semibold">{c.title}</DialogTitle>
           <DialogDescription className="sr-only">{ctx.stage(c.stage)}</DialogDescription>
         </div>
