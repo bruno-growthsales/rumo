@@ -18,6 +18,22 @@ class TimeEntry < ApplicationRecord
 
   scope :running, -> { where(ended_at: nil) }
 
+  # Lançamento pela duração ("1h30", "45min"): o cliente manda o texto e o dia.
+  # Hoje termina agora; outro dia, começa às 9h. Ao editar, mantém o início.
+  attr_reader :duration, :day
+  before_validation :apply_duration, if: -> { @duration }
+  validate :duration_readable, if: -> { @duration }
+
+  def duration=(text)
+    @duration = text.to_s.presence
+  end
+
+  def day=(value)
+    @day = value.presence && Date.iso8601(value.to_s)
+  rescue Date::Error
+    @day = nil
+  end
+
   # Liga o cronômetro no card; o que estiver aberto (em qualquer card) fecha agora.
   def self.start!(user:, card:, via: Current.via, note: nil)
     now = Time.current.change(usec: 0)
@@ -41,6 +57,24 @@ class TimeEntry < ApplicationRecord
   end
 
   private
+    def minutes = @minutes ||= Duration.minutes(@duration)
+
+    def apply_duration
+      return unless minutes&.positive?
+      if persisted?
+        self.ended_at = started_at + minutes.minutes
+      else
+        now = Time.current.change(usec: 0)
+        start = day.nil? || day == Date.current ? now - minutes.minutes : day.in_time_zone.change(hour: 9)
+        self.started_at = start
+        self.ended_at = start + minutes.minutes
+      end
+    end
+
+    def duration_readable
+      errors.add(:duration, :invalid) unless minutes&.positive?
+    end
+
     def ends_after_start
       errors.add(:ended_at, :before_start) if started_at && ended_at && ended_at < started_at
     end

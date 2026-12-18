@@ -38,7 +38,7 @@ class ProjectSnapshot
 
   private
     def cards
-      @project.cards.includes(:project, :owner, :comments, :children, { steps: :assignees }, { outgoing_links: { to_card: :project }, incoming_links: { from_card: :project } }, solutions: [ :assignees, { steps: :assignees } ]).order(:stage, :position, :id)
+      @project.cards.includes(:project, :owner, :comments, :children, { steps: :assignees }, { card_metrics: { metric: :readings } }, { outgoing_links: { to_card: :project }, incoming_links: { from_card: :project } }, solutions: [ :assignees, { steps: :assignees } ]).order(:stage, :position, :id)
     end
 
     # Uma consulta só para o projeto inteiro, em vez de uma por solução.
@@ -48,14 +48,17 @@ class ProjectSnapshot
     def card_ids = @card_ids ||= @project.cards.ids
     def statuses = @statuses ||= StatusUpdate.latest_by_card(card_ids)
     def activity = @activity ||= TeamStatus.last_activity(card_ids)
-    # Horas lançadas por card (cronômetro e manuais), numa consulta só.
-    def tracked = @tracked ||= TimeEntry.joins(:card).where(cards: { project_id: @project.id }).seconds_by_card
+    # Horas lançadas por card (cronômetro e manuais), numa consulta só. O cronômetro aberto
+    # fica de fora: o cliente soma o tempo dele ao vivo (props.timer).
+    def tracked = @tracked ||= TimeEntry.joins(:card).where(cards: { project_id: @project.id }).where.not(ended_at: nil).seconds_by_card
 
     def card(c)
       {
         id: c.id, projectId: c.project_id, stage: c.stage_number, position: c.position, title: c.title, impact: c.impact,
         areaId: c.area_id, execAreaId: c.exec_area_id, ownerId: c.owner_id, originCardId: c.origin_card_id,
         kpi: c.kpi, goal: c.goal, pivot: c.pivot,
+        # Métricas das Metas que o card promete mover (Resultado esperado).
+        metrics: c.linked_metrics.map { |l| { linkId: l.id, id: l.metric_id, name: l.metric.name, unit: l.metric.unit, current: l.metric.current_value.to_f, target: l.metric.target_value.to_f } },
         measureStart: c.measure_start&.iso8601, measureEnd: c.measure_end&.iso8601, task: @project.tasks?,
         # Período do card (todos os projetos) e o card pai (subtarefas em níveis).
         startsOn: c.starts_on&.iso8601, dueDate: c.due_date&.iso8601, parentId: c.parent_id,
