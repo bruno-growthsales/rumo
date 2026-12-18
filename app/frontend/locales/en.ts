@@ -32,6 +32,7 @@ export const en: Messages = {
     solutions_owner_due: 'an owner and a due date for each solution in use', owner: 'card owner', exec_area: 'executing area', kpi: 'KPI', goal: 'goal',
     measure_start: 'measurement start', measure_end: 'measurement end', finish_solutions: 'finish the solutions in use', delivery: 'record the delivery',
     measure_over: 'reach the end of measurement, on {date}', result: 'actual result', hit: 'whether the goal was hit',
+    blocked_by: 'finish the cards blocking the start', blocked_finish: 'finish the cards blocking the finish',
   },
   todo: {
     noScore: 'No scored idea', readyIdea: 'Has an idea ready to start', planIncomplete: 'Plan incomplete', planReady: 'Plan ready to run',
@@ -53,6 +54,7 @@ export const en: Messages = {
     bi: { q: 'How are we doing?', a: '{late}, {doing} in use.', none: 'Nothing late', empty: 'No solutions in use.' },
   },
   n: {
+    blockedBy: { one: 'Blocked by 1', other: 'Blocked by {count}' },
     children: { one: '1 child card', other: '{count} child cards' },
     openChildren: { one: 'Also cancel the open child card', other: 'Also cancel the {count} open child cards' },
     notChosen: { one: '1 not chosen', other: '{count} not chosen' },
@@ -125,6 +127,12 @@ export const en: Messages = {
     byDecision: 'Solutions by ICE decision', onTime: 'on time or no due date', lateLegend: 'late', delays: 'Biggest delays', sinceDue: 'Days past due', nothingLate: 'Nothing late.', noData: 'No data.', unassigned: 'No owner',
   },
   skip: { title: 'Skip to {stage}?', missing: 'Left behind:', reason: 'Why move on like this?', reasonHint: "The reason stays in the card's history", confirm: 'Go to {stage}' },
+  links: {
+    title: 'Links', add: 'Link to another card', search: 'Search card by title…', searchLabel: 'Card to link', kind: 'Link type', type: 'Dependency', lag: 'Lag (days)', save: 'Link',
+    remove: 'Remove link with {title}', empty: 'No links. Link cards that depend on this one or cover the same topic.', hidden: 'Card from another project', noResults: 'No cards found.', blockedBy: 'Blocked by', lagShort: '{lag}d',
+    kinds: { blocks: 'Blocks', blocked_by: 'Blocked by', relates: 'Relates to', duplicates: 'Duplicates', duplicated_by: 'Duplicated by' },
+    types: { fs: 'Finish → start', ss: 'Start → start', ff: 'Finish → finish', sf: 'Start → finish' },
+  },
   card: {
     kids: { title: 'Child cards', add: 'New child card', addHint: 'Child card title, Enter to create', empty: 'No child cards. Break it into parts with their own owner and due date.', progress: '{done} of {total} finished', parent: 'Inside', open: 'Open {title}' },
     period: 'Period',
@@ -143,12 +151,14 @@ export const en: Messages = {
     comments: 'Comments', commentHint: 'Write a comment. Use @Name to notify someone.', send: 'Comment', noComments: 'No comments yet.', deleteComment: 'Delete comment',
   },
   log: {
+    link: { created: 'Link created', removed: 'Link removed' },
     child: { created: 'Child card created' },
     skip: 'Stage skipped', noReason: 'no reason', iceFollow: 'same as project',
     created: 'Created in', stage: 'Stage',
     field: {
       parent_id: 'Parent card', starts_on: 'Start',
       ice_enabled: 'Card ICE',
+      estimate_hours: 'Estimate (h)',
       due_date: 'Due date', title: 'Problem', impact: 'Desired impact', area_id: 'Area', owner_id: 'Card owner', exec_area_id: 'Executing area', measure_start: 'Measurement start',
       measure_end: 'Measurement end', kpi: 'KPI', goal: 'Goal', pivot: 'If we miss the goal', result_real: 'Actual result', hit: 'Goal hit?', impediments: 'Impediments',
       delivery: 'Delivery', evidence_data: 'Evidence', learned: 'Lesson learned', cancel_reason: 'Cancel reason',
@@ -291,5 +301,18 @@ export const en: Messages = {
   shortcuts: {
     title: 'Keyboard shortcuts', description: 'They work outside text fields.', page: 'On this screen', screens: 'Screens', general: 'General',
     help: 'Show shortcuts', goTo: 'Go to {screen}', search: 'Search and filter', newCard: 'New card', pending: 'Resolve pending items', command: 'Find a card, solution or screen',
+  },
+  time: {
+    start: 'Start timer on {title}', stop: 'Stop timer on {title}', running: 'Timer running', on: 'Timer on {title}',
+    tracked: '{hours} h logged', hours: '{hours} h', estimate: 'Estimate', estimateHours: 'Estimate in hours', ofEstimate: 'of {hours} h estimated',
+    log: 'Log time', entries: 'Logged time', date: 'Date', from: 'From', to: 'To', note: 'Note (optional)', save: 'Save time', update: 'Save change',
+    edit: 'Edit entry', remove: 'Remove entry', sources: { timer: 'timer', manual: 'manual' },
+    section: 'Time', sectionNote: 'Taken from the history, no timer needed', period: 'Time period', lastDays: '{count} days',
+    stageAvg: 'Average time per stage', stageNote: 'Days in each stage, going back included', bottleneck: 'bottleneck', days: '{days} d',
+    lead: 'Lead time', leadHint: 'From creation to Finished', cycle: 'Cycle time', cycleHint: 'From Executing to Finished', median: 'median {days} d',
+    finished: { one: '1 finished in the period', other: '{count} finished in the period' }, noFinished: 'None finished in the period',
+    stale: 'Stale', staleNote: 'Open with no activity for {days} days or more', noStale: 'No stale cards.',
+    people: 'Time per person', peopleNote: 'Days in Executing as the one responsible, and logged hours', execDays: '{days} d executing', noPeople: 'Nobody with time in the period.',
+    estimates: 'Estimated vs actual', estimatesNote: 'Estimated and logged hours per card', noEstimates: 'No card has an estimate.', estimated: 'Estimated', real: 'Logged',
   },
 }

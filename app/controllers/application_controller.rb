@@ -19,6 +19,8 @@ class ApplicationController < ActionController::Base
       auth: { user: { id: user.id, name: user.name, email: user.email_address, initials: user.initials, avatarInitials: user.avatar_initials, autoInitials: user.auto_initials, avatarUrl: user.avatar_url, color: user.color, job: user.job, locale: user.locale } },
       projects: projects.map { |p| { id: p.id, name: p.name } },
       notifications: Notifications.new(user, projects).all,
+      # Cronômetro aberto de quem está logado (um por pessoa), em qualquer projeto.
+      timer: user.time_entries.running.includes(:card).first&.then { |e| { id: e.id, cardId: e.card_id, cardTitle: e.card.title, projectId: e.card.project_id, startedAt: e.started_at.iso8601 } },
       # Só o nome do projeto e de quem convidou: nada sobre os outros membros antes de aceitar
       invitations: user.invitations.includes(:project, :invited_by).order(:created_at).map { |m| { id: m.id, projectName: m.project.name, inviterName: m.invited_by&.name } }
     )

@@ -10,6 +10,7 @@ import { Bar } from '../bits'
 import { PeoplePicker } from '../person'
 import { HealthBadge } from '../status-updates'
 import { peopleOf, useProject } from '../context'
+import { BlockedBadge } from '../links'
 
 const LIMIT = 8
 export type Order = 'score' | 'manual'
@@ -201,6 +202,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
         {c.title}
       </button>
       {ctx.all && <p className="mt-0.5 truncate text-xs text-muted-foreground">{scope.name}</p>}
+      <BlockedBadge card={c} className="mt-1.5" />
       {parent && (
         <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
           <CornerDownRight className="size-3 shrink-0" aria-hidden="true" />

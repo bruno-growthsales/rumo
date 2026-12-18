@@ -8,7 +8,7 @@ class TaskApi
   STATUSES = %w[open finished canceled all].freeze
   # "description" é o campo impact (impacto desejado / descrição da tarefa).
   CARD_FIELDS = %w[title description area_id exec_area_id owner_id parent_id starts_on due_date kpi goal pivot measure_start measure_end
-                   impediments delivery evidence_data result_real hit learned ice_enabled].freeze
+                   impediments delivery evidence_data result_real hit learned ice_enabled estimate_hours].freeze
   # Campos de cada item de create_many (ref e parent_ref ligam itens do mesmo lote).
   MANY_FIELDS = %i[project_id parent_id title description area_id owner_id starts_on due_date first_subtask stage ice_enabled].freeze
   MANY_LIMIT = 100
@@ -51,6 +51,10 @@ class TaskApi
       origin_task_id: c.origin_card_id,
       cancel_reason: c.cancel_reason,
       subtasks: c.solutions.map { |s| subtask(s) },
+      links: c.links.map { |l| link_info(c, l) },
+      blocked_by: c.blocked_by.map { |l| link_info(c, l) },
+      # Datas mais cedo pelas dependências (só cálculo; nada muda sozinho).
+      earliest: c.earliest_dates&.transform_values { it.respond_to?(:iso8601) ? it.iso8601 : it },
       comments: c.comments.includes(:user).last(30).map { |m| { id: m.id, by: m.user.name, at: m.created_at.iso8601, body: m.body } },
       history: c.activity_logs.order(:seq).last(40).map { |l| { at: l.created_at.iso8601, by: l.actor_name, what: l.what, from: l.from_value, to: l.to_value, via: l.via } }
     )
@@ -59,7 +63,7 @@ class TaskApi
   # Visão geral para análise: por projeto e no total.
   def analyze(project_ids: nil)
     projects = scoped_projects(project_ids).includes(:areas, memberships: :user).order(:name).to_a
-    cards = Card.where(project: projects).includes(:project, :owner, :area, solutions: [ :assignees, { steps: :assignees } ]).to_a
+    cards = Card.where(project: projects).includes(:project, :owner, :area, { incoming_links: :from_card }, solutions: [ :assignees, { steps: :assignees } ]).to_a
     {
       today: today.iso8601,
       total: stats(cards),
@@ -146,6 +150,32 @@ class TaskApi
       missing: reached == target ? [] : card.missing.map { |r| req_text(r) }, skipped: skipped.map { |r| req_text(r) }, task: summary(card.reload) }
   rescue Card::ReasonRequired => e
     raise Error, "this project (lock_mode warn) asks for a reason to skip: #{e.missing.map { |r| req_text(r) }.join('; ')}. Call move_task again with reason."
+  end
+
+  # kind: blocks (from bloqueia to), relates ou duplicates. Precisa poder editar os dois.
+  def link_tasks(from_id:, to_id:, kind: "blocks", type: nil, lag_days: 0)
+    from = find_card(from_id)
+    to = find_card(to_id)
+    deny! unless permission(from.project).can_edit?(from) && permission(to.project).can_edit?(to)
+    raise Error, "kind must be one of #{CardLink::KINDS.join(', ')}" unless CardLink::KINDS.include?(kind.to_s)
+    raise Error, "type must be one of #{CardLink::DEPENDENCIES.join(', ')}" if type.present? && !CardLink::DEPENDENCIES.include?(type.to_s)
+    link = from.link_to!(to, kind:, dependency: type, lag_days: lag_days.to_i)
+    link_info(from, link).merge(from_id: from.id, to_id: to.id, to_blocked_by: to.reload.blocked_by.map { |l| l.from_card_id })
+  end
+
+  # Pela id da ligação ou pelo par de tarefas (em qualquer sentido).
+  def unlink_tasks(id: nil, from_id: nil, to_id: nil)
+    link = if id
+      CardLink.find_by(id:)
+    elsif from_id && to_id
+      CardLink.where(from_card_id: from_id, to_card_id: to_id).or(CardLink.where(from_card_id: to_id, to_card_id: from_id)).first
+    else
+      raise Error, "send id or from_id and to_id"
+    end
+    raise Error, "link not found" unless link && visible?(link.from_card) && visible?(link.to_card)
+    deny! unless permission(link.from_card.project).can_edit?(link.from_card) && permission(link.to_card.project).can_edit?(link.to_card)
+    link.remove!
+    { removed: true, id: link.id, from_id: link.from_card_id, to_id: link.to_card_id }
   end
 
   def cancel_task(id:, reason:, with_children: false)
@@ -235,9 +265,10 @@ class TaskApi
       ids.any? ? user.projects.where(id: ids) : user.projects
     end
 
-    def cards_in(ids) = Card.where(project: scoped_projects(ids)).includes(:project, :owner, :area, :children, solutions: [ :assignees, { steps: :assignees } ])
+    def cards_in(ids) = Card.where(project: scoped_projects(ids)).includes(:project, :owner, :area, :children, { incoming_links: :from_card }, solutions: [ :assignees, { steps: :assignees } ])
 
     def find_card(id) = Card.where(project: user.projects).find_by(id:) || raise(Error, "task #{id} not found")
+    def visible?(card) = user.projects.exists?(id: card.project_id)
 
     def find_solution(id)
       Solution.kept.joins(:card).where(cards: { project_id: user.projects.select(:id) }).find_by(id:) || raise(Error, "subtask #{id} not found")
@@ -306,10 +337,18 @@ class TaskApi
         children: c.children.map { |k| { id: k.id, title: k.title, stage: Card::STAGE_KEYS[k.stage_number] } },
         due: c.due_on&.iso8601, late: late?(c), progress: { done:, total: },
         missing_to_advance: c.missing(today).map { |r| req_text(r) },
+        blocked_by_ids: c.blocked_by.map(&:from_card_id),
         ice_enabled: c.ice?, updated_at: c.updated_at.iso8601
       }
       h.merge!(ice_score: c.score, ice_decision: Ice.decision(c.score, c.ice_mode)) if c.ice?
       h
+    end
+
+    # Ligação vista de um card: direção (blocks/blocked_by...), tipo, folga e o outro card.
+    def link_info(card, l)
+      other = l.other(card)
+      { id: l.id, link: l.code_for(card).split(":").first, kind: l.kind, type: l.dependency, lag_days: l.lag_days, blocking: l.blocking?,
+        task: { id: other.id, title: visible?(other) ? other.title : nil, project_id: other.project_id, stage: Card::STAGE_KEYS[other.stage_number] } }
     end
 
     def subtask(s)

@@ -18,6 +18,7 @@ class User < ApplicationRecord
   has_many :notification_reads, dependent: :delete_all
   has_many :comments, dependent: :destroy
   has_many :api_tokens, dependent: :delete_all
+  has_many :time_entries, dependent: :delete_all
   has_one :avatar, dependent: :delete
   has_many :owned_objectives, class_name: "Objective", foreign_key: :owner_id, inverse_of: :owner, dependent: :nullify
   has_many :metric_readings, foreign_key: :author_id, inverse_of: :author, dependent: :nullify

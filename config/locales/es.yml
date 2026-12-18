@@ -31,6 +31,8 @@ es:
     measure_over: "llegar al fin de la medición, el %{date}"
     result: resultado real
     hit: si se cumplió la meta
+    blocked_by: terminar las tarjetas que bloquean el inicio
+    blocked_finish: terminar las tarjetas que bloquean el fin
   templates:
     company:
       areas: [Comercial, Marketing, Finanzas, Operaciones, Atención al cliente, Personas, Administración]
@@ -118,6 +120,10 @@ es:
     batch_undone:
       one: "Lote deshecho: 1 elemento eliminado"
       other: "Lote deshecho: %{count} elementos eliminados"
+    timer_started: Cronómetro iniciado
+    timer_stopped: Cronómetro detenido
+    time_saved: Tiempo registrado
+    time_removed: Registro de tiempo eliminado
   errors:
     api_token_name: Dale un nombre al token
     project_name: Ponle un nombre al proyecto
@@ -151,10 +157,22 @@ es:
               before_start: no puede ser antes del inicio
             owner:
               not_member: no forma parte del proyecto
+        card_link:
+          attributes:
+            to_card:
+              self: no puede ser la propia tarjeta
+              taken: ya está vinculada a esta tarjeta
+              cycle: crearía un ciclo de bloqueos
         membership:
           attributes:
             role:
               last_admin: necesita al menos un administrador
+        time_entry:
+          attributes:
+            ended_at:
+              before_start: no puede ser antes del inicio
+            user:
+              not_member: no forma parte del proyecto
         user:
           attributes:
             password_challenge:
@@ -165,10 +183,20 @@ es:
         note: Nota
       project:
         status_stale_days: Días sin actividad
+      time_entry:
+        started_at: Inicio
+        ended_at: Fin
+        note: Nota
       card:
         parent: Tarjeta padre
         starts_on: Inicio
         due_date: Plazo
+        estimate_hours: Horas estimadas
+      card_link:
+        to_card: Tarjeta vinculada
+        lag_days: Holgura en días
+        dependency: Tipo de dependencia
+        kind: Tipo de vínculo
       pillar:
         name: Nombre del pilar
       objective:

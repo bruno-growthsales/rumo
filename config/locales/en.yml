@@ -31,6 +31,8 @@ en:
     measure_over: "reach the end of measurement, on %{date}"
     result: actual result
     hit: whether the goal was hit
+    blocked_by: finish the cards blocking the start
+    blocked_finish: finish the cards blocking the finish
   templates:
     company:
       areas: [Sales, Marketing, Finance, Operations, Customer service, People, Administration]
@@ -118,6 +120,10 @@ en:
     batch_undone:
       one: "Batch undone: 1 item removed"
       other: "Batch undone: %{count} items removed"
+    timer_started: Timer started
+    timer_stopped: Timer stopped
+    time_saved: Time logged
+    time_removed: Time entry removed
   errors:
     api_token_name: Give the token a name
     project_name: Give the project a name
@@ -151,10 +157,22 @@ en:
               before_start: cannot be before the start
             owner:
               not_member: isn't part of the project
+        card_link:
+          attributes:
+            to_card:
+              self: can't be the card itself
+              taken: is already linked to this card
+              cycle: would create a blocking cycle
         membership:
           attributes:
             role:
               last_admin: needs at least one admin
+        time_entry:
+          attributes:
+            ended_at:
+              before_start: can't be before the start
+            user:
+              not_member: is not in the project
         user:
           attributes:
             password_challenge:
@@ -165,10 +183,20 @@ en:
         note: Note
       project:
         status_stale_days: Days without activity
+      time_entry:
+        started_at: Start
+        ended_at: End
+        note: Note
       card:
         parent: Parent card
         starts_on: Start
         due_date: Due date
+        estimate_hours: Estimated hours
+      card_link:
+        to_card: Linked card
+        lag_days: Lag in days
+        dependency: Dependency type
+        kind: Link type
       pillar:
         name: Pillar name
       objective:

@@ -33,6 +33,7 @@ export const ptBR = {
     solutions_owner_due: 'responsável e prazo em cada solução em uso', owner: 'responsável pelo card', exec_area: 'área que executa', kpi: 'KPI', goal: 'meta',
     measure_start: 'início da medição', measure_end: 'fim da medição', finish_solutions: 'concluir as soluções em uso', delivery: 'registrar a entrega',
     measure_over: 'chegar ao fim da medição, em {date}', result: 'resultado real', hit: 'atingimento',
+    blocked_by: 'terminar os cards que bloqueiam o início', blocked_finish: 'terminar os cards que bloqueiam o fim',
   },
   todo: {
     noScore: 'Sem ideia com nota', readyIdea: 'Tem ideia pra iniciar', planIncomplete: 'Plano incompleto', planReady: 'Plano pronto pra executar',
@@ -54,6 +55,7 @@ export const ptBR = {
     bi: { q: 'Como estamos?', a: '{late}, {doing} em uso.', none: 'Nada atrasado', empty: 'Nenhuma solução em uso.' },
   },
   n: {
+    blockedBy: { one: 'Bloqueado por 1', other: 'Bloqueado por {count}' },
     children: { one: '1 card filho', other: '{count} cards filhos' },
     openChildren: { one: 'Cancelar também o card filho aberto', other: 'Cancelar também os {count} cards filhos abertos' },
     notChosen: { one: '1 não escolhida', other: '{count} não escolhidas' },
@@ -126,6 +128,12 @@ export const ptBR = {
     byDecision: 'Soluções por decisão do ICE', onTime: 'em dia ou sem prazo', lateLegend: 'atrasadas', delays: 'Maiores atrasos', sinceDue: 'Dias desde o prazo', nothingLate: 'Nada atrasado.', noData: 'Sem dados.', unassigned: 'Sem responsável',
   },
   skip: { title: 'Pular para {stage}?', missing: 'Fica para trás:', reason: 'Por que avançar assim?', reasonHint: 'A justificativa fica no histórico do card', confirm: 'Ir para {stage}' },
+  links: {
+    title: 'Ligações', add: 'Ligar a outro card', search: 'Buscar card pelo título…', searchLabel: 'Card a ligar', kind: 'Tipo de ligação', type: 'Dependência', lag: 'Folga (dias)', save: 'Ligar',
+    remove: 'Remover ligação com {title}', empty: 'Nenhuma ligação. Ligue cards que dependem deste ou que tratam do mesmo assunto.', hidden: 'Card de outro projeto', noResults: 'Nenhum card encontrado.', blockedBy: 'Bloqueado por', lagShort: '{lag} d',
+    kinds: { blocks: 'Bloqueia', blocked_by: 'Bloqueado por', relates: 'Relacionado a', duplicates: 'Duplica', duplicated_by: 'Duplicado por' },
+    types: { fs: 'Fim → início', ss: 'Início → início', ff: 'Fim → fim', sf: 'Início → fim' },
+  },
   card: {
     kids: { title: 'Cards filhos', add: 'Novo card filho', addHint: 'Título do card filho, Enter para criar', empty: 'Nenhum card filho. Quebre em partes com responsável e prazo próprios.', progress: '{done} de {total} finalizados', parent: 'Dentro de', open: 'Abrir {title}' },
     period: 'Período',
@@ -144,12 +152,14 @@ export const ptBR = {
     comments: 'Comentários', commentHint: 'Escreva um comentário. Use @Nome para avisar alguém.', send: 'Comentar', noComments: 'Nenhum comentário ainda.', deleteComment: 'Apagar comentário',
   },
   log: {
+    link: { created: 'Ligação criada', removed: 'Ligação removida' },
     child: { created: 'Card filho criado' },
     skip: 'Etapa pulada', noReason: 'sem justificativa', iceFollow: 'como o projeto',
     created: 'Criado em', stage: 'Etapa',
     field: {
       parent_id: 'Card pai', starts_on: 'Início',
       ice_enabled: 'ICE do card',
+      estimate_hours: 'Estimativa (h)',
       due_date: 'Prazo', title: 'Problema', impact: 'Impacto desejado', area_id: 'Área', owner_id: 'Responsável pelo card', exec_area_id: 'Área que executa', measure_start: 'Início da medição',
       measure_end: 'Fim da medição', kpi: 'KPI', goal: 'Meta', pivot: 'Se não bater a meta', result_real: 'Resultado real', hit: 'Atingimento', impediments: 'Impedimentos',
       delivery: 'Entrega realizada', evidence_data: 'Evidências', learned: 'Aprendizado', cancel_reason: 'Motivo do cancelamento',
@@ -293,5 +303,18 @@ export const ptBR = {
   shortcuts: {
     title: 'Atalhos de teclado', description: 'Funcionam fora de campos de texto.', page: 'Nesta tela', screens: 'Telas', general: 'Geral',
     help: 'Mostrar os atalhos', goTo: 'Ir para {screen}', search: 'Buscar e filtrar', newCard: 'Novo card', pending: 'Resolver pendências', command: 'Buscar card, solução ou tela',
+  },
+  time: {
+    start: 'Ligar cronômetro em {title}', stop: 'Parar cronômetro de {title}', running: 'Cronômetro ligado', on: 'Cronômetro em {title}',
+    tracked: '{hours} h lançadas', hours: '{hours} h', estimate: 'Estimativa', estimateHours: 'Estimativa em horas', ofEstimate: 'de {hours} h estimadas',
+    log: 'Lançar horas', entries: 'Horas lançadas', date: 'Data', from: 'Das', to: 'Até', note: 'Nota (opcional)', save: 'Salvar horas', update: 'Salvar mudança',
+    edit: 'Editar registro', remove: 'Remover registro', sources: { timer: 'cronômetro', manual: 'manual' },
+    section: 'Tempo', sectionNote: 'Tirado do histórico, sem precisar de cronômetro', period: 'Período do tempo', lastDays: '{count} dias',
+    stageAvg: 'Tempo médio por etapa', stageNote: 'Dias em cada etapa, voltas incluídas', bottleneck: 'gargalo', days: '{days} d',
+    lead: 'Lead time', leadHint: 'Da criação ao Finalizado', cycle: 'Cycle time', cycleHint: 'Do Executando ao Finalizado', median: 'mediana {days} d',
+    finished: { one: '1 finalizado no período', other: '{count} finalizados no período' }, noFinished: 'Nenhum finalizado no período',
+    stale: 'Parados', staleNote: 'Abertos sem atividade há {days} dias ou mais', noStale: 'Nenhum card parado.',
+    people: 'Horas por pessoa', peopleNote: 'Dias em Executando como responsável e horas lançadas', execDays: '{days} d em execução', noPeople: 'Ninguém com tempo no período.',
+    estimates: 'Estimado x real', estimatesNote: 'Horas estimadas e lançadas por card', noEstimates: 'Nenhum card com estimativa.', estimated: 'Estimado', real: 'Lançado',
   },
 } as const

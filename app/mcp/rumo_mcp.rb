@@ -17,6 +17,12 @@ module RumoMcp
     the parent's progress counts its finished children. Every card has starts_on and due_date
     (measure_start/measure_end are only the measurement window of the problems flow).
     To lay out a plan, use create_many (refs link parents created in the same batch) and set_dates.
+    Tasks can depend on each other (link_tasks / unlink_tasks): "blocks" links have a type
+    (fs, ss, ff, sf) and lag_days, never form cycles and may cross projects you can edit;
+    "relates" and "duplicates" only connect. A task with open predecessors is blocked
+    (get_task: blocked_by): lock_mode strict keeps it from starting (or finishing, for ff/sf),
+    warn asks for a reason, free only flags it. get_task also returns links and the earliest
+    dates the dependencies allow (nothing moves by itself).
     Start with list_projects to learn ids, stages, areas and members.
     To follow the team, use team_status (per person: in progress, overdue, stale, latest health, load;
     or one person's summary for yesterday/week) and post_status_update (health on_track, at_risk or
@@ -34,14 +40,20 @@ module RumoMcp
     When you suggest goals, metrics or links, create them with proposed: true and one batch_id
     for the whole suggestion: people review them in the app and can undo the batch.
     Goal changes go to the company's own tamper-evident history, also with origin "mcp".
+
+    Time is tracked automatically from the history: get_time_report gives days per stage
+    (bottleneck), lead and cycle time, stale tasks and time per person without anyone starting
+    a timer. The timer (start_timer/stop_timer, one running per person) is optional, for
+    precision; tasks may carry estimate_hours (update_task) to compare with logged hours.
   TEXT
 
   TOOLS = [
     ListProjects, ListTasks, GetTask, Analyze,
-    CreateTask, CreateMany, UpdateTask, SetDates, MoveTask, CancelTask, ReopenTask, AddComment,
+    CreateTask, CreateMany, UpdateTask, SetDates, LinkTasks, UnlinkTasks, MoveTask, CancelTask, ReopenTask, AddComment,
     AddSubtask, UpdateSubtask, SetStepDone, GetTeamStatus, PostStatusUpdate,
     ListObjectives, GetObjective, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
-    AcceptProposed, UndoBatch
+    AcceptProposed, UndoBatch,
+    StartTimer, StopTimer, GetTimeReport
   ].freeze
 
   module_function
@@ -50,7 +62,7 @@ module RumoMcp
     MCP::Server.new(
       name: "rumo", title: "Rumo", version: "1.0.0",
       instructions: INSTRUCTIONS, tools: TOOLS,
-      server_context: { api: TaskApi.new(user, base_url:), strategy: StrategyApi.new(user, base_url:), team: TeamApi.new(user) }
+      server_context: { api: TaskApi.new(user, base_url:), strategy: StrategyApi.new(user, base_url:), time: TimeApi.new(user), team: TeamApi.new(user) }
     )
   end
 

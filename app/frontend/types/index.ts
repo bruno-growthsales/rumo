@@ -50,7 +50,25 @@ export type SharedProps = {
   projects?: { id: number; name: string }[]
   notifications?: Notice[]
   invitations?: Invitation[]
+  // Cronômetro aberto de quem está logado (um por pessoa).
+  timer?: RunningTimer | null
 }
+
+export type RunningTimer = { id: number; cardId: number; cardTitle: string; projectId: number; startedAt: string }
+export type TimeEntry = { id: number; cardId: number; userId: number; startedAt: string; endedAt: string | null; source: 'timer' | 'manual'; via: string | null; note: string | null; seconds: number }
+// Tempo tirado do histórico (TimeReport): uma linha por card; o BI soma as que passam nos filtros.
+export type TimeRow = {
+  id: number
+  stageDays: number[]
+  leadDays: number | null
+  cycleDays: number | null
+  idleDays: number | null
+  trackedHours: number
+  totalHours: number
+  estimateHours: number | null
+  people: { id: number; execDays: number; trackedHours: number }[]
+}
+export type TimeReport = { from: string; to: string; days: number; staleDays: number; rows: TimeRow[] }
 
 // Convite pendente de quem está logado: só o projeto e quem convidou.
 export type Invitation = { id: number; projectName: string; inviterName: string | null }
@@ -88,6 +106,7 @@ export type Solution = {
 export type ReqKey =
   | 'problem' | 'impact' | 'area' | 'idea_scored' | 'choose_solution' | 'solutions_owner_due' | 'owner' | 'exec_area' | 'kpi' | 'goal'
   | 'measure_start' | 'measure_end' | 'finish_solutions' | 'delivery' | 'measure_over' | 'result' | 'hit'
+  | 'blocked_by' | 'blocked_finish'
 export type Requirement = { key: ReqKey; ok: boolean; field: string | null; params: { date?: string | null } }
 
 export type Card = {
@@ -131,15 +150,28 @@ export type Card = {
   // ICE que vale para o card; iceEnabled: a escolha do próprio card (null segue o projeto).
   ice: boolean
   iceEnabled: boolean | null
+  // Horas estimadas e lançadas (cronômetro e manuais).
+  estimateHours: number | null
+  trackedHours: number
   solutions: Solution[]
   // Última atualização de status e última atividade (histórico ou comentário).
   status: StatusEntry | null
   lastActivityAt: string
+  // Ligações com outros cards e as predecessoras que ainda impedem o próximo passo.
+  links: CardLink[]
+  blockedBy: LinkedCard[]
 }
 
 // Atualização de status do card: saúde (chave) e nota como digitada.
 export type Health = 'on_track' | 'at_risk' | 'off_track'
 export type StatusEntry = { id: number; health: Health; note: string | null; at: string; userId: number | null; userName: string }
+
+export type LinkKind = 'blocks' | 'relates' | 'duplicates'
+export type Dependency = 'fs' | 'ss' | 'ff' | 'sf'
+// Outro card de uma ligação; sem título quando é de projeto em que a pessoa não entra.
+export type LinkedCard = { id: number; projectId: number; title: string | null; projectName: string | null; stage: number; type?: Dependency | null }
+// out: este card é a origem (bloqueia, duplica); senão, o destino.
+export type CardLink = { id: number; kind: LinkKind; out: boolean; type: Dependency | null; lag: number; card: LinkedCard }
 
 export type Board = { stages: { name: string | null; color: Color }[]; listColumns: string[]; columnNames: Record<string, string>; iceNames: IceNames }
 
@@ -186,7 +218,7 @@ export type LogEntry = {
 }
 
 export type CommentEntry = { id: number; body: string; at: string; userId: number; userName: string; mine: boolean }
-export type CardHistory = { logs: LogEntry[]; comments: CommentEntry[]; statuses?: StatusEntry[] }
+export type CardHistory = { logs: LogEntry[]; comments: CommentEntry[]; statuses?: StatusEntry[]; timeEntries?: TimeEntry[] }
 
 export type View = 'quadro' | 'decidir' | 'fazer' | 'medir' | 'bi' | 'equipe'
 

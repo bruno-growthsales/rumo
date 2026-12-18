@@ -31,6 +31,8 @@ pt-BR:
     measure_over: "chegar ao fim da medição, em %{date}"
     result: resultado real
     hit: atingimento
+    blocked_by: terminar os cards que bloqueiam o início
+    blocked_finish: terminar os cards que bloqueiam o fim
   templates:
     company:
       areas: [Comercial, Marketing, Financeiro, Operações, Atendimento, RH, Administrativo]
@@ -118,6 +120,10 @@ pt-BR:
     batch_undone:
       one: "Lote desfeito: 1 item removido"
       other: "Lote desfeito: %{count} itens removidos"
+    timer_started: Cronômetro ligado
+    timer_stopped: Cronômetro parado
+    time_saved: Tempo registrado
+    time_removed: Registro de tempo removido
   errors:
     api_token_name: Dê um nome ao token
     project_name: Dê um nome ao projeto
@@ -151,10 +157,22 @@ pt-BR:
               before_start: não pode ser antes do início
             owner:
               not_member: não faz parte do projeto
+        card_link:
+          attributes:
+            to_card:
+              self: não pode ser o próprio card
+              taken: já está ligado a este card
+              cycle: criaria um ciclo de bloqueios
         membership:
           attributes:
             role:
               last_admin: precisa de pelo menos um administrador
+        time_entry:
+          attributes:
+            ended_at:
+              before_start: não pode ser antes do início
+            user:
+              not_member: não faz parte do projeto
         user:
           attributes:
             password_challenge:
@@ -165,10 +183,20 @@ pt-BR:
         note: Nota
       project:
         status_stale_days: Dias sem atividade
+      time_entry:
+        started_at: Início
+        ended_at: Fim
+        note: Nota
       card:
         parent: Card pai
         starts_on: Início
         due_date: Prazo
+        estimate_hours: Estimativa de horas
+      card_link:
+        to_card: Card ligado
+        lag_days: Folga em dias
+        dependency: Tipo de dependência
+        kind: Tipo de ligação
       pillar:
         name: Nome do pilar
       objective:

@@ -11,6 +11,8 @@ class ProjectsController < ApplicationController
       history: -> { card_history(project.cards, params[:card]) },
       # Projetos onde dá pra criar problema, com as áreas de cada um (seletor do Novo problema).
       createIn: -> { creatable_projects },
+      # Tempo (seção do BI): só calculado na tela do BI.
+      timeReport: -> { time_report([ project ]) },
       today: Date.current.iso8601,
       # Opções do editor de colunas e cores (botão ao lado de Kanban/Lista)
       boardOptions: { stageColors: Project::STAGE_COLORS, listColumns: Project::LIST_COLUMNS }
@@ -41,6 +43,7 @@ class ProjectsController < ApplicationController
       openCardId: params[:card]&.to_i,
       history: -> { card_history(Card.where(project: projects), params[:card]) },
       createIn: -> { creatable_projects },
+      timeReport: -> { time_report(projects) },
       today: Date.current.iso8601,
       boardOptions: { stageColors: Project::STAGE_COLORS, listColumns: Project::LIST_COLUMNS }
     }
@@ -84,6 +87,13 @@ class ProjectsController < ApplicationController
 
     def chosen_view = VIEWS.include?(params[:view]) ? params[:view] : "quadro"
 
+    # Período do BI em dias (30, 90 ou 365), contado até hoje.
+    def time_report(projects)
+      return nil unless chosen_view == "bi"
+      days = [ 30, 90, 365 ].include?(params[:days].to_i) ? params[:days].to_i : TimeReport::DEFAULT_DAYS
+      TimeReport.new(projects, from: Date.current - days).to_client.merge(days:)
+    end
+
     # Histórico e comentários do card aberto, procurado só entre os cards visíveis.
     def card_history(cards, card_id)
       return { logs: [], comments: [] } if card_id.blank?
@@ -92,7 +102,8 @@ class ProjectsController < ApplicationController
       {
         statuses: StatusUpdate.where(card:).order(created_at: :desc, id: :desc).limit(50).map(&:to_h),
         logs: card.activity_logs.order(:seq).map { |l| ActivityLogPresenter.call(l) },
-        comments: card.comments.includes(:user).map { |c| { id: c.id, body: c.body, at: c.created_at.iso8601, userId: c.user_id, userName: c.user.name, mine: c.user_id == Current.user.id } }
+        comments: card.comments.includes(:user).map { |c| { id: c.id, body: c.body, at: c.created_at.iso8601, userId: c.user_id, userName: c.user.name, mine: c.user_id == Current.user.id } },
+        timeEntries: card.time_entries.order(started_at: :desc).limit(50).map(&:to_h)
       }
     end
 end

@@ -32,6 +32,7 @@ export const es: Messages = {
     solutions_owner_due: 'responsable y plazo en cada solución en uso', owner: 'responsable de la tarjeta', exec_area: 'área que ejecuta', kpi: 'KPI', goal: 'meta',
     measure_start: 'inicio de la medición', measure_end: 'fin de la medición', finish_solutions: 'terminar las soluciones en uso', delivery: 'registrar la entrega',
     measure_over: 'llegar al fin de la medición, el {date}', result: 'resultado real', hit: 'si se cumplió la meta',
+    blocked_by: 'terminar las tarjetas que bloquean el inicio', blocked_finish: 'terminar las tarjetas que bloquean el fin',
   },
   todo: {
     noScore: 'Sin idea con puntaje', readyIdea: 'Tiene una idea para iniciar', planIncomplete: 'Plan incompleto', planReady: 'Plan listo para ejecutar',
@@ -53,6 +54,7 @@ export const es: Messages = {
     bi: { q: '¿Cómo vamos?', a: '{late}, {doing} en uso.', none: 'Nada atrasado', empty: 'Ninguna solución en uso.' },
   },
   n: {
+    blockedBy: { one: 'Bloqueada por 1', other: 'Bloqueada por {count}' },
     children: { one: '1 tarjeta hija', other: '{count} tarjetas hijas' },
     openChildren: { one: 'Cancelar también la tarjeta hija abierta', other: 'Cancelar también las {count} tarjetas hijas abiertas' },
     notChosen: { one: '1 no elegida', other: '{count} no elegidas' },
@@ -125,6 +127,12 @@ export const es: Messages = {
     byDecision: 'Soluciones por decisión ICE', onTime: 'al día o sin plazo', lateLegend: 'atrasadas', delays: 'Mayores atrasos', sinceDue: 'Días desde el plazo', nothingLate: 'Nada atrasado.', noData: 'Sin datos.', unassigned: 'Sin responsable',
   },
   skip: { title: '¿Saltar a {stage}?', missing: 'Queda pendiente:', reason: '¿Por qué avanzar así?', reasonHint: 'La justificación queda en el historial de la tarjeta', confirm: 'Ir a {stage}' },
+  links: {
+    title: 'Vínculos', add: 'Vincular a otra tarjeta', search: 'Buscar tarjeta por título…', searchLabel: 'Tarjeta a vincular', kind: 'Tipo de vínculo', type: 'Dependencia', lag: 'Holgura (días)', save: 'Vincular',
+    remove: 'Quitar vínculo con {title}', empty: 'Sin vínculos. Vincula tarjetas que dependen de esta o tratan del mismo tema.', hidden: 'Tarjeta de otro proyecto', noResults: 'No se encontraron tarjetas.', blockedBy: 'Bloqueada por', lagShort: '{lag} d',
+    kinds: { blocks: 'Bloquea', blocked_by: 'Bloqueada por', relates: 'Relacionada con', duplicates: 'Duplica', duplicated_by: 'Duplicada por' },
+    types: { fs: 'Fin → inicio', ss: 'Inicio → inicio', ff: 'Fin → fin', sf: 'Inicio → fin' },
+  },
   card: {
     kids: { title: 'Tarjetas hijas', add: 'Nueva tarjeta hija', addHint: 'Título de la tarjeta hija, Enter para crear', empty: 'Ninguna tarjeta hija. Divídela en partes con responsable y plazo propios.', progress: '{done} de {total} terminadas', parent: 'Dentro de', open: 'Abrir {title}' },
     period: 'Período',
@@ -143,12 +151,14 @@ export const es: Messages = {
     comments: 'Comentarios', commentHint: 'Escribe un comentario. Usa @Nombre para avisar a alguien.', send: 'Comentar', noComments: 'Ningún comentario todavía.', deleteComment: 'Borrar comentario',
   },
   log: {
+    link: { created: 'Vínculo creado', removed: 'Vínculo eliminado' },
     child: { created: 'Tarjeta hija creada' },
     skip: 'Etapa saltada', noReason: 'sin justificación', iceFollow: 'como el proyecto',
     created: 'Creada en', stage: 'Etapa',
     field: {
       parent_id: 'Tarjeta padre', starts_on: 'Inicio',
       ice_enabled: 'ICE de la tarjeta',
+      estimate_hours: 'Estimación (h)',
       due_date: 'Plazo', title: 'Problema', impact: 'Impacto deseado', area_id: 'Área', owner_id: 'Responsable de la tarjeta', exec_area_id: 'Área que ejecuta', measure_start: 'Inicio de la medición',
       measure_end: 'Fin de la medición', kpi: 'KPI', goal: 'Meta', pivot: 'Si no se cumple la meta', result_real: 'Resultado real', hit: '¿Se cumplió?', impediments: 'Impedimentos',
       delivery: 'Entrega realizada', evidence_data: 'Evidencias', learned: 'Aprendizaje', cancel_reason: 'Motivo de cancelación',
@@ -291,5 +301,18 @@ export const es: Messages = {
   shortcuts: {
     title: 'Atajos de teclado', description: 'Funcionan fuera de los campos de texto.', page: 'En esta pantalla', screens: 'Pantallas', general: 'General',
     help: 'Mostrar los atajos', goTo: 'Ir a {screen}', search: 'Buscar y filtrar', newCard: 'Nueva tarjeta', pending: 'Resolver pendientes', command: 'Buscar tarjeta, solución o pantalla',
+  },
+  time: {
+    start: 'Iniciar cronómetro en {title}', stop: 'Detener cronómetro de {title}', running: 'Cronómetro en marcha', on: 'Cronómetro en {title}',
+    tracked: '{hours} h registradas', hours: '{hours} h', estimate: 'Estimación', estimateHours: 'Estimación en horas', ofEstimate: 'de {hours} h estimadas',
+    log: 'Registrar horas', entries: 'Horas registradas', date: 'Fecha', from: 'Desde', to: 'Hasta', note: 'Nota (opcional)', save: 'Guardar horas', update: 'Guardar cambio',
+    edit: 'Editar registro', remove: 'Eliminar registro', sources: { timer: 'cronómetro', manual: 'manual' },
+    section: 'Tiempo', sectionNote: 'Sacado del historial, sin necesidad de cronómetro', period: 'Período del tiempo', lastDays: '{count} días',
+    stageAvg: 'Tiempo medio por etapa', stageNote: 'Días en cada etapa, idas y vueltas incluidas', bottleneck: 'cuello de botella', days: '{days} d',
+    lead: 'Lead time', leadHint: 'De la creación a Finalizado', cycle: 'Cycle time', cycleHint: 'De Ejecutando a Finalizado', median: 'mediana {days} d',
+    finished: { one: '1 finalizada en el período', other: '{count} finalizadas en el período' }, noFinished: 'Ninguna finalizada en el período',
+    stale: 'Paradas', staleNote: 'Abiertas sin actividad hace {days} días o más', noStale: 'Ninguna tarjeta parada.',
+    people: 'Horas por persona', peopleNote: 'Días en Ejecutando como responsable y horas registradas', execDays: '{days} d en ejecución', noPeople: 'Nadie con tiempo en el período.',
+    estimates: 'Estimado vs real', estimatesNote: 'Horas estimadas y registradas por tarjeta', noEstimates: 'Ninguna tarjeta con estimación.', estimated: 'Estimado', real: 'Registrado',
   },
 }

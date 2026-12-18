@@ -49,6 +49,7 @@ Duas sessões nunca editam a mesma pasta. A segunda trabalha num git worktree: `
 - Datas curtas ("8 dez", "8 Dec", "8 dic") vêm de `fmt`/`range` no cliente e de `Fmt` no servidor (e-mails).
 - `Project#board`: nomes/cores das etapas e colunas da lista por projeto. Nome vazio = tradução padrão.
 - Status e equipe: `StatusUpdate` (saúde `on_track`/`at_risk`/`off_track` e nota; só acrescenta, entra no histórico como `status.<saúde>`). `StatusRequestJob` (diário) pede status em card parado em Executando há `Project#status_stale_days` (aviso `status`). `TeamStatus` faz a conta por pessoa (MCP `team_status`); a aba Equipe (`views/team.tsx`) repete a regra no cliente.
+- `CardLink`: ligações entre cards (`blocks` com tipo `fs`/`ss`/`ff`/`sf` e `lag_days`, `relates`, `duplicates`), também entre projetos se a pessoa edita os dois. Sem ciclo em `blocks`. `Card#blocked_by` vira requisito (`req.blocked_by`/`req.blocked_finish`) e o `lock_mode` decide a força; `Card#earliest_dates` só calcula datas.
 - `Comment` com menções `@Nome` (notificação `mencao`). `IceImport` lê CSV; `ActivityExport` exporta e confere a cadeia (`bin/rails rumo:verify[arquivo]`).
 
 ## Regras que não podem quebrar

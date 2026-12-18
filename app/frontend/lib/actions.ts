@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react'
 
 type Method = 'post' | 'patch' | 'delete'
-type Opts = { via?: string; onSuccess?: () => void; onFinish?: () => void; only?: string[] }
+type Opts = { via?: string; onSuccess?: () => void; onFinish?: () => void; onError?: (errors: Record<string, string>) => void; only?: string[] }
 
 // Toda mudança volta para a mesma tela, sem perder rolagem e estado.
 // O cabeçalho X-Rumo-Via diz ao histórico onde a mudança aconteceu.
@@ -14,6 +14,7 @@ export function send(method: Method, url: string, data: Record<string, unknown> 
     headers: opts.via ? { 'X-Rumo-Via': opts.via } : {},
     onSuccess: () => opts.onSuccess?.(),
     onFinish: () => opts.onFinish?.(),
+    onError: (errors) => opts.onError?.(Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]))),
   })
 }
 
@@ -43,4 +44,8 @@ export const api = {
   comment: (cardId: number, body: string, onSuccess?: () => void) => send('post', `/cards/${cardId}/comments`, { body }, { onSuccess }),
   deleteComment: (id: number) => send('delete', `/comments/${id}`),
   postStatus: (cardId: number, health: string, note: string, via?: string, onSuccess?: () => void) => send('post', `/cards/${cardId}/status_updates`, { health, note }, { via, onSuccess }),
+  // kind: blocks (este bloqueia o outro), blocked_by, relates ou duplicates.
+  link: (cardId: number, data: { other_id: number; kind: string; dependency?: string; lag_days?: number }, via?: string, onSuccess?: () => void, onError?: (errors: Record<string, string>) => void) =>
+    send('post', `/cards/${cardId}/links`, data, { via, onSuccess, onError }),
+  unlink: (id: number, via?: string) => send('delete', `/card_links/${id}`, {}, { via }),
 }

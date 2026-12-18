@@ -33,6 +33,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_170000) do
     t.index ["actor_id"], name: "index_activity_logs_on_actor_id"
     t.index ["card_id"], name: "index_activity_logs_on_card_id"
     t.index ["project_id", "seq"], name: "index_activity_logs_on_project_id_and_seq", unique: true
+    t.index ["project_id", "what"], name: "index_activity_logs_on_project_id_and_what"
     t.index ["project_id"], name: "index_activity_logs_on_project_id"
     t.index ["solution_id"], name: "index_activity_logs_on_solution_id"
   end
@@ -78,6 +79,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_170000) do
     t.index ["user_id"], name: "index_avatars_on_user_id", unique: true
   end
 
+  create_table "card_links", force: :cascade do |t|
+    t.bigint "from_card_id", null: false
+    t.bigint "to_card_id", null: false
+    t.string "kind", default: "blocks", null: false
+    t.string "dependency"
+    t.integer "lag_days", default: 0, null: false
+    t.bigint "creator_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["creator_id"], name: "index_card_links_on_creator_id"
+    t.index ["from_card_id", "to_card_id"], name: "index_card_links_on_from_card_id_and_to_card_id", unique: true
+    t.index ["from_card_id"], name: "index_card_links_on_from_card_id"
+    t.index ["to_card_id"], name: "index_card_links_on_to_card_id"
+    t.check_constraint "from_card_id <> to_card_id", name: "card_links_not_self"
+  end
+
   create_table "card_metrics", force: :cascade do |t|
     t.bigint "card_id", null: false
     t.bigint "metric_id", null: false
@@ -120,6 +137,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_170000) do
     t.boolean "ice_enabled"
     t.bigint "parent_id"
     t.date "starts_on"
+    t.decimal "estimate_hours", precision: 7, scale: 2
     t.index ["area_id"], name: "index_cards_on_area_id"
     t.index ["creator_id"], name: "index_cards_on_creator_id"
     t.index ["exec_area_id"], name: "index_cards_on_exec_area_id"
@@ -349,6 +367,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_170000) do
     t.index ["seq"], name: "index_strategy_logs_on_seq", unique: true
   end
 
+  create_table "time_entries", force: :cascade do |t|
+    t.bigint "card_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "started_at", null: false
+    t.datetime "ended_at"
+    t.string "source", default: "timer", null: false
+    t.string "via"
+    t.string "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["card_id", "started_at"], name: "index_time_entries_on_card_id_and_started_at"
+    t.index ["card_id"], name: "index_time_entries_on_card_id"
+    t.index ["user_id"], name: "index_time_entries_on_user_id"
+    t.index ["user_id"], name: "index_time_entries_one_running_per_user", unique: true, where: "(ended_at IS NULL)"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email_address", null: false
     t.string "password_digest", null: false
@@ -375,6 +409,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_170000) do
   add_foreign_key "areas", "projects"
   add_foreign_key "assignments", "users"
   add_foreign_key "avatars", "users"
+  add_foreign_key "card_links", "cards", column: "from_card_id", on_delete: :cascade
+  add_foreign_key "card_links", "cards", column: "to_card_id", on_delete: :cascade
+  add_foreign_key "card_links", "users", column: "creator_id", on_delete: :nullify
   add_foreign_key "card_metrics", "cards"
   add_foreign_key "card_metrics", "metrics"
   add_foreign_key "cards", "areas"
@@ -406,4 +443,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_170000) do
   add_foreign_key "status_updates", "cards", on_delete: :cascade
   add_foreign_key "status_updates", "users", on_delete: :nullify
   add_foreign_key "steps", "solutions"
+  add_foreign_key "time_entries", "cards"
+  add_foreign_key "time_entries", "users"
 end
