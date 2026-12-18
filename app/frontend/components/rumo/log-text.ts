@@ -1,5 +1,6 @@
 import type { LogEntry } from '@/types'
 import type { I18n, Key } from '@/lib/i18n'
+import { hm } from '@/lib/duration'
 
 // Monta o texto de um registro do histórico no idioma de quem lê.
 // Registros guardam chaves (what) e valores neutros (datas ISO, número da etapa).
@@ -14,6 +15,10 @@ export function logText(i18n: I18n, e: LogEntry, stage: (n: number) => string) {
     // Título do pai e do filho ficam como digitados (sem virar data).
     if (e.what === 'field.parent_id' || e.what === 'child.created') return v
     if (e.what === 'solution.usage') return t(`log.usage.${v}` as Key)
+    // Estimativa guardada em horas decimais ("1.33"); mostra em h:min.
+    if (e.what === 'field.estimate_hours') return hm(Number(v) * 60)
+    // Nome da métrica como está nas Metas.
+    if (e.what.startsWith('metric.')) return v
     return dates(v)
   }
   // Atualização de status: a chave da saúde no "what" e a nota como digitada.

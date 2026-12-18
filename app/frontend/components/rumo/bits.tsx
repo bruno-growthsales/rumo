@@ -56,7 +56,7 @@ export function DateRange({ start, end, onChange, name, late, need, single, pill
   const text = range(start, end) || t('common.dates')
   const tone = late ? 'bg-danger-100 text-danger-2' : need && !end ? 'text-danger-2 border-dashed border-danger-2' : end ? 'text-ink' : 'text-muted-foreground'
   const chip = (
-    <span className={cn('inline-flex h-7 items-center gap-1 rounded-md border border-transparent px-1.5 text-xs whitespace-nowrap', tone, onChange && 'hover:border-line-3', pill && 'h-8 gap-1.5 rounded-full px-3 text-sm', pill && !late && end && 'border-line-3')}>
+    <span className={cn('inline-flex h-7 items-center gap-1 rounded-md border border-transparent px-1.5 text-xs whitespace-nowrap', tone, onChange && 'hover:border-line-3', pill && 'h-8 gap-1.5 rounded-full px-3 text-sm', pill && !late && end && 'border-line-3', pill && !end && !need && 'border-dashed border-line-3')}>
       <CalendarDays className="size-3.5" aria-hidden="true" />
       {text}
     </span>

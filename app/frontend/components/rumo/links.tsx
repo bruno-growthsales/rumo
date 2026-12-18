@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link2, Lock, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Link2, Lock, Search, X } from 'lucide-react'
 import type { Card, CardLink, Dependency, LinkedCard } from '@/types'
 import { api } from '@/lib/actions'
 import type { Key } from '@/lib/i18n'
@@ -7,12 +7,14 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Chip, ChipText, PopTitle, type ChipSize } from './chip'
 import { useProject } from './context'
 import { linkCode } from './log-text'
 
-const KINDS = ['blocks', 'blocked_by', 'relates', 'duplicates'] as const
+const KINDS = ['blocked_by', 'blocks', 'relates', 'duplicates'] as const
 const TYPES: Dependency[] = ['fs', 'ss', 'ff', 'sf']
 
 type Hit = { type: string; cardId: number; cardTitle: string; projectName: string }
@@ -51,12 +53,15 @@ export function BlockedBadge({ card, className }: { card: Card; className?: stri
   )
 }
 
-// Seção "Ligações" do card: lista, remoção e nova ligação por busca de card.
-// bare: sem o título (o painel do card já mostra o da seção recolhível).
-export function CardLinks({ card, bare }: { card: Card; bare?: boolean }) {
+// Dependências direto no topo do card: "Bloqueado por N", "N ligações" ou "Dependências".
+// O popover lista as ligações (× remove) e busca um card pelo título para ligar. Por padrão
+// a ligação nova é "bloqueado por", fim → início, sem folga; o resto fica em "Mais opções".
+export function DepsChip({ card, size }: { card: Card; size?: ChipSize }) {
   const ctx = useProject()
   const { t } = ctx.i18n
-  const [kind, setKind] = useState<(typeof KINDS)[number]>('blocks')
+  const [open, setOpen] = useState(false)
+  const [more, setMore] = useState(false)
+  const [kind, setKind] = useState<(typeof KINDS)[number]>('blocked_by')
   const [type, setType] = useState<Dependency>('fs')
   const [lag, setLag] = useState('0')
   const [q, setQ] = useState('')
@@ -65,6 +70,10 @@ export function CardLinks({ card, bare }: { card: Card; bare?: boolean }) {
   useEffect(() => {
     setQ('')
     setError(null)
+    setMore(false)
+    setKind('blocked_by')
+    setType('fs')
+    setLag('0')
   }, [card.id])
 
   const links = card.links ?? []
@@ -86,7 +95,13 @@ export function CardLinks({ card, bare }: { card: Card; bare?: boolean }) {
   }, [q])
 
   const canEdit = card.canEdit && card.stage !== 5
+  const blocked = card.stage < 4 ? card.blockedBy ?? [] : []
+  const text = blocked.length ? t('n.blockedBy', { count: blocked.length }) : links.length ? t('chips.deps.links', { count: links.length }) : t('chips.deps.none')
+  const tone = blocked.length ? 'warn' : links.length ? 'plain' : 'empty'
+  const label = `${t('chips.deps.title')}: ${text}`
   if (!links.length && !canEdit) return null
+  if (!canEdit) return <ChipText size={size} tone={tone} aria-label={label}>{blocked.length > 0 && <Lock aria-hidden="true" />}{text}</ChipText>
+
   const blocking = kind === 'blocks' || kind === 'blocked_by'
   const add = (other: number) => {
     setError(null)
@@ -94,101 +109,112 @@ export function CardLinks({ card, bare }: { card: Card; bare?: boolean }) {
   }
   const name = (c: LinkedCard) => c.title ?? t('links.hidden')
   const local = (c: LinkedCard) => ctx.project.cards.some((x) => x.id === c.id)
+  const stillBlocking = new Set(blocked.map((b) => b.id))
+  const shown = hits.filter((h) => !linked.has(h.cardId))
 
   return (
-    <section className="grid grid-cols-1 gap-2" aria-label={t('links.title')}>
-      {!bare && (
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-          <Link2 className="size-4" aria-hidden="true" />
-          {t('links.title')}
-        </h3>
-      )}
-      {links.length > 0 ? (
-        <ul className="divide-y border-t">
-          {links.map((l) => (
-            <li key={l.id} className="flex min-h-10 items-center gap-3 py-1.5">
-              <span className="w-32 shrink-0 text-xs text-muted-foreground">{linkCode(ctx.i18n, codeOf(l))}</span>
-              {local(l.card) ? (
-                <button type="button" className="min-w-0 flex-1 truncate text-left text-sm" onClick={() => ctx.openCard(l.card.id)}>
-                  {name(l.card)}
-                </button>
-              ) : (
-                <span className="min-w-0 flex-1 truncate text-sm">
-                  {name(l.card)}
-                  {l.card.projectName && <span className="text-muted-foreground"> · {l.card.projectName}</span>}
-                </span>
-              )}
-              <span className={cn('text-xs whitespace-nowrap', l.card.stage >= 4 ? 'text-ok-fg' : 'text-muted-foreground')}>{ctx.stage(l.card.stage)}</span>
-              {canEdit && (
-                <Button variant="ghost" size="icon" className="size-7" aria-label={t('links.remove', { title: name(l.card) })} onClick={() => api.unlink(l.id, ctx.via)}>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Chip size={size} tone={tone} aria-label={label} data-testid={blocked.length ? 'deps-blocked' : undefined}>
+          {blocked.length ? <Lock aria-hidden="true" /> : <Link2 aria-hidden="true" />}
+          {text}
+        </Chip>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-96 gap-2 p-2">
+        <PopTitle>{t('chips.deps.title')}</PopTitle>
+        {links.length > 0 ? (
+          <ul className="grid gap-0.5" aria-label={t('chips.deps.title')}>
+            {links.map((l) => (
+              <li key={l.id} className="flex min-h-9 items-center gap-2 rounded-md px-1 hover:bg-paper-2">
+                <span className={cn('w-28 shrink-0 truncate text-xs', stillBlocking.has(l.card.id) && !l.out ? 'text-warn-fg' : 'text-muted-foreground')} title={linkCode(ctx.i18n, codeOf(l))}>{linkCode(ctx.i18n, codeOf(l))}</span>
+                {local(l.card) ? (
+                  <button type="button" className="min-w-0 flex-1 truncate text-left text-sm hover:underline" onClick={() => { setOpen(false); ctx.openCard(l.card.id) }}>
+                    {name(l.card)}
+                  </button>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {name(l.card)}
+                    {l.card.projectName && <span className="text-muted-foreground"> · {l.card.projectName}</span>}
+                  </span>
+                )}
+                <span className={cn('text-xs whitespace-nowrap', l.card.stage >= 4 ? 'text-ok-fg' : 'text-muted-foreground')}>{ctx.stage(l.card.stage)}</span>
+                <Button variant="ghost" size="icon-xs" aria-label={t('links.remove', { title: name(l.card) })} onClick={() => api.unlink(l.id, ctx.via)}>
                   <X />
                 </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="border-t pt-3 text-sm text-muted-foreground">{t('links.empty')}</p>
-      )}
-      {canEdit && (
-        <div className="grid gap-2 rounded-md border border-line bg-paper-2 p-3">
-          <div className="grid gap-2 sm:grid-cols-[1fr_1fr_6rem]">
-            <div className="grid gap-1">
-              <Label className="text-xs">{t('links.kind')}</Label>
-              <Select value={kind} onValueChange={(v) => setKind(v as typeof kind)}>
-                <SelectTrigger className="w-full bg-paper-3" aria-label={t('links.kind')}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {KINDS.map((k) => (
-                    <SelectItem key={k} value={k}>
-                      {t(`links.kinds.${k}` as Key)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {blocking && (
-              <>
-                <div className="grid gap-1">
-                  <Label className="text-xs">{t('links.type')}</Label>
-                  <Select value={type} onValueChange={(v) => setType(v as Dependency)}>
-                    <SelectTrigger className="w-full bg-paper-3" aria-label={t('links.type')}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {TYPES.map((k) => (
-                        <SelectItem key={k} value={k}>
-                          {t(`links.types.${k}` as Key)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid gap-1">
-                  <Label htmlFor="link-lag" className="text-xs">{t('links.lag')}</Label>
-                  <Input id="link-lag" type="number" step={1} min={-365} max={365} value={lag} onChange={(e) => setLag(e.target.value)} className="bg-paper-3" />
-                </div>
-              </>
-            )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="px-1 text-sm text-muted-foreground">{t('chips.deps.empty')}</p>
+        )}
+        <div className="grid gap-1.5 border-t pt-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('links.search')} aria-label={t('links.searchLabel')} className="h-9 bg-paper-3 pl-8" />
           </div>
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('links.search')} aria-label={t('links.searchLabel')} className="h-9 bg-paper-3" />
           {q.trim().length >= 2 && (
-            <ul className="grid gap-0.5" aria-label={t('links.add')}>
-              {hits.filter((h) => !linked.has(h.cardId)).map((h) => (
+            <ul className="grid max-h-56 gap-0.5 overflow-y-auto" aria-label={t('links.add')}>
+              {shown.map((h) => (
                 <li key={h.cardId}>
-                  <button type="button" className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-paper-3" onClick={() => add(h.cardId)}>
+                  <button type="button" className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-paper-2" onClick={() => add(h.cardId)}>
                     <span className="min-w-0 flex-1 truncate">{h.cardTitle}</span>
                     <span className="truncate text-xs text-muted-foreground">{h.projectName}</span>
                   </button>
                 </li>
               ))}
-              {!hits.some((h) => !linked.has(h.cardId)) && <li className="px-2 py-1.5 text-sm text-muted-foreground">{t('links.noResults')}</li>}
+              {!shown.length && <li className="px-2 py-1.5 text-sm text-muted-foreground">{t('links.noResults')}</li>}
             </ul>
           )}
           {error && <p className="text-sm text-danger-2" role="alert">{error}</p>}
+          <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="inline-flex items-center gap-1 justify-self-start rounded-md px-1 text-xs text-muted-foreground hover:text-ink">
+            {more ? <ChevronDown className="size-3.5" aria-hidden="true" /> : <ChevronRight className="size-3.5" aria-hidden="true" />}
+            {t('chips.deps.options')}
+            {!more && <span className="text-ink-3">· {[t(`links.kinds.${kind}` as Key), blocking ? t(`links.types.${type}` as Key) : null].filter(Boolean).join(' · ')}</span>}
+          </button>
+          {more && (
+            <div className="grid gap-2 sm:grid-cols-[1fr_1fr_4.5rem]">
+              <div className="grid gap-1">
+                <Label className="text-xs">{t('links.kind')}</Label>
+                <Select value={kind} onValueChange={(v) => setKind(v as typeof kind)}>
+                  <SelectTrigger size="sm" className="w-full bg-paper-3" aria-label={t('links.kind')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {KINDS.map((k) => (
+                      <SelectItem key={k} value={k}>
+                        {t(`links.kinds.${k}` as Key)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {blocking && (
+                <>
+                  <div className="grid gap-1">
+                    <Label className="text-xs">{t('links.type')}</Label>
+                    <Select value={type} onValueChange={(v) => setType(v as Dependency)}>
+                      <SelectTrigger size="sm" className="w-full bg-paper-3" aria-label={t('links.type')}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TYPES.map((k) => (
+                          <SelectItem key={k} value={k}>
+                            {t(`links.types.${k}` as Key)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-1">
+                    <Label htmlFor={`link-lag-${card.id}`} className="text-xs">{t('links.lag')}</Label>
+                    <Input id={`link-lag-${card.id}`} type="number" step={1} min={-365} max={365} value={lag} onChange={(e) => setLag(e.target.value)} className="h-8 bg-paper-3" />
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
-      )}
-    </section>
+      </PopoverContent>
+    </Popover>
   )
 }

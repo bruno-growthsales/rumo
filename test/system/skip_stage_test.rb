@@ -23,7 +23,7 @@ class SkipStageTest < ApplicationSystemTestCase
     assert_equal "Cliente pediu pra ontem", @card.activity_logs.find_by!(what: "stage.skip").to_value
 
     within("section[aria-label='Executando']") { click_on "Orçamentos demoram" }
-    click_on "Histórico"
+    card_menu "Histórico"
     assert_text "Etapa pulada"
     assert_text "Cliente pediu pra ontem"
   end

@@ -1,17 +1,20 @@
 import { useState } from 'react'
-import type { Card, Health, StatusEntry } from '@/types'
+import { ChevronDown } from 'lucide-react'
+import type { Card, Health } from '@/types'
 import { api } from '@/lib/actions'
 import { useI18n, type Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Segmented } from './segmented'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Chip, ChipText, PopTitle, type ChipSize, type ChipTone } from './chip'
 import { useProject } from './context'
 
 export const HEALTHS: Health[] = ['on_track', 'at_risk', 'off_track']
 const NOTE_MAX = 280
 // Mesmos tons da situação das metas; vermelho só para o que já saiu do prazo.
 const TONE: Record<Health, string> = { on_track: 'bg-ok-50 text-ok-fg', at_risk: 'bg-warn-50 text-warn-fg', off_track: 'bg-danger-50 text-danger-2' }
+const CHIP_TONE: Record<Health, ChipTone> = { on_track: 'ok', at_risk: 'warn', off_track: 'danger' }
+const DOT: Record<Health, string> = { on_track: 'bg-ok', at_risk: 'bg-warn-fg', off_track: 'bg-danger' }
 
 // Selo de saúde da última atualização de status.
 // Fora do projeto também (jornada do objetivo): o idioma vem da página.
@@ -20,49 +23,72 @@ export function HealthBadge({ health, className }: { health: Health; className?:
   return <span className={cn('inline-flex h-5 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap', TONE[health], className)}>{t(`team.healths.${health}` as Key)}</span>
 }
 
-// Status do card no drawer: postar uma atualização curta e ver as anteriores (só acrescenta).
-export function StatusUpdates({ card, items, bare }: { card: Card; items: StatusEntry[]; bare?: boolean }) {
+// Saúde do card num clique: o chip abre as três opções; escolher já posta a atualização
+// (StatusUpdate só acrescenta). A nota é opcional e vai junto se for escrita antes.
+// As anteriores aparecem no Histórico do card (registros status.*).
+export function HealthChip({ card, size, via = 'card' }: { card: Card; size?: ChipSize; via?: string }) {
   const ctx = useProject()
   const { t, fmt } = ctx.i18n
-  const [health, setHealth] = useState<Health>(card.status?.health ?? 'on_track')
+  const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
-  // Enquanto o histórico do card carrega, mostra ao menos a última.
-  const list = items.length ? items : card.status ? [card.status] : []
+  const [sending, setSending] = useState(false)
+  const current = card.status?.health ?? null
+  const text = current ? t(`team.healths.${current}` as Key) : t('chips.health.none')
+  const label = `${t('chips.health.label')}: ${text}`
+  const canPost = card.canEdit && card.stage < 4
+  if (!canPost)
+    return current ? <ChipText size={size} tone={CHIP_TONE[current]} aria-label={label}>{text}</ChipText> : null
+  const post = (h: Health) => {
+    setSending(true)
+    api.postStatus(card.id, h, note.trim(), via, () => {
+      setNote('')
+      setOpen(false)
+    })
+    // O aviso de erro vem do servidor; o botão volta a funcionar de todo jeito.
+    window.setTimeout(() => setSending(false), 600)
+  }
   return (
-    <section className="grid gap-3" aria-label={t('team.status.title')}>
-      {!bare && <h3 className="text-sm font-semibold">{t('team.status.title')}</h3>}
-      {card.canEdit && card.stage < 4 && (
-        <form
-          className="grid gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            api.postStatus(card.id, health, note, 'card', () => setNote(''))
-          }}
-        >
-          <Segmented<Health> value={health} label={t('team.status.health')} options={HEALTHS.map((h) => [h, t(`team.healths.${h}` as Key)])} onChange={setHealth} />
-          <div className="flex gap-2">
-            <Input value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} placeholder={t('team.status.note')} aria-label={t('team.status.note')} className="bg-paper" />
-            <Button type="submit" size="sm" className="h-9">{t('team.status.post')}</Button>
-          </div>
-        </form>
-      )}
-      {list.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('team.status.empty')}</p>
-      ) : (
-        <ul className="grid gap-2">
-          {list.map((s) => (
-            <li key={s.id} className="grid gap-1 rounded-lg border bg-paper-3 p-3 text-sm">
-              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <HealthBadge health={s.health} />
-                <span>
-                  <span className="font-medium text-ink">{s.userName}</span> · <time dateTime={s.at}>{fmt(s.at)}, {s.at.slice(11, 16)}</time>
-                </span>
-              </div>
-              {s.note && <p className="whitespace-pre-wrap">{s.note}</p>}
-            </li>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Chip size={size} tone={current ? CHIP_TONE[current] : 'empty'} aria-label={label} className="font-medium">
+          {text}
+          <ChevronDown className="opacity-60" aria-hidden="true" />
+        </Chip>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 gap-2 p-2">
+        <PopTitle>{t('chips.health.pick')}</PopTitle>
+        <Input
+          value={note}
+          maxLength={NOTE_MAX}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder={t('chips.health.noteHint')}
+          aria-label={t('chips.health.note')}
+          className="h-8 bg-paper-3 text-sm"
+          onKeyDown={(e) => e.key === 'Enter' && current && (e.preventDefault(), post(current))}
+        />
+        <div role="group" aria-label={t('chips.health.pick')} className="grid gap-0.5">
+          {HEALTHS.map((h) => (
+            <button
+              key={h}
+              type="button"
+              disabled={sending}
+              aria-pressed={current === h}
+              onClick={() => post(h)}
+              className={cn('flex min-h-9 items-center gap-2.5 rounded-md px-2 text-left text-sm hover:bg-paper-2 disabled:opacity-60', current === h && 'bg-paper-2 font-medium')}
+            >
+              <span className={cn('size-2 shrink-0 rounded-full', DOT[h])} aria-hidden="true" />
+              {t(`team.healths.${h}` as Key)}
+            </button>
           ))}
-        </ul>
-      )}
-    </section>
+        </div>
+        {card.status && (
+          <p className="px-1 text-xs text-muted-foreground">
+            {t('chips.health.last', { who: card.status.userName, date: fmt(card.status.at) })}
+            {card.status.note && <span className="block truncate text-ink-3" title={card.status.note}>“{card.status.note}”</span>}
+            <span className="block">{t('chips.health.older')}</span>
+          </p>
+        )}
+      </PopoverContent>
+    </Popover>
   )
 }

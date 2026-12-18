@@ -27,4 +27,13 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     assert_no_current_path new_session_path
     assert_selector "header nav a[aria-current]"
   end
+
+  # Item do menu ⋯ do card. Espera o painel parar de deslizar: o ⋯ fica ao lado do Fechar
+  # e um clique no meio da animação acerta o botão errado.
+  def card_menu(item)
+    assert_selector "[role=dialog][data-state=open]"
+    page.document.synchronize { raise Capybara::ExpectationNotMet, "painel animando" if page.evaluate_script("document.getAnimations().some((a) => a.playState === 'running')") }
+    within("[role=dialog]") { click_on "Mais ações" }
+    find("[role=menuitem]", text: item).click
+  end
 end

@@ -14,13 +14,15 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Bar, DateRange } from './bits'
-import { Faces, PeoplePicker } from './person'
+import { Faces } from './person'
 import { Checkbox } from '@/components/ui/checkbox'
 import { logText, viaText } from './log-text'
 import { areaName, peopleOf, useProject } from './context'
-import { HealthBadge, StatusUpdates } from './status-updates'
-import { CardTime } from './time'
-import { BlockedBadge, CardLinks } from './links'
+import { HealthChip } from './status-updates'
+import { TimeChip } from './time'
+import { DepsChip } from './links'
+import { AreaChip, OwnerChip, StageChip } from './chip'
+import { Outcome, REVEAL_FIELD } from './outcome'
 import { Fold, StepList, StepRow, SubtaskList } from './card-parts'
 
 // Clicar no aviso (ex.: "Desfazer") não fecha o painel.
@@ -40,9 +42,15 @@ export function goToRequirement(r: Requirement, card: Card, editSolution: (card:
   }
   // Início e fim da medição ficam no mesmo seletor.
   const field = r.field === 'measure_start' ? 'measure_end' : r.field
-  const box = field ? document.querySelector<HTMLElement>(`[data-field="${field}"]`) : null
-  box?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-  box?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), button:not([disabled]), [role=combobox]')?.focus()
+  if (!field) return
+  // Seção recolhida (Resultado esperado) abre antes; o campo aparece no quadro seguinte.
+  window.dispatchEvent(new CustomEvent(REVEAL_FIELD, { detail: field }))
+  window.setTimeout(() => {
+    const box = document.querySelector<HTMLElement>(`[data-field="${field}"]`)
+    box?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    const target = box?.matches('button') ? box : box?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), button:not([disabled]), [role=combobox]')
+    target?.focus()
+  }, 30)
 }
 
 // Lista do que falta, com cada item clicável.
@@ -265,10 +273,13 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   const [cancelling, setCancelling] = useState(false)
   const [showAll, setShowAll] = useState(false)
   const [addingStep, setAddingStep] = useState<number | null>(null)
+  // O vermelho de obrigatório só aparece depois de tentar avançar ou abrir o "falta".
+  const [reveal, setReveal] = useState(false)
   useEffect(() => {
     setCancelling(false)
     setShowAll(false)
     setAddingStep(null)
+    setReveal(false)
   }, [card?.id])
 
   if (!card) return <Sheet open={false} />
@@ -284,7 +295,17 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   const stage = c.stage
   const canceled = stage === 5
   const miss = c.requirements.filter((r) => !r.ok)
-  const missField = new Set(miss.map((r) => r.field).filter(Boolean))
+  const missField = new Set(reveal ? miss.map((r) => r.field).filter((x): x is string => !!x) : [])
+  // Ir pra próxima etapa: com o que falta no modo trava, mostra o que falta em vez de mover.
+  const advance = () => {
+    if (miss.length) setReveal(true)
+    if (miss.length && !skips) return
+    api.move(c.id, stage + 1, ctx.via)
+  }
+  const pickMissing = (r: Requirement) => {
+    setReveal(true)
+    goToRequirement(r, c, ctx.editSolution)
+  }
   const at = siblings.findIndex((x) => x.id === c.id)
   const go = (n: number) => siblings.length > 1 && ctx.openCard(siblings[(at + n + siblings.length) % siblings.length].id)
   const sols = [...c.solutions].sort((a, b) => Number(b.inUse) - Number(a.inUse) || Number(a.done) - Number(b.done) || a.position - b.position || byRank(mode)(a, b))
@@ -312,24 +333,6 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
     api.reorderSolutions(c.id, ids, ctx.via)
   }
   const f = (k: string) => t(`card.fields.${k}` as Key)
-  const areaSelect = (field: 'area_id' | 'exec_area_id', value: number | null, label: string) => (
-    <div className="grid gap-1.5" data-field={field}>
-      <Label className={cn(missField.has(field) && 'text-danger-2')}>{label}</Label>
-      <Select value={value ? String(value) : ''} onValueChange={(v) => api.updateCard(c.id, { [field]: v }, ctx.via)} disabled={!c.canEdit}>
-        <SelectTrigger className="w-full bg-paper-3" aria-label={label}>
-          <SelectValue placeholder={t('common.chooseArea')} />
-        </SelectTrigger>
-        <SelectContent>
-          {scope.areas.map((a) => (
-            <SelectItem key={a.id} value={String(a.id)}>
-              {a.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  )
-
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="right" showCloseButton={false} onFocusOutside={(e) => e.preventDefault()} onPointerDownOutside={keepForToast} className={cn('w-full gap-0 overflow-hidden bg-paper p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[600px]', hist && 'data-[side=right]:lg:max-w-[1060px]')}>
@@ -337,10 +340,6 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-center gap-2 border-b px-4 py-3">
               <SheetDescription className="min-w-0 flex-1 truncate text-xs">{[areaName(ctx, c.areaId), ctx.stage(stage)].filter(Boolean).join(' · ')}</SheetDescription>
-              <Button variant={hist ? 'default' : 'outline'} size="sm" onClick={() => setHist(!hist)} aria-pressed={hist}>
-                <History /> {t('card.history')}
-                {history.logs.length > 0 && <span className="tabular-nums opacity-70">{history.logs.length}</span>}
-              </Button>
               {siblings.length > 1 && (
                 <>
                   <Button variant="ghost" size="icon-sm" onClick={() => go(-1)} aria-label={t('card.prev')}>
@@ -351,14 +350,19 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                   </Button>
                 </>
               )}
-              {(c.canMove || scope.permission.canCancel) && (
-                <DropdownMenu>
+              {/* Menu único: histórico, mover etapa e cancelar. */}
+              <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon-sm" aria-label={t('card.more')}>
+                    <Button variant={hist ? 'secondary' : 'ghost'} size="icon-sm" aria-label={t('card.more')}>
                       <MoreHorizontal />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
+                  <DropdownMenuContent align="end" className="min-w-52">
+                    <DropdownMenuItem onSelect={() => setHist(!hist)}>
+                      <History /> {t('chips.history')}
+                      {history.logs.length > 0 && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{history.logs.length}</span>}
+                    </DropdownMenuItem>
+                    {!canceled && c.canMove && (stage > 0 || (skips && stage < 3)) && <DropdownMenuSeparator />}
                     {!canceled && c.canMove &&
                       Array.from({ length: stage }, (_, i) => (
                         <DropdownMenuItem key={i} onSelect={() => api.move(c.id, i, ctx.via)}>
@@ -371,7 +375,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                           {t('card.jumpTo', { stage: ctx.stage(i) })}
                         </DropdownMenuItem>
                       ))}
-                    {!canceled && c.canMove && scope.permission.canCancel && (stage > 0 || (skips && stage < 3)) && <DropdownMenuSeparator />}
+                    {scope.permission.canCancel && (canceled || stage < 4) && <DropdownMenuSeparator />}
                     {!scope.permission.canCancel ? null : canceled ? (
                       <DropdownMenuItem onSelect={() => api.reopen(c.id, ctx.via)}>{t('card.reopen')}</DropdownMenuItem>
                     ) : (
@@ -382,8 +386,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                       )
                     )}
                   </DropdownMenuContent>
-                </DropdownMenu>
-              )}
+              </DropdownMenu>
               <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t('common.close')}>
                 <X />
               </Button>
@@ -414,18 +417,17 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                   </nav>
                 )}
                 <SheetTitle className="text-[26px] leading-tight font-bold tracking-[-0.02em] text-balance">{c.title}</SheetTitle>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-3">
-                  <span className="inline-flex h-7 items-center rounded-full bg-paper-2 px-2.5 text-xs font-medium text-ink">{ctx.stage(stage)}</span>
-                  <span className="inline-flex items-center gap-2" data-field="owner_id">
-                    <PeoplePicker members={scope.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={missField.has('owner_id')} disabled={!c.canEdit || canceled} label={f('owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, ctx.via)} />
-                    <span className={cn(!c.ownerId && 'text-muted-foreground')}>{c.ownerId ? ctx.members.get(c.ownerId)?.name : f('ownerHint')}</span>
-                  </span>
-                  <span data-field="due_date">
+                {/* Chips: etapa, responsável, área, datas, saúde, tempo e dependências. */}
+                <div className="flex flex-wrap items-center gap-1.5" aria-label={t('card.details')} role="group">
+                  <StageChip card={c} />
+                  <OwnerChip card={c} need={missField.has('owner_id')} />
+                  <AreaChip card={c} need={missField.has('area_id')} needExec={missField.has('exec_area_id')} withExec={!task && stage >= 1} />
+                  <span data-field="due_date" className="inline-flex">
                     <DateRange pill name={f('period')} start={c.startsOn} end={c.dueDate} late={stage < 4 && !!c.dueDate && c.dueDate < ctx.today} onChange={c.canEdit && !canceled ? (a, b) => api.updateCard(c.id, { starts_on: a, due_date: b }, ctx.via) : undefined} />
                   </span>
-                  {c.measureEnd && <span className="text-xs">{t('board.measureUntil', { date: fmt(c.measureEnd) })}</span>}
-                  {c.status && <HealthBadge health={c.status.health} />}
-                  {c.blockedBy.length > 0 && <BlockedBadge card={c} />}
+                  <HealthChip card={c} />
+                  <TimeChip card={c} entries={history.timeEntries} />
+                  <DepsChip card={c} />
                 </div>
                 {total > 0 && (
                   <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
@@ -528,7 +530,6 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                 <Section title={t('card.details')} current>
                   <TextField id="f-title" label={f('task')} field="title" value={c.title} card={c} />
                   <TextField id="f-impact" label={f('description')} field="impact" value={c.impact} card={c} multiline />
-                  {areaSelect('area_id', c.areaId, f('area'))}
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium">{t('card.ice.label')}</span>
                     <IceToggle card={c} projectIce={scope.iceEnabled} />
@@ -539,33 +540,10 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
               {!task && <StageBlock n={0} stage={stage} title={t('card.sections.problem')} summary={[[f('title'), c.title], [f('impact'), c.impact], [f('area'), areaName(ctx, c.areaId)]]}>
                 <TextField id="f-title" label={f('title')} field="title" value={c.title} card={c} missing={missField.has('title')} />
                 <TextField id="f-impact" label={f('impact')} field="impact" value={c.impact} card={c} missing={missField.has('impact')} />
-                {areaSelect('area_id', c.areaId, f('area'))}
               </StageBlock>}
 
-              {!task && stage >= 1 && (
-                <StageBlock n={1} stage={stage} title={t('card.sections.plan')} summary={[[f('owner'), c.ownerId ? ctx.members.get(c.ownerId)?.name : null], [f('exec'), areaName(ctx, c.execAreaId)], [f('kpi'), c.kpi], [f('goal'), c.goal], [f('measure'), ctx.i18n.range(c.measureStart, c.measureEnd)], [f('pivot'), c.pivot]]} optional={<><TextField id="f-pivot" label={f('pivot')} hint={f('pivotHint')} field="pivot" value={c.pivot} card={c} /></>}>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="grid gap-1.5" data-field="owner_id">
-                      <Label className={cn(missField.has('owner_id') && 'text-danger-2')}>{f('owner')}</Label>
-                      <div className="flex h-9 items-center gap-2">
-                        <PeoplePicker members={scope.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={missField.has('owner_id')} disabled={!c.canEdit} label={f('owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, ctx.via)} />
-                        <span className="text-sm text-ink-3">{c.ownerId ? ctx.members.get(c.ownerId)?.name : f('ownerHint')}</span>
-                      </div>
-                    </div>
-                    {areaSelect('exec_area_id', c.execAreaId, f('exec'))}
-                  </div>
-                  <TextField id="f-kpi" label={f('kpi')} hint={f('kpiHint')} field="kpi" value={c.kpi} card={c} missing={missField.has('kpi')} />
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <TextField id="f-goal" label={f('goal')} hint={f('goalHint')} field="goal" value={c.goal} card={c} missing={missField.has('goal')} />
-                    <div className="grid gap-1.5" data-field="measure_end">
-                      <Label className={cn((missField.has('measure_start') || missField.has('measure_end')) && 'text-danger-2')}>{f('measure')}</Label>
-                      <div className="flex h-9 items-center">
-                        <DateRange name={f('measure')} start={c.measureStart} end={c.measureEnd} need={missField.has('measure_end')} onChange={c.canEdit ? (a, b) => api.updateCard(c.id, { measure_start: a, measure_end: b }, ctx.via) : undefined} />
-                      </div>
-                    </div>
-                  </div>
-                </StageBlock>
-              )}
+              {/* Resultado esperado: só no card raiz dos problemas, a partir do Planejamento. */}
+              {!task && !c.parentId && stage >= 1 && <Outcome card={c} missing={missField} />}
 
               {!task && stage >= 2 && (
                 <StageBlock n={2} stage={stage} title={t('card.sections.execution')} summary={[[f('delivery'), c.delivery], [f('impediments'), c.impediments]]} optional={<><TextField id="f-imp" label={f('impediments')} hint={t('common.optional')} field="impediments" value={c.impediments} card={c} multiline /></>}>
@@ -623,51 +601,32 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
 
               {/* Secundárias: recolhidas, com contador (key: cada card começa do seu jeito). */}
               <div key={c.id} className="grid">
-                <Fold title={t('links.title')} count={c.links.length} open={c.blockedBy.length > 0}>
-                  <CardLinks card={c} bare />
-                </Fold>
-                <Fold title={t('team.status.title')} count={(history.statuses ?? []).length}>
-                  <StatusUpdates card={c} items={history.statuses ?? []} bare />
-                </Fold>
-                <Fold title={t('time.entries')} count={c.trackedHours ? t('time.hours', { hours: c.trackedHours.toLocaleString(locale) }) : undefined}>
-                  <CardTime card={c} entries={history.timeEntries} />
-                </Fold>
                 <Fold title={t('card.comments')} count={history.comments.length} open>
                   <Comments card={c} history={history} />
                 </Fold>
               </div>
             </div>
             {!canceled && stage < 4 && (
-              // Rodapé fixo: o que falta para avançar e as ações de etapa.
+              // Rodapé fixo: o que falta (recolhido até a pessoa pedir ou tentar avançar) e o avanço.
               <div className="flex flex-wrap items-center gap-2 border-t bg-paper px-4 py-3">
                 <p className={cn('min-w-0 flex-1 basis-full text-sm sm:basis-0', miss.length ? 'text-ink-3' : 'font-medium text-ok-fg')}>
-                  {miss.length ? (
+                  {!miss.length ? (
+                    t('card.ready', { stage: next })
+                  ) : reveal ? (
                     <>
                       <span className="font-medium text-ink">{t('card.toGo', { stage: next })}</span>{' '}
-                      <MissingLinks card={c} miss={miss} onPick={(r) => goToRequirement(r, c, ctx.editSolution)} />.
+                      <MissingLinks card={c} miss={miss} onPick={pickMissing} />.
                     </>
                   ) : (
-                    t('card.ready', { stage: next })
+                    <button type="button" className="text-left hover:text-ink" aria-expanded={false} onClick={() => setReveal(true)}>
+                      {t('chips.missing', { count: miss.length, stage: next })} · <span className="underline decoration-dotted underline-offset-2">{t('chips.showMissing')}</span>
+                    </button>
                   )}
                 </p>
-                {(c.canMove || scope.permission.canCancel) && (
-                  <div className="ml-auto flex flex-wrap gap-2">
-                    {stage > 0 && c.canMove && (
-                      <Button variant="ghost" size="sm" onClick={() => api.move(c.id, stage - 1, ctx.via)}>
-                        {t('card.back')}
-                      </Button>
-                    )}
-                    {scope.permission.canCancel && (
-                      <Button variant="ghost" size="sm" className="text-danger-2" onClick={() => setCancelling(true)}>
-                        {t('card.cancel')}
-                      </Button>
-                    )}
-                    {c.canMove && (
-                      <Button disabled={miss.length > 0 && !skips} onClick={() => api.move(c.id, stage + 1, ctx.via)}>
-                        {t('card.goTo', { stage: next })}
-                      </Button>
-                    )}
-                  </div>
+                {c.canMove && (
+                  <Button className="ml-auto" onClick={advance}>
+                    {t('card.goTo', { stage: next })}
+                  </Button>
                 )}
               </div>
             )}
