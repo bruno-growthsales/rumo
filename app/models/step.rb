@@ -52,6 +52,7 @@ class Step < ApplicationRecord
     transaction do
       log!("step.removed", nil, title)
       destroy!
+      solution&.reload&.sync_done_from_steps!
     end
   end
 

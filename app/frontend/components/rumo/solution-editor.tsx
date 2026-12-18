@@ -105,13 +105,13 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto bg-paper-3 sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>{task ? (solution ? t('card.fields.task') : t('sol.newSubtask')) : solution ? (editable ? t(isIdea ? 'sol.editIdea' : 'sol.editSolution') : t(isIdea ? 'sol.idea' : 'sol.solution')) : t(isIdea ? 'sol.newIdea' : 'sol.newSolution')}</DialogTitle>
+          <DialogTitle>{solution ? (editable ? t(isIdea ? 'sol.editIdea' : 'sol.editSolution') : t(isIdea ? 'sol.idea' : 'sol.solution')) : t(isIdea ? 'sol.newIdea' : 'sol.newSolution')}</DialogTitle>
           <DialogDescription className="truncate">{card.title}</DialogDescription>
         </DialogHeader>
 
         <fieldset disabled={!editable} className="grid gap-5">
           <div className="grid gap-1.5">
-            <Label htmlFor="sol-title">{task ? t('card.fields.task') : t(isIdea ? 'sol.idea' : 'sol.solution')}</Label>
+            <Label htmlFor="sol-title">{t(isIdea ? 'sol.idea' : 'sol.solution')}</Label>
             <Input id="sol-title" autoFocus placeholder={t('sol.titlePlaceholder')} value={d.title} onChange={(e) => set({ title: e.target.value })} />
           </div>
 

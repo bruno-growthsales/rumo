@@ -55,7 +55,7 @@ class GanttTest < ApplicationSystemTestCase
     assert_selector "[data-card-id='#{@kid.id}']"
     click_on "Recolher Contratar fornecedor"
     assert_no_selector "[data-card-id='#{@kid.id}']"
-    click_on "Mostrar filhos de Contratar fornecedor"
+    click_on "Mostrar subtarefas de Contratar fornecedor"
     assert_selector "[data-card-id='#{@kid.id}']"
 
     # Card sem data: a faixa "Sem data" dá as datas de hoje.

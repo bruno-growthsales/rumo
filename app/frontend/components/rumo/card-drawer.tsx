@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, History, MoreHorizontal, Plus, ShieldCheck, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, History, MoreHorizontal, Plus, ShieldCheck, Trash2, X } from 'lucide-react'
 import type { Card, CardHistory, Requirement, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { ancestorsOf, byRank, childrenOf, decision, nota, reqText, solScore } from '@/lib/rumo'
+import { ancestorsOf, byRank, childrenOf, decision, nota, progress, reqText, solScore } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
@@ -18,9 +18,10 @@ import { Faces, PeoplePicker } from './person'
 import { Checkbox } from '@/components/ui/checkbox'
 import { logText, viaText } from './log-text'
 import { areaName, peopleOf, useProject } from './context'
-import { StatusUpdates } from './status-updates'
+import { HealthBadge, StatusUpdates } from './status-updates'
 import { CardTime } from './time'
-import { CardLinks } from './links'
+import { BlockedBadge, CardLinks } from './links'
+import { Fold, StepList, StepRow, SubtaskList } from './card-parts'
 
 // Clicar no aviso (ex.: "Desfazer") não fecha o painel.
 const keepForToast = (e: { target: EventTarget | null; preventDefault: () => void }) => {
@@ -205,7 +206,6 @@ function Comments({ card, history }: { card: Card; history: CardHistory }) {
   const mentionRe = new RegExp(`(@(?:${names.join('|') || '$^'}))`, 'giu')
   return (
     <section className="grid gap-3" aria-label={t('card.comments')}>
-      <h3 className="text-sm font-semibold">{t('card.comments')}</h3>
       {history.comments.length === 0 && <p className="text-sm text-muted-foreground">{t('card.noComments')}</p>}
       <ul className="grid gap-3">
         {history.comments.map((c) => (
@@ -294,6 +294,8 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   // Subtarefas em níveis: filhos diretos e o caminho até a raiz.
   const kids = childrenOf(ctx.project.cards, c.id)
   const parents = ancestorsOf(ctx.project.cards, c).reverse()
+  // Progresso geral: passos do card, subtarefas e soluções em uso (Card#progress).
+  const [done, total] = progress(c)
   // O problema derivado nasce no projeto deste card: só se der para criar nele.
   const newFrom = scope.permission.canCreate ? ctx.newProblemFrom : undefined
   // Depois da Ideia, as não escolhidas ficam recolhidas (como no design).
@@ -337,6 +339,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
               <SheetDescription className="min-w-0 flex-1 truncate text-xs">{[areaName(ctx, c.areaId), ctx.stage(stage)].filter(Boolean).join(' · ')}</SheetDescription>
               <Button variant={hist ? 'default' : 'outline'} size="sm" onClick={() => setHist(!hist)} aria-pressed={hist}>
                 <History /> {t('card.history')}
+                {history.logs.length > 0 && <span className="tabular-nums opacity-70">{history.logs.length}</span>}
               </Button>
               {siblings.length > 1 && (
                 <>
@@ -391,58 +394,77 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
               ))}
             </div>
 
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-              {parents.length > 0 && (
-                <nav aria-label={t('card.kids.parent')} className="-mb-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                  <span>{t('card.kids.parent')}</span>
-                  {parents.map((p, i) => (
-                    <span key={p.id} className="inline-flex items-center gap-1">
-                      {i > 0 && <ChevronRight className="size-3" aria-hidden="true" />}
-                      <button type="button" className="hover:text-ink hover:underline" onClick={() => ctx.openCard(p.id)}>{p.title}</button>
-                    </span>
-                  ))}
-                </nav>
-              )}
-              <SheetTitle className="text-[28px] leading-tight font-bold tracking-[-0.02em]">{c.title}</SheetTitle>
-              <div className="flex flex-wrap items-center gap-2 text-sm text-ink-3">
-                {c.ownerId && ctx.members.get(c.ownerId) && (
-                  <span className="inline-flex items-center gap-2">
-                    <Faces people={[ctx.members.get(c.ownerId)!]} size="md" /> {ctx.members.get(c.ownerId)!.name}
-                  </span>
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">
+              {/* Topo: caminho até a tarefa de cima, título e o essencial (etapa, responsável, datas, saúde). */}
+              <header className="grid gap-3">
+                {parents.length > 0 && (
+                  <nav aria-label={t('card.kids.parent')} className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                    <Button variant="ghost" size="icon-xs" className="-ml-1 shrink-0" onClick={() => ctx.openCard(parents[parents.length - 1].id)} aria-label={t('card.kids.back', { title: parents[parents.length - 1].title })}>
+                      <ArrowLeft />
+                    </Button>
+                    <ol className="flex min-w-0 flex-wrap items-center gap-1">
+                      {parents.map((p) => (
+                        <li key={p.id} className="inline-flex min-w-0 items-center gap-1">
+                          <button type="button" className="max-w-48 truncate hover:text-ink hover:underline" onClick={() => ctx.openCard(p.id)}>{p.title}</button>
+                          <ChevronRight className="size-3 shrink-0" aria-hidden="true" />
+                        </li>
+                      ))}
+                      <li aria-current="page" className="max-w-48 truncate text-ink-3">{c.title}</li>
+                    </ol>
+                  </nav>
                 )}
-                {c.measureEnd && <span className="rounded-full bg-paper-2 px-2.5 py-1 text-xs">{t('board.measureUntil', { date: fmt(c.measureEnd) })}</span>}
-                {/* Período do card (início e prazo), em qualquer projeto; nas tarefas se edita no bloco Tarefa. */}
-                {(!task || c.startsOn || c.dueDate) && <span data-field="due_date">
-                  <DateRange pill name={f('period')} start={c.startsOn} end={c.dueDate} late={stage < 4 && !!c.dueDate && c.dueDate < ctx.today} onChange={c.canEdit && !canceled && !task ? (a, b) => api.updateCard(c.id, { starts_on: a, due_date: b }, ctx.via) : undefined} />
-                </span>}
-              </div>
-              {/* Cronômetro, horas lançadas e estimativa. */}
-              <CardTime card={c} entries={history.timeEntries} />
+                <SheetTitle className="text-[26px] leading-tight font-bold tracking-[-0.02em] text-balance">{c.title}</SheetTitle>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-3">
+                  <span className="inline-flex h-7 items-center rounded-full bg-paper-2 px-2.5 text-xs font-medium text-ink">{ctx.stage(stage)}</span>
+                  <span className="inline-flex items-center gap-2" data-field="owner_id">
+                    <PeoplePicker members={scope.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={missField.has('owner_id')} disabled={!c.canEdit || canceled} label={f('owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, ctx.via)} />
+                    <span className={cn(!c.ownerId && 'text-muted-foreground')}>{c.ownerId ? ctx.members.get(c.ownerId)?.name : f('ownerHint')}</span>
+                  </span>
+                  <span data-field="due_date">
+                    <DateRange pill name={f('period')} start={c.startsOn} end={c.dueDate} late={stage < 4 && !!c.dueDate && c.dueDate < ctx.today} onChange={c.canEdit && !canceled ? (a, b) => api.updateCard(c.id, { starts_on: a, due_date: b }, ctx.via) : undefined} />
+                  </span>
+                  {c.measureEnd && <span className="text-xs">{t('board.measureUntil', { date: fmt(c.measureEnd) })}</span>}
+                  {c.status && <HealthBadge health={c.status.health} />}
+                  {c.blockedBy.length > 0 && <BlockedBadge card={c} />}
+                </div>
+                {total > 0 && (
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
+                    <Bar value={done} total={total} className="h-1 flex-1" />
+                    <span>{t('card.progress', { done, total })}</span>
+                  </div>
+                )}
+              </header>
 
-              {canceled && <p className="rounded-xl border bg-paper-2 p-4 text-sm text-ink-3">{t('card.canceled', { reason: c.cancelReason })}</p>}
+              {canceled && <p className="rounded-lg bg-paper-2 px-4 py-3 text-sm text-ink-3">{t('card.canceled', { reason: c.cancelReason })}</p>}
 
-              <section className="grid grid-cols-1 gap-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold">{task ? t('card.subtasks') : stage === 0 ? t('card.ideas') : t('card.solutions')}</h3>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <IceToggle card={c} projectIce={scope.iceEnabled} />
+              {/* Tarefa › Subtarefas › Passos: logo abaixo do título, sempre com o "+" à vista. */}
+              <SubtaskList card={c} />
+              <StepList card={c} />
+
+              {/* Ideias e soluções: nos problemas, sempre; nas tarefas, só quando o card já tem alguma. */}
+              {(!task || sols.length > 0) && (
+              <section className="grid grid-cols-1 gap-1" aria-label={stage === 0 && !task ? t('card.ideas') : t('card.solutions')}>
+                <div className="flex min-h-8 flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold">{stage === 0 && !task ? t('card.ideas') : t('card.solutions')}</h3>
+                  <div className="ml-auto flex flex-wrap items-center gap-2">
+                    {!task && <IceToggle card={c} projectIce={scope.iceEnabled} />}
                     {c.canEdit && stage < (task ? 4 : 3) && (
-                      <Button variant="outline" size="sm" onClick={() => ctx.editSolution(c, null)}>
-                        <Plus /> {task ? t('sol.newSubtask') : stage === 0 ? t('sol.newIdea') : t('sol.newSolution')}
+                      <Button variant="ghost" size="sm" className="text-brand hover:text-brand" onClick={() => ctx.editSolution(c, null)}>
+                        <Plus /> {stage === 0 && !task ? t('sol.newIdea') : t('sol.newSolution')}
                       </Button>
                     )}
                   </div>
                 </div>
-                {sols.length === 0 && <p className="border-t py-4 text-sm text-muted-foreground">{task ? t('card.noSubtasks') : t('card.noIdeas')}</p>}
+                {sols.length === 0 && <p className="text-sm text-muted-foreground">{t('card.noIdeas')}</p>}
                 {sols.length > 0 && (
-                  <ul className="divide-y border-t">
+                  <ul className="-mx-2 grid">
                     {shownSols.map((s) => {
                       const i = sols.indexOf(s)
                       const sc = solScore(s, mode)
                       const d = decision(sc, mode)
                       const doing = s.inUse && !s.done && (task ? stage < 4 : stage >= 1)
                       return (
-                        <li key={s.id} className="py-3">
+                        <li key={s.id} className="rounded-md px-2 py-2 hover:bg-paper-2/60">
                           <div className="flex items-center gap-3">
                             {ice && <span className={cn('w-12 shrink-0 font-editorial text-[28px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, mode, locale)}</span>}
                             <button type="button" onClick={() => ctx.editSolution(c, s)} className="min-w-0 flex-1 text-left">
@@ -471,24 +493,17 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                               </Button>
                             )}
                           </div>
-                          {/* Como no design: os passos da solução em uso aparecem aqui mesmo. */}
+                          {/* Os passos da solução em uso aparecem aqui mesmo, com as mesmas ações dos passos do card. */}
                           {s.inUse && s.steps.length > 0 && (
-                            <ul className={cn('mt-2 space-y-1', ice && 'ml-[3.75rem]')}>
+                            <ul className={cn('mt-1 grid', ice && 'ml-[3.75rem]')}>
                               {s.steps.map((st) => (
-                                <li key={st.id} className="flex min-h-8 items-center gap-2.5">
-                                  <Checkbox id={`dst-${st.id}`} checked={st.done} disabled={!c.canEdit || stage > 3} onCheckedChange={() => api.toggleStep(s.id, st.id, ctx.via)} />
-                                  <label htmlFor={`dst-${st.id}`} className={cn('min-w-0 flex-1 truncate text-sm', st.done && 'text-muted-foreground line-through decoration-muted-2')}>
-                                    {st.title}
-                                  </label>
-                                  <span className={cn('text-xs whitespace-nowrap', !st.done && st.dueOn && st.dueOn < ctx.today ? 'text-danger-2' : 'text-muted-foreground')}>{ctx.i18n.range(st.startsOn, st.dueOn)}</span>
-                                  <Faces people={peopleOf(ctx, st.assigneeIds)} />
-                                </li>
+                                <StepRow key={st.id} step={st} card={c} canEdit={c.canEdit && stage <= 3} />
                               ))}
                             </ul>
                           )}
                           {addingStep === s.id && <StepInput sol={s} className={cn('mt-2', ice && 'ml-[3.75rem]')} onClose={() => setAddingStep(null)} />}
                           {s.inUse && c.canEdit && stage < 4 && (
-                            <div className={cn('mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm', ice && 'ml-[3.75rem]')}>
+                            <div className={cn('mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm', ice && 'ml-[3.75rem]')}>
                               <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => ctx.editSolution(c, s)}>{t('common.edit')}</button>
                               {!s.done && addingStep !== s.id && <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => setAddingStep(s.id)}>{t('sol.addStep')}</button>}
                               {doing && <button type="button" className="text-ink-3 hover:text-ink hover:underline" onClick={() => api.toggle(s.id, 'blocked', ctx.via)}>{s.blocked ? t('execute.unblock') : t('execute.blockedBtn')}</button>}
@@ -507,31 +522,17 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                   </Button>
                 )}
               </section>
-
-              <ChildCards card={c} kids={kids} canAdd={scope.permission.canCreate && c.canEdit && !canceled && stage < 4} />
-
-              <CardLinks card={c} />
+              )}
 
               {task && (
-                <Section title={t('card.sections.task')} current>
+                <Section title={t('card.details')} current>
                   <TextField id="f-title" label={f('task')} field="title" value={c.title} card={c} />
                   <TextField id="f-impact" label={f('description')} field="impact" value={c.impact} card={c} multiline />
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="grid gap-1.5">
-                      <Label>{f('owner')}</Label>
-                      <div className="flex h-9 items-center gap-2">
-                        <PeoplePicker members={scope.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} disabled={!c.canEdit} label={f('owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, ctx.via)} />
-                        <span className="text-sm text-ink-3">{c.ownerId ? ctx.members.get(c.ownerId)?.name : f('ownerHint')}</span>
-                      </div>
-                    </div>
-                    <div className="grid gap-1.5">
-                      <Label>{f('period')}</Label>
-                      <div className="flex h-9 items-center">
-                        <DateRange name={f('period')} start={c.startsOn} end={c.dueDate} onChange={c.canEdit ? (a, b) => api.updateCard(c.id, { starts_on: a, due_date: b }, ctx.via) : undefined} />
-                      </div>
-                    </div>
-                  </div>
                   {areaSelect('area_id', c.areaId, f('area'))}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium">{t('card.ice.label')}</span>
+                    <IceToggle card={c} projectIce={scope.iceEnabled} />
+                  </div>
                 </Section>
               )}
 
@@ -620,8 +621,21 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                 </section>
               )}
 
-              <StatusUpdates card={c} items={history.statuses ?? []} />
-              <Comments card={c} history={history} />
+              {/* Secundárias: recolhidas, com contador (key: cada card começa do seu jeito). */}
+              <div key={c.id} className="grid">
+                <Fold title={t('links.title')} count={c.links.length} open={c.blockedBy.length > 0}>
+                  <CardLinks card={c} bare />
+                </Fold>
+                <Fold title={t('team.status.title')} count={(history.statuses ?? []).length}>
+                  <StatusUpdates card={c} items={history.statuses ?? []} bare />
+                </Fold>
+                <Fold title={t('time.entries')} count={c.trackedHours ? t('time.hours', { hours: c.trackedHours.toLocaleString(locale) }) : undefined}>
+                  <CardTime card={c} entries={history.timeEntries} />
+                </Fold>
+                <Fold title={t('card.comments')} count={history.comments.length} open>
+                  <Comments card={c} history={history} />
+                </Fold>
+              </div>
             </div>
             {!canceled && stage < 4 && (
               // Rodapé fixo: o que falta para avançar e as ações de etapa.
@@ -788,65 +802,3 @@ function StepInput({ sol, className, onClose }: { sol: Solution; className?: str
   )
 }
 
-// Cards filhos: lista com etapa, responsável e prazo, progresso e criação na hora (Enter).
-function ChildCards({ card, kids, canAdd }: { card: Card; kids: Card[]; canAdd: boolean }) {
-  const ctx = useProject()
-  const { t, fmt } = ctx.i18n
-  const [title, setTitle] = useState('')
-  useEffect(() => setTitle(''), [card.id])
-  if (!kids.length && !canAdd) return null
-  const done = card.childrenDone
-  const total = card.childrenTotal
-  const add = () => {
-    const v = title.trim()
-    if (v) api.createChild(card.projectId, card.id, v, ctx.via, () => setTitle(''))
-  }
-  return (
-    <section className="grid grid-cols-1 gap-2" aria-label={t('card.kids.title')}>
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">{t('card.kids.title')}</h3>
-        {total > 0 && (
-          <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Bar value={done} total={total} className="w-16" /> {t('card.kids.progress', { done, total })}
-          </span>
-        )}
-      </div>
-      {kids.length > 0 && (
-        <ul className="divide-y border-t">
-          {kids.map((k) => {
-            const late = k.stage < 4 && !!k.dueDate && k.dueDate < ctx.today
-            return (
-              <li key={k.id} className="flex min-h-10 items-center gap-3 py-1.5">
-                <span className={cn('size-2 shrink-0 rounded-full', k.stage === 4 ? 'bg-ok-fg' : k.stage === 5 ? 'bg-muted-2' : 'bg-brand')} aria-hidden="true" />
-                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => ctx.openCard(k.id)} aria-label={t('card.kids.open', { title: k.title })}>
-                  <span className={cn('block truncate text-sm', k.stage >= 4 && 'text-muted-foreground line-through decoration-muted-2')}>{k.title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {[ctx.stage(k.stage), k.childrenTotal ? t('board.childrenOf', { done: k.childrenDone, total: k.childrenTotal }) : null].filter(Boolean).join(' · ')}
-                  </span>
-                </button>
-                {k.dueDate && <span className={cn('text-xs whitespace-nowrap', late ? 'text-danger-2' : 'text-muted-foreground')}>{fmt(k.dueDate)}</span>}
-                <Faces people={peopleOf(ctx, k.ownerId ? [k.ownerId] : [])} />
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      {!kids.length && <p className="border-t pt-3 text-sm text-muted-foreground">{t('card.kids.empty')}</p>}
-      {canAdd && (
-        <Input
-          value={title}
-          className="h-9 bg-paper-3"
-          placeholder={t('card.kids.addHint')}
-          aria-label={t('card.kids.add')}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              add()
-            }
-          }}
-        />
-      )}
-    </section>
-  )
-}

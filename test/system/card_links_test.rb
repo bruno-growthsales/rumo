@@ -11,7 +11,9 @@ class CardLinksSystemTest < ApplicationSystemTestCase
   test "liga por busca, mostra o bloqueio e remove" do
     sign_in users(:one)
     visit project_path(@project, card: @a.id)
-    within("section[aria-label='Ligações']") do
+    # Ligações fica recolhida no painel; abre pelo título.
+    within("[role=dialog]") { click_on "Ligações" }
+    within("section[aria-label='Ligações'] section[aria-label='Ligações']") do
       fill_in "Card a ligar", with: "Implantar"
       click_on "Implantar sistema"
       assert_selector "li", text: "Bloqueia"
@@ -25,7 +27,8 @@ class CardLinksSystemTest < ApplicationSystemTestCase
     within("section[aria-label='Ideia']") { assert_selector "[data-testid=blocked-badge]", text: "Bloqueado por 1", count: 1 }
 
     visit project_path(@project, card: @b.id)
-    within("section[aria-label='Ligações']") do
+    # Card bloqueado já abre com as ligações à vista.
+    within("section[aria-label='Ligações'] section[aria-label='Ligações']") do
       assert_text "Bloqueado por"
       click_on "Remover ligação com Contratar fornecedor"
       assert_text "Nenhuma ligação"

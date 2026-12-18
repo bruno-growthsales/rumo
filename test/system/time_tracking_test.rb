@@ -12,6 +12,7 @@ class TimeTrackingTest < ApplicationSystemTestCase
   test "liga e para o cronômetro pela gaveta do card e pelo Fazer" do
     sign_in users(:one)
     visit project_path(@project, card: @card.id)
+    click_on "Horas lançadas"
     click_on "Ligar cronômetro em Pedidos se perdem"
     assert_text "Cronômetro ligado"
     assert_selector "button[aria-pressed=true][aria-label='Parar cronômetro de Pedidos se perdem']"
@@ -27,6 +28,7 @@ class TimeTrackingTest < ApplicationSystemTestCase
   test "lança horas à mão, edita a estimativa e vê a seção Tempo no BI" do
     sign_in users(:one)
     visit project_path(@project, card: @card.id)
+    click_on "Horas lançadas"
     fill_in "Estimativa em horas", with: "3"
     find_field("Estimativa em horas").send_keys(:enter)
     assert_text "de 3 h estimadas"

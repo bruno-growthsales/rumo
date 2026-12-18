@@ -1,20 +1,20 @@
 require "application_system_test_case"
 
-# Cards filhos criados na hora (Enter) e vistos no card, na lista e no quadro.
+# Subtarefas (cards filhos) criadas na hora (Enter) e vistos no card, na lista e no quadro.
 class SubtasksTest < ApplicationSystemTestCase
   setup do
     @project = build_project(admin: users(:one), lock_mode: "free")
     @card = @project.cards.create!(title: "Lançar app", area: @project.areas.first)
   end
 
-  test "cria card filho com Enter e vê na lista recuado sob o pai" do
+  test "cria subtarefa com Enter e vê na lista recuado sob o pai" do
     sign_in users(:one)
     visit project_path(@project, card: @card.id)
     within("[role=dialog]") do
-      find("input[aria-label='Novo card filho']").fill_in(with: "Tela de login\n")
-      within("section[aria-label='Cards filhos']") { assert_text "Tela de login" }
-      assert_field "Novo card filho", with: ""
-      assert_text "0 de 1 finalizados"
+      find("input[aria-label='Nova subtarefa']").fill_in(with: "Tela de login\n")
+      within("section[aria-label='Subtarefas']") { assert_text "Tela de login" }
+      assert_field "Nova subtarefa", with: ""
+      assert_text "0 de 1 concluídos"
     end
     child = @card.children.sole
     assert_equal [ "Tela de login", @project.id ], [ child.title, child.project_id ]
@@ -26,7 +26,7 @@ class SubtasksTest < ApplicationSystemTestCase
       assert_text "Lançar app"
       assert_no_text "Tela de login"
     end
-    find("label", text: "Mostrar cards filhos").click
+    find("label", text: "Mostrar subtarefas").click
     within("section[aria-label='Ideia']") { assert_text "Tela de login" }
 
     click_on "Lista"
@@ -42,8 +42,8 @@ class SubtasksTest < ApplicationSystemTestCase
     within("[role=dialog]") do
       click_on "Adicionar passo"
       find("input[aria-label='Novo passo em Página nova']").fill_in(with: "Escrever textos\n")
-      assert_selector "label", text: "Escrever textos"
-      find("label", text: "Escrever textos").click
+      assert_selector "[data-testid=step-row]", text: "Escrever textos"
+      find("button[role=checkbox][aria-label='Concluir Escrever textos']").click
     end
     assert_predicate sol.reload.steps.sole.reload, :done?
   end

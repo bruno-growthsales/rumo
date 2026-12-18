@@ -28,7 +28,8 @@ class TeamTest < ApplicationSystemTestCase
     end
 
     within("[role=dialog]") do
-      within("section[aria-label='Status']") do
+      click_on "Status"
+      within("section[aria-label='Status'] section[aria-label='Status']") do
         assert_text "Esperando acesso"
         click_on "No prazo"
         fill_in "Nota curta (opcional)", with: "Acesso liberado"
