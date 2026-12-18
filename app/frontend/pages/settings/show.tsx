@@ -30,7 +30,7 @@ type Smtp = {
 type Props = {
   tab: Tab
   permission: Permission
-  project: { id: number; name: string; iceMode: IceMode; prioritization: Prioritization; flow: Flow; lockMode: LockMode; staleDays: number; board: Board; areas: { id: number; name: string; uses: number }[]; members: Member[]; invitations: PendingInvitation[] }
+  project: { id: number; name: string; iceMode: IceMode; prioritization: Prioritization; flow: Flow; lockMode: LockMode; staleDays: number; board: Board; requireRootCause: boolean; areas: { id: number; name: string; uses: number }[]; members: Member[]; invitations: PendingInvitation[] }
   roles: Role[]
   colors: Color[]
   stageColors: Color[]
@@ -714,6 +714,14 @@ function ProjectTab({ project, flows, lockModes, prioritizations }: Props) {
                 ))}
               </select>
               <p id="pr-prio-hint" className="text-xs text-muted-foreground">{t('prioritization.hint')}</p>
+            </div>
+            <div className="flex items-start gap-2">
+              <input type="hidden" name="require_root_cause" value="0" />
+              <input id="pr-root-cause" type="checkbox" name="require_root_cause" value="1" defaultChecked={project.requireRootCause} className="mt-0.5 size-4 accent-brand" />
+              <div className="grid gap-0.5">
+                <Label htmlFor="pr-root-cause">{t('why.require')}</Label>
+                <p className="text-xs text-muted-foreground">{t('why.requireHint')}</p>
+              </div>
             </div>
             <div>
               <Button type="submit" disabled={processing}>

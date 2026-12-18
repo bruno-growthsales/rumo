@@ -44,6 +44,7 @@ export const es: Messages = {
     measure_start: 'inicio de la medición', measure_end: 'fin de la medición', finish_solutions: 'terminar las subtareas que vinieron de ideas', delivery: 'registrar la entrega',
     measure_over: 'llegar al fin de la medición, el {date}', result: 'resultado real', hit: 'si se cumplió la meta',
     blocked_by: 'terminar las tarjetas que bloquean el inicio', blocked_finish: 'terminar las tarjetas que bloquean el fin',
+    root_cause: 'llegar a la causa raíz (5 Porqués)',
   },
   todo: {
     noScore: 'Sin idea con puntaje', readyIdea: 'Tiene una idea para iniciar', planIncomplete: 'Plan incompleto', planReady: 'Plan listo para ejecutar',
@@ -140,6 +141,14 @@ export const es: Messages = {
     results: 'Meta y resultado', resultsNote: 'Tarjetas en medición y finalizadas', noResults: 'Ninguna tarjeta en medición o finalizada.', until: 'Hasta {date}', loose: 'Sin responsable o plazo', amongInUse: 'entre las en uso', area: 'Área', colInUse: 'En uso', avgIce: 'ICE medio', goals: 'Metas', allAreas: 'Todas las áreas', open: 'Problemas abiertos', inUse: 'Subtareas en curso', late: 'Atrasadas', hits: 'Metas cumplidas', ofInUse: '{pct}% de lo que está en uso', nothingInUse: 'nada en uso',
     ofDone: '{pct}% de las finalizadas', noneDone: 'ninguna finalizada', areas: 'Áreas', stages: 'Etapas', people: 'Personas', prio: 'Puntaje de lo que está en uso', perStage: 'Problemas en cada etapa',
     byDecision: 'Soluciones por decisión ICE', onTime: 'al día o sin plazo', lateLegend: 'atrasadas', delays: 'Mayores atrasos', sinceDue: 'Días desde el plazo', nothingLate: 'Nada atrasado.', noData: 'Sin datos.', unassigned: 'Sin responsable',
+  },
+  why: {
+    title: 'Causa raíz', hint: 'Pregunta "¿por qué?" hasta llegar al origen del problema, antes de proponer ideas.', ask: '¿Por qué?', nth: '¿Por qué? {n}',
+    addHint: '¿Por qué? Enter agrega el siguiente', addLabel: 'Agregar un porqué', limit: 'Llegaste a los 5 porqués.', empty: 'Todavía no hay porqués.',
+    mark: 'Marcar como causa raíz: {text}', unmark: 'Desmarcar causa raíz: {text}', remove: 'Quitar porqué: {text}', marked: 'Causa raíz',
+    lastCounts: 'Sin estrella, vale el último porqué.', reference: 'Causa raíz', edit: 'Editar porqués',
+    require: 'Exigir causa raíz para salir de Idea', requireHint: 'Solo en el flujo de problemas: la tarjeta necesita al menos un porqué (5 Porqués) para pasar a Planificación.',
+    log: { added: 'Porqué {n} agregado', changed: 'Porqué cambiado', removed: 'Porqué {n} quitado', root: 'Causa raíz' },
   },
   skip: { title: '¿Saltar a {stage}?', missing: 'Queda pendiente:', reason: '¿Por qué avanzar así?', reasonHint: 'La justificación queda en el historial de la tarjeta', confirm: 'Ir a {stage}' },
   links: {

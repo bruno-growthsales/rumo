@@ -62,7 +62,7 @@ class ProjectsController < ApplicationController
 
   def update
     return deny! unless permission.can_admin?
-    attrs = params.permit(:name, :ice_mode, :flow, :prioritization, :lock_mode, :status_stale_days).to_h
+    attrs = params.permit(:name, :ice_mode, :flow, :prioritization, :lock_mode, :status_stale_days, :require_root_cause).to_h
     if params[:board].present?
       board = params.require(:board).permit(list_columns: [], stages: [ %i[name color] ], column_names: Project::LIST_COLUMNS, ice_names: Project::ICE_KEYS).to_h
       # Formulário comum manda as etapas como hash indexado ("0" => {...}).

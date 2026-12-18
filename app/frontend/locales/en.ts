@@ -44,6 +44,7 @@ export const en: Messages = {
     measure_start: 'measurement start', measure_end: 'measurement end', finish_solutions: 'finish the subtasks from ideas', delivery: 'record the delivery',
     measure_over: 'reach the end of measurement, on {date}', result: 'actual result', hit: 'whether the goal was hit',
     blocked_by: 'finish the cards blocking the start', blocked_finish: 'finish the cards blocking the finish',
+    root_cause: 'find the root cause (5 Whys)',
   },
   todo: {
     noScore: 'No scored idea', readyIdea: 'Has an idea ready to start', planIncomplete: 'Plan incomplete', planReady: 'Plan ready to run',
@@ -140,6 +141,14 @@ export const en: Messages = {
     results: 'Goal and result', resultsNote: 'Cards being measured and finished', noResults: 'No cards being measured or finished.', until: 'Until {date}', loose: 'No owner or due date', amongInUse: 'among those in use', area: 'Area', colInUse: 'In use', avgIce: 'Avg. ICE', goals: 'Goals', allAreas: 'All areas', open: 'Open problems', inUse: 'Subtasks in progress', late: 'Late', hits: 'Goals hit', ofInUse: '{pct}% of what is in use', nothingInUse: 'nothing in use',
     ofDone: '{pct}% of finished', noneDone: 'none finished', areas: 'Areas', stages: 'Stages', people: 'People', prio: 'Score of what is in use', perStage: 'Problems per stage',
     byDecision: 'Solutions by ICE decision', onTime: 'on time or no due date', lateLegend: 'late', delays: 'Biggest delays', sinceDue: 'Days past due', nothingLate: 'Nothing late.', noData: 'No data.', unassigned: 'No owner',
+  },
+  why: {
+    title: 'Root cause', hint: 'Keep asking "why?" until you reach the origin of the problem, before proposing ideas.', ask: 'Why?', nth: 'Why? {n}',
+    addHint: 'Why? Enter adds the next one', addLabel: 'Add a why', limit: 'You reached 5 whys.', empty: 'No whys yet.',
+    mark: 'Mark as root cause: {text}', unmark: 'Unmark root cause: {text}', remove: 'Remove why: {text}', marked: 'Root cause',
+    lastCounts: 'Without a star, the last why counts.', reference: 'Root cause', edit: 'Edit whys',
+    require: 'Require a root cause to leave Idea', requireHint: 'Problems flow only: the card needs at least one why (5 Whys) to move to Planning.',
+    log: { added: 'Why {n} added', changed: 'Why changed', removed: 'Why {n} removed', root: 'Root cause' },
   },
   skip: { title: 'Skip to {stage}?', missing: 'Left behind:', reason: 'Why move on like this?', reasonHint: "The reason stays in the card's history", confirm: 'Go to {stage}' },
   links: {

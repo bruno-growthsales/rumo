@@ -16,6 +16,7 @@ class SettingsController < ApplicationController
       instantInvite: permission.can_instant_invite?,
       permission: permission.to_h,
       project: { id: project.id, name: project.name, iceMode: project.ice_mode, prioritization: project.prioritization, flow: project.flow, lockMode: project.lock_mode, staleDays: project.status_stale_days, board: project.board_payload,
+                 requireRootCause: project.require_root_cause,
                  areas: project.areas.map { |a| { id: a.id, name: a.name, uses: a.usage_count } }, members: ProjectSnapshot.new(project, Current.user).members,
                  invitations: permission.can_admin? ? invitations(project) : [] },
       roles: Membership::ROLES,

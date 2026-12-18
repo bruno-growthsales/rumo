@@ -33,6 +33,7 @@ es:
     hit: si se cumplió la meta
     blocked_by: terminar las tarjetas que bloquean el inicio
     blocked_finish: terminar las tarjetas que bloquean el fin
+    root_cause: llegar a la causa raíz (5 Porqués)
   templates:
     company:
       areas: [Comercial, Marketing, Finanzas, Operaciones, Atención al cliente, Personas, Administración]
@@ -157,6 +158,10 @@ es:
               before_start: no puede ser antes del inicio
             owner:
               not_member: no forma parte del proyecto
+        why:
+          attributes:
+            base:
+              limit: Llegó al límite de %{count} porqués
         card_link:
           attributes:
             to_card:
@@ -196,6 +201,8 @@ es:
         started_at: Inicio
         ended_at: Fin
         note: Nota
+      why:
+        body: "¿Por qué?"
       card:
         parent: Tarjeta padre
         starts_on: Inicio

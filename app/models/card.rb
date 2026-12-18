@@ -43,6 +43,8 @@ class Card < ApplicationRecord
   belongs_to :source_idea, class_name: "Solution", foreign_key: :solution_id, optional: true, inverse_of: :subtask
   # Passos antigos: viraram subtarefas (StepConversion). Sai junto com o modelo Step.
   has_many :steps, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :card
+  # 5 Porquês: a cadeia até a causa raiz (Why).
+  has_many :whys, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :card
   # Removidas (ainda dá pra desfazer); saem junto quando o card é apagado.
   has_many :discarded_solutions, -> { discarded }, class_name: "Solution", dependent: :destroy
   has_many :comments, -> { order(:created_at) }, dependent: :destroy
@@ -158,7 +160,7 @@ class Card < ApplicationRecord
     case at
     when "idea"
       # Sem nota no card (priorização desligada), a nota não é exigida.
-      scored? ? idea + [ req.("idea_scored", score.positive?) ] : idea
+      (scored? ? idea + [ req.("idea_scored", score.positive?) ] : idea) + root_cause_requirements(req)
     when "planning"
       [
         req.("choose_solution", used.any?),
@@ -189,7 +191,25 @@ class Card < ApplicationRecord
     ]
   end
 
+  # Causa raiz (5 Porquês): só no card raiz e com a opção do projeto ligada.
+  def root_cause_requirements(req)
+    project.require_root_cause? && root? ? [ req.("root_cause", root_why.present?, "root_cause") ] : []
+  end
+
   def root? = parent_id.nil?
+
+  # Causa raiz: o porquê marcado ou, sem marca, o último.
+  def root_why = whys.find(&:root) || whys.last
+  def root_cause = root_why&.body
+
+  # Próximo porquê da cadeia (até Why::LIMIT), com o registro no histórico.
+  def add_why!(body)
+    transaction do
+      why = whys.create!(body:, position: whys.size)
+      log!(kind: "acao", what: "why.added", from: why.number, to: why.body)
+      why
+    end
+  end
 
   def missing(today = Date.current) = requirements(today).reject { |r| r[:ok] }
 

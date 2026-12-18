@@ -23,6 +23,7 @@ import { DepsChip } from './links'
 import { AreaChip, OwnerChip, StageChip } from './chip'
 import { Outcome, REVEAL_FIELD } from './outcome'
 import { Fold, IdeaList, SubtaskTree, keepLocalEscape } from './card-parts'
+import { RootCause } from './root-cause'
 
 // Clicar no aviso (ex.: "Desfazer") não fecha o painel.
 const keepForToast = (e: { target: EventTarget | null; preventDefault: () => void }) => {
@@ -421,6 +422,10 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
 
               {canceled && <p className="rounded-lg bg-paper-2 px-4 py-3 text-sm text-ink-3">{t('card.canceled', { reason: c.cancelReason })}</p>}
 
+              {/* Causa raiz (5 Porquês): na Ideia, logo abaixo do problema (o título) e antes das ideias,
+                  para achar a origem antes de propor soluções. Subtarefa só mostra se já tiver porquês. */}
+              {!task && stage === 0 && (!c.parentId || c.whys.length > 0) && <RootCause card={c} missing={missField.has('root_cause')} />}
+
               {/* Lista única de subtarefas (em árvore) logo abaixo do título, com o "+" sempre à vista.
                   Ideias: nos problemas até o Planejamento; nas tarefas, só com a nota ligada no card. */}
               {!task && showsIdeas(c) && (!c.parentId || c.solutions.length > 0) && <IdeaList card={c} extra={<IceToggle card={c} scope={scope} />} />}
@@ -442,6 +447,9 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                 <TextField id="f-title" label={f('title')} field="title" value={c.title} card={c} missing={missField.has('title')} />
                 <TextField id="f-impact" label={f('impact')} field="impact" value={c.impact} card={c} missing={missField.has('impact')} />
               </StageBlock>}
+
+              {/* Depois da Ideia, a causa raiz fica junto da definição do problema: recolhida e só leitura. */}
+              {!task && stage >= 1 && (c.whys.length > 0 || (!c.parentId && c.canEdit && !canceled)) && <RootCause card={c} />}
 
               {/* Resultado esperado: só no card raiz dos problemas, a partir do Planejamento. */}
               {!task && !c.parentId && stage >= 1 && <Outcome card={c} missing={missField} />}

@@ -40,6 +40,11 @@ export const api = {
   check: (id: number, done: boolean, via?: string) => send('post', `/cards/${id}/check`, { done }, { via }),
   // Ordem das subtarefas irmãs.
   reorderChildren: (parentId: number, ids: number[], via?: string) => send('post', `/cards/${parentId}/reorder_children`, { ids }, { via }),
+  // 5 Porquês (Card#add_why!, Why#change!, #remove!, #mark_root!).
+  addWhy: (cardId: number, body: string, via?: string, onSuccess?: () => void) => send('post', `/cards/${cardId}/whys`, { body }, { via, onSuccess }),
+  updateWhy: (id: number, body: string, via?: string) => send('patch', `/whys/${id}`, { body }, { via }),
+  removeWhy: (id: number, via?: string) => send('delete', `/whys/${id}`, {}, { via }),
+  markRootWhy: (id: number, root: boolean, via?: string) => send('post', `/whys/${id}/root`, { root }, { via }),
   removeSolution: (id: number, via?: string) => send('delete', `/solutions/${id}`, {}, { via }),
   restoreSolution: (id: number, via?: string) => send('post', `/solutions/${id}/restore`, {}, { via }),
   markRead: (keys: string[], onFinish?: () => void) => send('post', '/notification_reads', { keys }, { onFinish }),
