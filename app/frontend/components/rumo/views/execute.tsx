@@ -13,6 +13,7 @@ import { Segmented } from '../segmented'
 import { Empty } from '../bits'
 import { Faces } from '../person'
 import { peopleOf, useProject } from '../context'
+import { BlockedBadge } from '../links'
 
 type Item = { c: Card; s: Solution }
 type Order = 'prioridade' | 'prazo' | 'hoje'
@@ -97,7 +98,10 @@ export function Execute({ cards }: { cards: Card[] }) {
           </button>
           <span className="hidden sm:block"><Faces people={peopleOf(ctx, c.ownerId ? [c.ownerId] : [])} need size="md" /></span>
           <span className="hidden sm:block" />
-          <span className={cn('col-start-2 row-start-2 text-sm sm:col-auto sm:row-auto', late || !c.dueDate || !c.ownerId ? 'text-danger-2' : 'text-ink-3')}>{txt}</span>
+          <span className={cn('col-start-2 row-start-2 text-sm sm:col-auto sm:row-auto', late || !c.dueDate || !c.ownerId ? 'text-danger-2' : 'text-ink-3')}>
+            {txt}
+            <BlockedBadge card={c} className="ml-2" />
+          </span>
           <span className="hidden sm:block" />
         </div>
       </section>
@@ -121,6 +125,7 @@ export function Execute({ cards }: { cards: Card[] }) {
           <span className="hidden text-sm text-ink-3 tabular-nums sm:block">{s.steps.length ? `${done}/${s.steps.length}` : ''}</span>
           <span className={cn('col-start-2 row-start-2 text-sm sm:col-auto sm:row-auto', st.hot ? 'text-danger-2' : 'text-ink-3')}>
             {s.blocked ? t('sol.blocked') : st.text}
+            <BlockedBadge card={c} className="ml-2" />
           </span>
           <button
             type="button"

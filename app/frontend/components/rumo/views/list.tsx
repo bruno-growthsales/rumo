@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Bar, DateRange, Pill } from '../bits'
 import { PeoplePicker } from '../person'
 import { areaName, useProject } from '../context'
+import { BlockedBadge } from '../links'
 
 const WIDTH: Record<string, string> = { etapa: '150px', ice: '56px', decisao: '100px', who: '96px', due: '160px', progresso: '130px', area: '150px', goal: '140px' }
 const VIA = 'list'
@@ -144,6 +145,7 @@ export function ListView({ cards }: { cards: Card[] }) {
             <button type="button" className="truncate text-left font-semibold hover:underline" onClick={() => ctx.openCard(c.id)}>
               {c.title}
             </button>
+            <BlockedBadge card={c} />
             {ctx.all && !depth && <span className="shrink-0 truncate text-xs text-muted-foreground">{ctx.scopeOf(c).name}</span>}
             {kids.length > 0 && <span className="shrink-0 font-mono text-xs text-muted-foreground" aria-label={t('n.children', { count: kids.length })}>{kids.length}</span>}
             {c.canEdit && c.stage < 3 && (

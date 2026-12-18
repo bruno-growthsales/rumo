@@ -32,6 +32,7 @@ export const es: Messages = {
     solutions_owner_due: 'responsable y plazo en cada solución en uso', owner: 'responsable de la tarjeta', exec_area: 'área que ejecuta', kpi: 'KPI', goal: 'meta',
     measure_start: 'inicio de la medición', measure_end: 'fin de la medición', finish_solutions: 'terminar las soluciones en uso', delivery: 'registrar la entrega',
     measure_over: 'llegar al fin de la medición, el {date}', result: 'resultado real', hit: 'si se cumplió la meta',
+    blocked_by: 'terminar las tarjetas que bloquean el inicio', blocked_finish: 'terminar las tarjetas que bloquean el fin',
   },
   todo: {
     noScore: 'Sin idea con puntaje', readyIdea: 'Tiene una idea para iniciar', planIncomplete: 'Plan incompleto', planReady: 'Plan listo para ejecutar',
@@ -53,6 +54,7 @@ export const es: Messages = {
     bi: { q: '¿Cómo vamos?', a: '{late}, {doing} en uso.', none: 'Nada atrasado', empty: 'Ninguna solución en uso.' },
   },
   n: {
+    blockedBy: { one: 'Bloqueada por 1', other: 'Bloqueada por {count}' },
     children: { one: '1 tarjeta hija', other: '{count} tarjetas hijas' },
     openChildren: { one: 'Cancelar también la tarjeta hija abierta', other: 'Cancelar también las {count} tarjetas hijas abiertas' },
     notChosen: { one: '1 no elegida', other: '{count} no elegidas' },
@@ -125,6 +127,12 @@ export const es: Messages = {
     byDecision: 'Soluciones por decisión ICE', onTime: 'al día o sin plazo', lateLegend: 'atrasadas', delays: 'Mayores atrasos', sinceDue: 'Días desde el plazo', nothingLate: 'Nada atrasado.', noData: 'Sin datos.', unassigned: 'Sin responsable',
   },
   skip: { title: '¿Saltar a {stage}?', missing: 'Queda pendiente:', reason: '¿Por qué avanzar así?', reasonHint: 'La justificación queda en el historial de la tarjeta', confirm: 'Ir a {stage}' },
+  links: {
+    title: 'Vínculos', add: 'Vincular a otra tarjeta', search: 'Buscar tarjeta por título…', searchLabel: 'Tarjeta a vincular', kind: 'Tipo de vínculo', type: 'Dependencia', lag: 'Holgura (días)', save: 'Vincular',
+    remove: 'Quitar vínculo con {title}', empty: 'Sin vínculos. Vincula tarjetas que dependen de esta o tratan del mismo tema.', hidden: 'Tarjeta de otro proyecto', noResults: 'No se encontraron tarjetas.', blockedBy: 'Bloqueada por', lagShort: '{lag} d',
+    kinds: { blocks: 'Bloquea', blocked_by: 'Bloqueada por', relates: 'Relacionada con', duplicates: 'Duplica', duplicated_by: 'Duplicada por' },
+    types: { fs: 'Fin → inicio', ss: 'Inicio → inicio', ff: 'Fin → fin', sf: 'Inicio → fin' },
+  },
   card: {
     kids: { title: 'Tarjetas hijas', add: 'Nueva tarjeta hija', addHint: 'Título de la tarjeta hija, Enter para crear', empty: 'Ninguna tarjeta hija. Divídela en partes con responsable y plazo propios.', progress: '{done} de {total} terminadas', parent: 'Dentro de', open: 'Abrir {title}' },
     period: 'Período',
@@ -143,6 +151,7 @@ export const es: Messages = {
     comments: 'Comentarios', commentHint: 'Escribe un comentario. Usa @Nombre para avisar a alguien.', send: 'Comentar', noComments: 'Ningún comentario todavía.', deleteComment: 'Borrar comentario',
   },
   log: {
+    link: { created: 'Vínculo creado', removed: 'Vínculo eliminado' },
     child: { created: 'Tarjeta hija creada' },
     skip: 'Etapa saltada', noReason: 'sin justificación', iceFollow: 'como el proyecto',
     created: 'Creada en', stage: 'Etapa',
