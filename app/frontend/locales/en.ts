@@ -18,7 +18,7 @@ export const en: Messages = {
   roles: {
     admin: ['Admin', 'Does everything, including users, areas, board and projects.'],
     gestor: ['Manager', 'Creates, plans, moves between stages and measures any card.'],
-    colaborador: ['Contributor', "Creates ideas and updates the cards they own. Doesn't move stages."],
+    colaborador: ['Contributor', 'Creates ideas, updates and moves the stage of the cards they created or own.'],
     leitor: ['Viewer', 'Follows along only.'],
   },
   colors: { cinza: 'Gray', azul: 'Blue', dourado: 'Gold', verde: 'Green', terracota: 'Terracotta', preto: 'Black' },
@@ -102,7 +102,7 @@ export const en: Messages = {
     noSteps: 'No steps.', readyWhen: 'Done when: {text}', blockedBtn: 'Stuck', unblock: 'Unblock', finish: 'Finish', seeSteps: 'Show steps', hideSteps: 'Hide steps',
   },
   measure: { empty: 'No cards measuring or finished yet.', noKpi: 'KPI not set', goal: 'Goal: {value}', real: 'Actual: {value}', period: 'Measuring: {value}', define: 'set it', left: '{days} left', ended: 'Ended on {date}', noHit: 'Not evaluated', record: 'Record result', recordFor: 'Record result of {title}', save: 'Save result' },
-  quick: { evidence: 'Evidence for confidence', missing: 'Missing: {list}.', discard: 'Discard', saveIdea: 'Save idea', saveSolution: 'Save solution', saveFirst: 'Save or discard what is open to move on.', seeCard: 'See card' },
+  quick: { scoreLater: 'You can save without scores and add them later, with the team.', evidence: 'Evidence for confidence', missing: 'Missing: {list}.', discard: 'Discard', saveIdea: 'Save idea', saveSolution: 'Save solution', saveFirst: 'Save or discard what is open to move on.', seeCard: 'See card' },
   help: {
     decide: 'Click an idea to score it.\nStart from {start}, wait from {wait}.\nOwner and dates come in planning.',
     do: 'The number is the ICE score.\nThe red line marks today, {date}.',
@@ -118,7 +118,9 @@ export const en: Messages = {
     ofDone: '{pct}% of finished', noneDone: 'none finished', areas: 'Areas', stages: 'Stages', people: 'People', prio: 'Score of what is in use', perStage: 'Problems per stage',
     byDecision: 'Solutions by ICE decision', onTime: 'on time or no due date', lateLegend: 'late', delays: 'Biggest delays', sinceDue: 'Days past due', nothingLate: 'Nothing late.', noData: 'No data.', unassigned: 'No owner',
   },
+  skip: { title: 'Skip to {stage}?', missing: 'Left behind:', reason: 'Why move on like this?', reasonHint: "The reason stays in the card's history", confirm: 'Go to {stage}' },
   card: {
+    jumpTo: 'Skip to {stage}', ice: { label: 'ICE', auto: 'Same as project ({state})', on: 'On', off: 'Off' },
     subtasks: 'Subtasks', noSubtasks: 'No subtasks yet. Break the task into parts if it helps.', 
     originLabel: 'Came from', childrenLabel: 'Led to', newFromHere: 'New problem from here', bornFrom: 'Comes from: {title}', optional: 'Optional fields', histKinds: { all: 'All', stages: 'Stages', solutions: 'Solutions', fields: 'Fields' }, back: 'Back one stage', goTo: 'Go to {stage}', history: 'History', prev: 'Previous card', next: 'Next card', more: 'More actions', backTo: 'Back to {stage}', cancel: 'Cancel card', reopen: 'Reopen as Idea',
     cancelTitle: 'Cancel this card?', reasonLabel: 'Reason for canceling', reasonHint: 'Why this will not be done', confirmCancel: 'Confirm cancellation', canceled: 'Canceled: {reason}', toGo: 'To move to {stage}, missing:', ready: 'Ready for {stage}.', moveTo: 'Move to {stage}',
@@ -133,8 +135,10 @@ export const en: Messages = {
     comments: 'Comments', commentHint: 'Write a comment. Use @Name to notify someone.', send: 'Comment', noComments: 'No comments yet.', deleteComment: 'Delete comment',
   },
   log: {
+    skip: 'Stage skipped', noReason: 'no reason', iceFollow: 'same as project',
     created: 'Created in', stage: 'Stage',
     field: {
+      ice_enabled: 'Card ICE',
       due_date: 'Due date', title: 'Problem', impact: 'Desired impact', area_id: 'Area', owner_id: 'Card owner', exec_area_id: 'Executing area', measure_start: 'Measurement start',
       measure_end: 'Measurement end', kpi: 'KPI', goal: 'Goal', pivot: 'If we miss the goal', result_real: 'Actual result', hit: 'Goal hit?', impediments: 'Impediments',
       delivery: 'Delivery', evidence_data: 'Evidence', learned: 'Lesson learned', cancel_reason: 'Cancel reason',
@@ -164,6 +168,7 @@ export const en: Messages = {
     },
   },
   newProblem: {
+    stage: 'Stage', newArea: 'New area…', newAreaName: 'New area name',
     titleTask: 'New task', subtitleTask: 'What needs to be done, by whom and by when.', whatTask: 'What is the task?', whatTaskHint: 'E.g. Send the proposal to the client', description: 'Description (optional)', due: 'Due date', firstSubtask: 'First subtask (optional)', haveSubtask: 'Break into subtasks', createTask: 'Create task', saveAndSubtasks: 'Save and add subtasks', 
     title: 'New problem', subtitle: 'Start with what bothers you. Solutions come later, as scored ideas.', what: 'What is the problem?', whatHint: 'E.g.: Invoices go overdue without any reminder',
     impact: 'Desired impact', impactHint: 'E.g.: Get more payments on time', area: 'Area', firstIdea: 'First idea (optional)', haveIdea: 'I already have an idea', create: 'Create problem', project: 'Project', saveAndIdeas: 'Save and add ideas',
@@ -202,6 +207,7 @@ export const en: Messages = {
       ice: 'ICE criteria', iceHint: 'Name each criterion after what this project prioritizes. Leave blank to use the language default.',
     },
     project: {
+      lock: 'Stage locks', lockHint: 'Applies to moving between stages and to creating cards straight into a stage.', locks: { strict: 'Locked: a card only advances when it has what the stage asks for', warn: 'Warn: stages can be skipped with a reason kept in the history', free: 'Free: cards move and start in any stage' },
       flow: 'How the project works', flows: { problems: 'Problems in stages: a card only advances when it has what the stage asks for', tasks: 'Tasks: cards move freely between stages' }, iceEnabled: 'Use ICE prioritization', iceEnabledHint: 'When off, ICE scores disappear from the screens and are no longer required.', name: 'Project name', ice: 'ICE score calculation', media: 'Average of the three criteria (0 to 10)', produto: 'Product I × C × E (0 to 1000)',
       import: 'Import ICE spreadsheet', importHint: 'CSV with one row per idea. Rows with the same problem become ideas of the same card.', importBtn: 'Import', template: 'Download spreadsheet template',
       remove: 'Remove project', removeHint: 'Deletes cards, solutions and history. There is no undo. Type the project name to confirm.', confirmName: 'Project name to confirm',

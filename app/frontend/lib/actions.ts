@@ -20,7 +20,8 @@ export function send(method: Method, url: string, data: Record<string, unknown> 
 export const api = {
   createCard: (projectId: number, data: Record<string, unknown>, via = 'new_problem') => send('post', `/projects/${projectId}/cards`, data, { via }),
   updateCard: (id: number, data: Record<string, unknown>, via?: string) => send('patch', `/cards/${id}`, data, { via }),
-  move: (id: number, stage: number, via?: string) => send('post', `/cards/${id}/move`, { stage }, { via }),
+  // reason: justificativa para pular o que a etapa pede (modo aviso).
+  move: (id: number, stage: number, via?: string, reason?: string, onSuccess?: () => void) => send('post', `/cards/${id}/move`, reason ? { stage, reason } : { stage }, { via, onSuccess }),
   cancel: (id: number, reason: string, via?: string, onSuccess?: () => void) => send('post', `/cards/${id}/cancel`, { reason }, { via, onSuccess }),
   // undo: volta para a etapa de antes do cancelamento (senão, Ideia).
   reopen: (id: number, via?: string, undo = false) => send('post', `/cards/${id}/reopen`, undo ? { undo: true } : {}, { via }),

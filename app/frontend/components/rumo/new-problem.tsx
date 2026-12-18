@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useForm } from '@inertiajs/react'
+import { router, useForm } from '@inertiajs/react'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,19 +8,34 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { CreatableProject } from '@/types'
 import { useProject } from './context'
 
-// Novo problema: o projeto, o que incomoda, o impacto desejado, a área e (opcional)
-// a primeira ideia. "Salvar e criar ideias" cria e já abre o modal rápido do card.
+// Novo problema: o projeto, o que incomoda, o impacto desejado, a área, a etapa
+// (fora do modo trava) e, opcional, a primeira ideia. Gestor cria área ali mesmo.
 export function NewProblem({ open, initialTitle = '', originId = null, projects, onClose }: { open: boolean; initialTitle?: string; originId?: number | null; projects: CreatableProject[]; onClose: () => void }) {
   const ctx = useProject()
   const { t } = ctx.i18n
-  const [withIdea, setWithIdea] = useState(true)
   const here = projects.some((p) => p.id === ctx.project.id) ? ctx.project.id : (projects[0]?.id ?? ctx.project.id)
-  const form = useForm({ project_id: here, title: '', impact: '', area_id: '', due_date: '', origin_card_id: '' as number | '', idea: { title: '' }, then: '' })
+  const form = useForm({ project_id: here, title: '', impact: '', area_id: '', due_date: '', stage: '0', origin_card_id: '' as number | '', idea: { title: '' } })
+  // Área nova digitada aqui: escolhida assim que voltar do servidor.
+  const [newArea, setNewArea] = useState<string | null>(null)
+  const [pendingArea, setPendingArea] = useState<string | null>(null)
   const origin = originId ? ctx.project.cards.find((c) => c.id === originId) : null
   const chosen = projects.find((p) => p.id === form.data.project_id)
   const areas = chosen?.areas ?? ctx.project.areas
   // Projeto em modo tarefas: textos de tarefa, prazo e subtarefa no lugar de ideia.
   const task = (chosen?.flow ?? ctx.project.flow) === 'tasks'
+  const anyStage = !!chosen?.anyStage
+  useEffect(() => {
+    const found = pendingArea && areas.find((a) => a.name === pendingArea)
+    if (!found) return
+    form.setData('area_id', String(found.id))
+    setPendingArea(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [areas, pendingArea])
+  const addArea = () => {
+    const name = newArea?.trim()
+    if (!name) return
+    router.post(`/projects/${form.data.project_id}/areas`, { name }, { preserveState: true, preserveScroll: true, onSuccess: () => { setPendingArea(name); setNewArea(null) } })
+  }
   useEffect(() => {
     if (open && initialTitle) form.setData('title', initialTitle)
     // Problema que nasce de outro card (ex.: o que sobrou de uma meta não atingida)
@@ -29,11 +44,11 @@ export function NewProblem({ open, initialTitle = '', originId = null, projects,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialTitle, originId])
 
-  const submit = (e: React.FormEvent | null, then = '') => {
-    e?.preventDefault()
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
     // O projeto vai no endereço; o servidor só aceita projetos da própria pessoa.
     // back: "todos" faz o servidor voltar para "Todos os projetos" em vez do projeto escolhido.
-    form.transform(({ project_id: _, due_date, ...d }) => ({ ...(withIdea && d.idea.title.trim() ? d : { ...d, idea: { title: '' } }), ...(task && due_date ? { due_date } : {}), then, ...(ctx.all ? { back: 'todos' } : {}) }))
+    form.transform(({ project_id: _, due_date, stage, ...d }) => ({ ...d, ...(task && due_date ? { due_date } : {}), ...(anyStage ? { stage } : {}), ...(ctx.all ? { back: 'todos' } : {}) }))
     form.post(`/projects/${form.data.project_id}/cards`, {
       headers: { 'X-Rumo-Via': 'new_problem' },
       preserveScroll: true,
@@ -71,7 +86,7 @@ export function NewProblem({ open, initialTitle = '', originId = null, projects,
             <div className="grid gap-1.5">
               <Label>{t('newProblem.project')}</Label>
               {/* A área depende do projeto: trocar o projeto limpa a área escolhida. */}
-              <Select value={String(form.data.project_id)} onValueChange={(v) => form.setData((d) => ({ ...d, project_id: Number(v), area_id: '' }))} disabled={!!originId || projects.length < 2}>
+              <Select value={String(form.data.project_id)} onValueChange={(v) => form.setData((d) => ({ ...d, project_id: Number(v), area_id: '', stage: '0' }))} disabled={!!originId || projects.length < 2}>
                 <SelectTrigger className="w-full bg-paper" aria-label={t('newProblem.project')}>
                   <SelectValue />
                 </SelectTrigger>
@@ -86,39 +101,72 @@ export function NewProblem({ open, initialTitle = '', originId = null, projects,
             </div>
             <div className="grid gap-1.5">
               <Label>{t('newProblem.area')}</Label>
-              <Select value={form.data.area_id} onValueChange={(v) => form.setData('area_id', v)}>
-                <SelectTrigger className="w-full bg-paper" aria-label={t('newProblem.area')}>
-                  <SelectValue placeholder={t('common.chooseArea')} />
+              {newArea === null ? (
+                <Select value={form.data.area_id} onValueChange={(v) => (v === 'new' ? setNewArea('') : form.setData('area_id', v))}>
+                  <SelectTrigger className="w-full bg-paper" aria-label={t('newProblem.area')}>
+                    <SelectValue placeholder={t('common.chooseArea')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {areas.map((a) => (
+                      <SelectItem key={a.id} value={String(a.id)}>
+                        {a.name}
+                      </SelectItem>
+                    ))}
+                    {chosen?.canAddArea && <SelectItem value="new">{t('newProblem.newArea')}</SelectItem>}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <div className="flex gap-2">
+                  <Input
+                    autoFocus
+                    value={newArea}
+                    aria-label={t('newProblem.newAreaName')}
+                    placeholder={t('newProblem.newAreaName')}
+                    onChange={(e) => setNewArea(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        addArea()
+                      } else if (e.key === 'Escape') {
+                        e.stopPropagation()
+                        setNewArea(null)
+                      }
+                    }}
+                  />
+                  <Button type="button" variant="outline" disabled={!newArea.trim()} onClick={addArea}>
+                    {t('common.add')}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+          {anyStage && (
+            <div className="grid gap-1.5">
+              <Label>{t('newProblem.stage')}</Label>
+              <Select value={form.data.stage} onValueChange={(v) => form.setData('stage', v)}>
+                <SelectTrigger className="w-full bg-paper sm:max-w-[260px]" aria-label={t('newProblem.stage')}>
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {areas.map((a) => (
-                    <SelectItem key={a.id} value={String(a.id)}>
-                      {a.name}
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <SelectItem key={i} value={String(i)}>
+                      {ctx.stage(i)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-          </div>
-          {withIdea ? (
-            <div className="grid gap-1.5">
-              <Label htmlFor="np-idea">{task ? t('newProblem.firstSubtask') : t('newProblem.firstIdea')}</Label>
-              <Input id="np-idea" value={form.data.idea.title} onChange={(e) => form.setData('idea', { title: e.target.value })} placeholder={t('sol.titlePlaceholder')} />
-            </div>
-          ) : (
-            <button type="button" className="justify-self-start text-sm text-muted-foreground underline-offset-2 hover:underline" onClick={() => setWithIdea(true)}>
-              {task ? t('newProblem.haveSubtask') : t('newProblem.haveIdea')}
-            </button>
           )}
+          <div className="grid gap-1.5">
+            <Label htmlFor="np-idea">{task ? t('newProblem.firstSubtask') : t('newProblem.firstIdea')}</Label>
+            <Input id="np-idea" value={form.data.idea.title} onChange={(e) => form.setData('idea', { title: e.target.value })} placeholder={t('sol.titlePlaceholder')} />
+          </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" variant="outline" disabled={form.processing || !form.data.title.trim()}>
+            <Button type="submit" disabled={form.processing || !form.data.title.trim()}>
               {task ? t('newProblem.createTask') : t('newProblem.create')}
-            </Button>
-            <Button type="button" disabled={form.processing || !form.data.title.trim()} onClick={() => submit(null, 'quick')}>
-              {task ? t('newProblem.saveAndSubtasks') : t('newProblem.saveAndIdeas')}
             </Button>
           </DialogFooter>
         </form>

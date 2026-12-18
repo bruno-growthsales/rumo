@@ -70,8 +70,8 @@ export function ListView({ cards }: { cards: Card[] }) {
     const task = scope.flow === 'tasks'
     const late = (c.stage === 2 && c.solutions.some((s) => lateSol(c, s, ctx.today))) || (!!c.dueDate && c.stage < 4 && c.dueDate < ctx.today)
     return {
-      etapa: <ColorSelect value={String(c.stage)} color={stageColor(c.stage)} options={stages} disabled={!scope.permission.canMove} label={t('list.stageOf', { title: c.title })} onChange={(v) => api.move(c.id, Number(v), VIA)} />,
-      ice: scope.iceEnabled ? <span className="text-sm tabular-nums">{nota(score, mode, locale)}</span> : null,
+      etapa: <ColorSelect value={String(c.stage)} color={stageColor(c.stage)} options={stages} disabled={!c.canMove} label={t('list.stageOf', { title: c.title })} onChange={(v) => api.move(c.id, Number(v), VIA)} />,
+      ice: c.ice ? <span className="text-sm tabular-nums">{nota(score, mode, locale)}</span> : null,
       decisao: null,
       who: task || c.stage > 0 ? <PeoplePicker members={scope.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={c.stage === 1 && !c.ownerId} disabled={!c.canEdit} label={t('card.fields.owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, VIA)} /> : null,
       due: late && due ? (
@@ -110,8 +110,8 @@ export function ListView({ cards }: { cards: Card[] }) {
       ) : (
         <ColorSelect value={s.inUse ? 'uso' : 'fila'} color={s.inUse ? 'azul' : 'cinza'} plain={!s.inUse} options={[['uso', t('sol.inUse')], ['fila', t('sol.queued')]]} disabled={!editable} label={t('list.usageOf', { title: s.title })} onChange={(v) => (v === 'uso') !== s.inUse && api.toggle(s.id, 'in_use', VIA)} />
       ),
-      ice: scope.iceEnabled ? <button type="button" className="text-sm tabular-nums hover:underline" onClick={() => ctx.editSolution(c, s)}>{nota(sc, mode, locale)}</button> : null,
-      decisao: !scope.iceEnabled ? null : <Pill color={DECISION_COLOR[decision(sc, mode)]}>{t(`decisions.${decision(sc, mode)}`)}</Pill>,
+      ice: c.ice ? <button type="button" className="text-sm tabular-nums hover:underline" onClick={() => ctx.editSolution(c, s)}>{nota(sc, mode, locale)}</button> : null,
+      decisao: !c.ice ? null : <Pill color={DECISION_COLOR[decision(sc, mode)]}>{t(`decisions.${decision(sc, mode)}`)}</Pill>,
       who: s.inUse || s.assigneeIds.length ? <PeoplePicker members={scope.members} value={s.assigneeIds} need={s.inUse && !s.done && !s.assigneeIds.length} disabled={!c.canEdit} onChange={(ids) => api.updateSolution(s.id, { assignee_ids: ids }, VIA)} /> : null,
       due:
         s.inUse || s.dueOn ? (

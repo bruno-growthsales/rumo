@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Deferred, Form, Head, Link, router, usePage } from '@inertiajs/react'
 import { Camera, Download, Info, KeyRound, LogOut, Mail, ShieldAlert, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
-import type { Board, Color, Flow, IceMode, LogEntry, Member, PendingInvitation, Permission, Role } from '@/types'
+import type { Board, Color, Flow, IceMode, LockMode, LogEntry, Member, PendingInvitation, Permission, Role } from '@/types'
 import { AppShell, PageHeading } from '@/layouts/app-shell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,7 +30,7 @@ type Smtp = {
 type Props = {
   tab: Tab
   permission: Permission
-  project: { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; flow: Flow; board: Board; areas: { id: number; name: string; uses: number }[]; members: Member[]; invitations: PendingInvitation[] }
+  project: { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; flow: Flow; lockMode: LockMode; board: Board; areas: { id: number; name: string; uses: number }[]; members: Member[]; invitations: PendingInvitation[] }
   roles: Role[]
   colors: Color[]
   stageColors: Color[]
@@ -44,6 +44,7 @@ type Props = {
   instantInvite: boolean
   smtp?: Smtp
   flows: Flow[]
+  lockModes: LockMode[]
   apiTokens: ApiToken[]
   mcpUrl: string
 }
@@ -657,7 +658,7 @@ function McpTokens({ tokens, url }: { tokens: ApiToken[]; url: string }) {
   )
 }
 
-function ProjectTab({ project, flows }: Props) {
+function ProjectTab({ project, flows, lockModes }: Props) {
   const { t } = useI18n()
   const [confirm, setConfirm] = useState('')
   return (
@@ -683,6 +684,15 @@ function ProjectTab({ project, flows }: Props) {
                   <option key={f} value={f}>{t(`settings.project.flows.${f}`)}</option>
                 ))}
               </select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="pr-lock">{t('settings.project.lock')}</Label>
+              <select id="pr-lock" name="lock_mode" defaultValue={project.lockMode} aria-describedby="pr-lock-hint" className="h-9 max-w-[560px] rounded-md border border-input bg-paper px-2 text-sm text-ink">
+                {lockModes.map((m) => (
+                  <option key={m} value={m}>{t(`settings.project.locks.${m}`)}</option>
+                ))}
+              </select>
+              <p id="pr-lock-hint" className="text-xs text-muted-foreground">{t('settings.project.lockHint')}</p>
             </div>
             <div className="flex items-start gap-2">
               {/* Desmarcado, o navegador não manda nada: o campo escondido manda o "0". */}

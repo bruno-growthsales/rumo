@@ -14,6 +14,7 @@ class ProjectSnapshot
       iceMode: @project.ice_mode,
       iceEnabled: @project.ice_enabled,
       flow: @project.flow,
+      lockMode: @project.lock_mode,
       board: @project.board_payload,
       areas: @project.areas.map { |a| { id: a.id, name: a.name, projectId: @project.id } },
       members: members,
@@ -24,7 +25,7 @@ class ProjectSnapshot
   # O que a visão "Todos os projetos" precisa do projeto de cada card: nome, modo ICE,
   # permissões e quem pode ser escolhido como responsável.
   def scope
-    { id: @project.id, name: @project.name, iceMode: @project.ice_mode, iceEnabled: @project.ice_enabled, iceNames: @project.ice_names, flow: @project.flow, permission: @permission.to_h, memberIds: @project.memberships.map(&:user_id) }
+    { id: @project.id, name: @project.name, iceMode: @project.ice_mode, iceEnabled: @project.ice_enabled, iceNames: @project.ice_names, flow: @project.flow, lockMode: @project.lock_mode, permission: @permission.to_h, memberIds: @project.memberships.map(&:user_id) }
   end
 
   def members
@@ -54,6 +55,9 @@ class ProjectSnapshot
         requirements: c.requirements(@today),
         commentCount: c.comments.size,
         canEdit: @permission.can_edit?(c),
+        canMove: @permission.can_move?(c),
+        # ice: vale para o card (o dele ou o do projeto); iceEnabled: a escolha do card (nil segue o projeto).
+        ice: c.ice?, iceEnabled: c.ice_enabled,
         solutions: c.solutions.map { |s| solution(s) }
       }
     end

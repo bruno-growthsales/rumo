@@ -9,6 +9,7 @@ import { CardDrawer } from '@/components/rumo/card-drawer'
 import { SolutionEditor } from '@/components/rumo/solution-editor'
 import { QuickCard } from '@/components/rumo/quick-card'
 import { NewProblem } from '@/components/rumo/new-problem'
+import { SkipDialog, type Skip } from '@/components/rumo/skip-dialog'
 import { CommandSearch } from '@/components/rumo/command-search'
 import { Board, type Order } from '@/components/rumo/views/board'
 import { ListView } from '@/components/rumo/views/list'
@@ -69,13 +70,17 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   const [editing, setEditing] = useState<{ cardId: number; solutionId: number | null } | null>(null)
   const [newProblem, setNewProblem] = useState<string | null>(null)
   const [quick, setQuick] = useState<{ id: number; add: boolean } | null>(null)
+  // Pular etapa no modo aviso: pede a justificativa do que fica para trás.
+  const [skip, setSkip] = useState<Skip | null>(null)
   const [originId, setOriginId] = useState<number | null>(null)
   // Fila "Resolver pendências": passa card a card pelo modal rápido.
   const [queue, setQueue] = useState<{ items: Pending[]; i: number } | null>(null)
   const scopes = useMemo(() => makeScopes(project, permission), [project, permission])
   const modeOf = useCallback((c: Card) => scopes.get(c.projectId)?.iceMode ?? project.iceMode, [scopes, project.iceMode])
-  const iceOf = useCallback((c: Card) => scopes.get(c.projectId)?.iceEnabled ?? project.iceEnabled, [scopes, project.iceEnabled])
+  const iceOf = useCallback((c: Card) => c.ice, [])
   const taskOf = useCallback((c: Card) => (scopes.get(c.projectId)?.flow ?? project.flow) === 'tasks', [scopes, project.flow])
+  // ICE em algum projeto ou card da tela (cada card pode ligar o seu).
+  const anyIce = project.iceEnabled || project.cards.some((c) => c.ice)
   // Textos de resumo usam o modo do projeto (ou o padrão, juntando projetos).
   const mode = project.iceMode
 
@@ -87,7 +92,9 @@ export default function ProjectShow({ view, combined = [], permission, project, 
       toast(t('flashMoved', { stage: stage(moved.to) }), { action: { label: t('undo'), onClick: () => api.move(moved.cardId, moved.from, 'board') } })
     }
     // Etapa recusada por requisito: o modal rápido mostra o que falta (como no design).
-    if (refused) setQuick({ id: refused.cardId, add: false })
+    // No modo aviso, o servidor pede justificativa para pular.
+    if (refused?.reason) setSkip({ cardId: refused.cardId, to: refused.to, missing: refused.missing ?? [], via: VIA[view] })
+    else if (refused) setQuick({ id: refused.cardId, add: false })
     // "Salvar e criar ideias": o card novo abre direto no modal rápido.
     if (created) setQuick({ id: created, add: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,7 +124,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
       scopeOf,
       modeOf,
       iceOf,
-      ice: project.iceEnabled,
+      ice: anyIce,
       taskOf,
       tasks: project.flow === 'tasks',
       today,
@@ -137,7 +144,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
     }
     // i18n muda junto com o idioma
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project, permission, scopes, modeOf, iceOf, taskOf, all, base, today, meId, view, i18n.locale])
+  }, [project, permission, scopes, modeOf, iceOf, taskOf, all, base, today, meId, view, i18n.locale, anyIce])
 
   const lookup = { areaName: (id: number | null) => (id ? ctx.areas.get(id)?.name ?? '' : ''), memberName: (id: number) => ctx.members.get(id)?.name ?? '', modeOf, today }
   const live = project.cards.filter((c) => c.stage !== 5)
@@ -222,7 +229,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
 
   return (
     <ProjectContext.Provider value={ctx}>
-      <AppShell projectId={settingsId} all={all} combined={combined} noIce={!project.iceEnabled} newLabel={project.flow === 'tasks' ? t('nav.newTask') : undefined} tab={view} onNewProblem={permission.canCreate ? () => setNewProblem('') : undefined}>
+      <AppShell projectId={settingsId} all={all} combined={combined} noIce={!anyIce} newLabel={project.flow === 'tasks' ? t('nav.newTask') : undefined} tab={view} onNewProblem={permission.canCreate ? () => setNewProblem('') : undefined}>
         <Head title={project.name} />
         <PageHeading question={screens[view][0]} answer={screens[view][1]} help={HELP[view]}>
           {/* Como no design: busca na linha do título, à direita, junto dos controles da tela. */}
@@ -267,6 +274,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
           onClose={closeQuick}
           queue={queueItem && queue ? { pos: queue.i + 1, total: queue.items.length, item: queueItem, onNext: nextInQueue } : undefined}
         />
+        <SkipDialog skip={skip} card={skip ? (project.cards.find((c) => c.id === skip.cardId) ?? null) : null} onClose={() => setSkip(null)} />
         <SolutionEditor card={editCard} solution={editSol} open={!!editing} onClose={() => setEditing(null)} />
         {permission.canCreate && <NewProblem open={newProblem !== null} initialTitle={newProblem ?? ''} originId={originId} projects={createIn} onClose={() => { setNewProblem(null); setOriginId(null) }} />}
         <CommandSearch onNewProblem={permission.canCreate ? (x) => setNewProblem(x) : undefined} />

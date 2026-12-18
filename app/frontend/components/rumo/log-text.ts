@@ -9,10 +9,18 @@ export function logText(i18n: I18n, e: LogEntry, stage: (n: number) => string) {
   const value = (v: string | null) => {
     if (v === null || v === '') return ''
     if (e.what === 'stage' || e.what === 'created') return stage(Number(v))
+    if (e.what === 'field.ice_enabled') return t(v === 'true' ? 'card.ice.on' : 'card.ice.off')
     if (e.what === 'field.hit') return t(`hits.${v}` as Key)
     if (e.what === 'solution.usage') return t(`log.usage.${v}` as Key)
     return dates(v)
   }
+  // Etapa pulada: o que ficou para trás (chaves de requisito) e a justificativa, como digitada.
+  if (e.what === 'stage.skip') {
+    const keys = (e.from ?? '').split(',').filter(Boolean)
+    return { label: t('log.skip'), from: keys.map((k) => t(`req.${k}` as Key)).join(', '), to: e.to ?? t('log.noReason') }
+  }
+  // ICE do card vazio: volta a seguir o projeto.
+  if (e.what === 'field.ice_enabled' && !e.to) return { label, from: value(e.from), to: t('log.iceFollow') }
   const from = value(e.from)
   const to = value(e.to) || (e.from ? t('log.empty') : '')
   return { label: label.startsWith('log.') ? e.what : label, from, to }

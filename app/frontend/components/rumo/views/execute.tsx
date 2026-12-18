@@ -85,7 +85,7 @@ export function Execute({ cards }: { cards: Card[] }) {
       <section className="border-b">
         <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_3rem_minmax(9rem,auto)_2rem]">
           <span className="col-start-1 row-start-1 flex justify-center sm:col-auto sm:row-auto">
-            <Checkbox id={id} disabled={!ctx.scopeOf(c).permission.canMove} onCheckedChange={() => api.move(c.id, 4, 'do')} aria-label={t('execute.finishTask', { title: c.title })} />
+            <Checkbox id={id} disabled={!c.canMove} onCheckedChange={() => api.move(c.id, 4, 'do')} aria-label={t('execute.finishTask', { title: c.title })} />
           </span>
           <button type="button" onClick={() => ctx.openCard(c.id)} className="col-start-2 row-start-1 min-w-0 text-left sm:col-auto sm:row-auto">
             <span className="block truncate text-[15px] font-medium">{c.title}</span>

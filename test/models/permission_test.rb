@@ -15,7 +15,7 @@ class PermissionTest < ActiveSupport::TestCase
     assert p.can_edit?(@card)
   end
 
-  test "colaborador edita ideias e os cards em que participa, mas não muda de etapa" do
+  test "colaborador edita ideias e os cards em que participa; fora deles não muda de etapa" do
     p = Permission.new(users(:two), @project)
     assert_not p.can_move?
     assert_not p.can_edit?(@card)
@@ -23,6 +23,33 @@ class PermissionTest < ActiveSupport::TestCase
     assert p.can_edit?(@card.reload)
     idea = @project.cards.create!(title: "Nova", area: @project.areas.first)
     assert p.can_edit?(idea)
+  end
+
+  test "quem participa do card muda de etapa, mas só gestor cancela" do
+    p = Permission.new(users(:two), @project)
+    @card.update!(owner: users(:two))
+    assert p.can_move?(@card)
+    assert_not p.can_cancel?(@card)
+    assert_not p.can_move?
+  end
+
+  test "quem criou o card edita em qualquer etapa" do
+    p = Permission.new(users(:two), @project)
+    @card.update_columns(creator_id: users(:two).id)
+    assert p.can_edit?(@card.reload)
+    assert p.can_move?(@card)
+  end
+
+  test "leitor não muda de etapa nem sendo responsável" do
+    @card.update!(owner: @viewer)
+    assert_not Permission.new(@viewer, @project).can_move?(@card)
+  end
+
+  test "gestor cria área; colaborador não" do
+    gestor = User.create!(name: "Gil Gestor", email_address: "gil@example.com", password: "password123")
+    @project.memberships.create!(user: gestor, role: "gestor", accepted_at: Time.current)
+    assert Permission.new(gestor, @project).can_add_area?
+    assert_not Permission.new(users(:two), @project).can_add_area?
   end
 
   test "leitor só acompanha" do

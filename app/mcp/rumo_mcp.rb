@@ -4,9 +4,12 @@ module RumoMcp
   INSTRUCTIONS = <<~TEXT.freeze
     Rumo organizes work as cards (problems or tasks) that move through stages:
     0 idea, 1 planning, 2 executing, 3 measuring, 4 finished (5 canceled).
-    Each project has a flow: "problems" (a card only advances when its requirements are met;
-    move_task reports what is missing) or "tasks" (cards move freely). Projects with ice_enabled
-    prioritize ideas/subtasks with ICE (impact, confidence, ease from 1 to 10).
+    Each project has a flow: "problems" (stages ask for requirements) or "tasks" (no requirements),
+    and a lock_mode: "strict" (a card only advances when its requirements are met; move_task reports
+    what is missing), "warn" (a card may skip stages, but skipping requirements needs a reason) or
+    "free" (cards move freely). Outside strict, create_task can start a card in any stage.
+    Projects with ice_enabled prioritize ideas/subtasks with ICE (impact, confidence, ease from 1 to 10);
+    each task may turn ICE on or off for itself (ice_enabled).
     Cards have subtasks (called ideas in the idea stage and solutions afterwards) with assignees,
     dates and steps. Start with list_projects to learn ids, stages, areas and members.
     Every change is recorded in the project's tamper-evident history with origin "mcp" and

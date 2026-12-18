@@ -1,7 +1,7 @@
 module RumoMcp
   class CreateTask < MCP::Tool
     tool_name "create_task"
-    description "Create a task (card) in the idea stage of a project. Optionally set description, area, owner, due date and a first subtask/idea."
+    description "Create a task (card) in a project. It starts in the idea stage unless you pass stage (allowed when the project's lock_mode is warn or free, or its flow is tasks). Optionally set description, area, owner, due date, ICE on/off and a first subtask/idea."
     input_schema(
       properties: {
         project_id: { type: "integer" },
@@ -10,7 +10,9 @@ module RumoMcp
         area_id: { type: "integer" },
         owner_id: { type: "integer", description: "A member of the project" },
         due_date: { type: "string", format: "date", description: "YYYY-MM-DD" },
-        first_subtask: { type: "string", description: "Title of a first idea/subtask" }
+        first_subtask: { type: "string", description: "Title of a first idea/subtask" },
+        stage: { type: %w[string integer], description: "0-4 or idea, planning, executing, measuring, finished (default idea; strict projects only accept idea)" },
+        ice_enabled: { type: "boolean", description: "Turn ICE scoring on or off for this task (default: follow the project)" }
       },
       required: %w[project_id title]
     )

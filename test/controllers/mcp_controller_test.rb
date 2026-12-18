@@ -80,6 +80,39 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert data["missing"].any?
   end
 
+  test "aviso: move_task pede reason para pular e aceita com ela" do
+    @project.update!(lock_mode: "warn")
+    error, message = call_tool("move_task", id: @card.id, stage: "executing")
+    assert error
+    assert_match "reason", message
+    assert @card.reload.idea?
+
+    error, data = call_tool("move_task", id: @card.id, stage: "executing", reason: "Pedido da diretoria")
+    assert_not error, data
+    assert data["reached_target"]
+    assert data["skipped"].any?
+    assert_equal "Pedido da diretoria", @card.activity_logs.find_by!(what: "stage.skip").to_value
+  end
+
+  test "create_task nasce na etapa pedida e com ICE do card" do
+    @project.update!(lock_mode: "free")
+    error, data = call_tool("create_task", project_id: @project.id, title: "Já em medição", stage: "measuring", ice_enabled: false)
+    assert_not error, data
+    assert_equal "measuring", data["stage"]["key"]
+    assert_equal false, data["ice_enabled"]
+    assert_equal false, data["fields"]["ice_enabled"]
+
+    error, data = call_tool("update_task", id: data["id"], ice_enabled: nil)
+    assert_not error, data
+    assert data["ice_enabled"], "volta a seguir o projeto"
+  end
+
+  test "create_task no modo trava recusa outra etapa" do
+    error, message = call_tool("create_task", project_id: @project.id, title: "Pulando", stage: 2)
+    assert error
+    assert_match "strict", message
+  end
+
   test "leitor não age" do
     @alien.memberships.create!(user: users(:one), role: "leitor", accepted_at: Time.current)
     error, message = call_tool("update_task", id: @secret.id, title: "Mudou")

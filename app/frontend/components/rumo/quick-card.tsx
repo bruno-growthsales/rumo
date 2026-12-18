@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Info, Plus } from 'lucide-react'
 import type { Card } from '@/types'
 import { api } from '@/lib/actions'
-import { byRank, decision, iceText, nota, pendings, reqText, solScore, type Pending } from '@/lib/rumo'
+import { byRank, decision, iceText, nota, pendings, solScore, type Pending } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { IceSliders, type Ice } from './ice'
 import { DateRange } from './bits'
 import { PeoplePicker } from './person'
-import { TextField } from './card-drawer'
+import { MissingLinks, TextField, goToRequirement } from './card-drawer'
 import { useProject } from './context'
 
 const EMPTY: { title: string; ice: Ice; evidence: string } = { title: '', ice: [0, 0, 0], evidence: '' }
@@ -52,14 +52,24 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
   const scope = ctx.scopeOf(c)
   const mode = scope.iceMode
   // Sem ICE, nada de notas; no modo tarefas, subtarefas sem escolha e sem campos de etapa.
-  const ice = scope.iceEnabled
+  const ice = c.ice
   const task = scope.flow === 'tasks'
+  const skips = task || scope.lockMode !== 'strict'
   const dirty = !!draft.title.trim() || draft.ice.some(Boolean) || !!draft.evidence.trim()
-  const lacks = [!draft.title.trim() && t('sol.missingName'), ice && draft.ice.some((v) => !v) && t('sol.missingScores')].filter(Boolean) as string[]
+  // Ideia rápida salva só com o nome; as notas podem vir depois, com o time.
+  const lacks = [!draft.title.trim() && t('sol.missingName')].filter(Boolean) as string[]
+  const noScores = ice && draft.title.trim() && draft.ice.some((v) => !v)
   const miss = c.requirements.filter((r) => !r.ok)
   const missing = (field: string) => miss.some((r) => r.field === field)
   const next = ctx.stage(c.stage + 1)
   const why = queue?.item ?? pendings([c], () => mode, ctx.today, () => ice)[0]
+  // Item do "falta": fecha o modal e leva ao campo no card ou abre a ideia/solução.
+  const pick = (r: Card['requirements'][number]) => {
+    if (document.querySelector(`[data-field="${r.field}"]`)) return goToRequirement(r, c, ctx.editSolution)
+    onClose()
+    if (r.field) ctx.openCard(c.id)
+    else goToRequirement(r, c, ctx.editSolution)
+  }
   const sols = [...c.solutions].sort((a, b) => Number(b.inUse) - Number(a.inUse) || byRank(mode)(a, b))
   const canAdd = c.canEdit && c.stage < 3
   const showForm = canAdd && (c.stage === 0 || adding)
@@ -82,7 +92,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
   }
 
   const areaField = (field: 'area_id' | 'exec_area_id', value: number | null, label: string) => (
-    <div className="grid gap-1.5">
+    <div className="grid gap-1.5" data-field={field}>
       <Label className={cn(missing(field) && 'text-danger-2')}>{label}</Label>
       <Select value={value ? String(value) : ''} onValueChange={(v) => api.updateCard(c.id, { [field]: v }, via)} disabled={!c.canEdit}>
         <SelectTrigger className="w-full bg-paper-3" aria-label={label} aria-invalid={missing(field) || undefined}>
@@ -99,7 +109,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
     </div>
   )
   const measure = (
-    <div className="grid gap-1.5">
+    <div className="grid gap-1.5" data-field="measure_end">
       <Label className={cn((missing('measure_start') || missing('measure_end')) && 'text-danger-2')}>{f('measure')}</Label>
       <div className="flex h-9 items-center">
         <DateRange name={f('measure')} start={c.measureStart} end={c.measureEnd} need={missing('measure_end')} onChange={c.canEdit ? (a, b) => api.updateCard(c.id, { measure_start: a, measure_end: b }, via) : undefined} />
@@ -119,7 +129,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
     ) : c.stage === 1 ? (
       <>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-1.5">
+          <div className="grid gap-1.5" data-field="owner_id">
             <Label className={cn(missing('owner_id') && 'text-danger-2')}>{f('owner')}</Label>
             <div className="flex h-9 items-center gap-2">
               <PeoplePicker members={ctx.project.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={missing('owner_id')} disabled={!c.canEdit} label={f('owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, via)} />
@@ -143,7 +153,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
       <>
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField id="q-real" label={f('real')} hint={c.goal ? `${f('realHint')} · ${f('goal')}: ${c.goal}` : f('realHint')} field="result_real" value={c.resultReal} card={c} missing={missing('result_real')} via={via} />
-          <div className="grid gap-1.5">
+          <div className="grid gap-1.5" data-field="hit">
             <span className={cn('text-sm font-medium', missing('hit') && 'text-danger-2')}>{f('hit')}</span>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={f('hit')}>
               {(['hit', 'missed'] as const).map((h) => (
@@ -197,7 +207,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
                   </button>
                 )}
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="min-w-0 flex-1 basis-full text-sm text-muted-foreground sm:basis-0">{lacks.length ? t('quick.missing', { list: lacks.join(', ') }) : ''}</span>
+                  <span className="min-w-0 flex-1 basis-full text-sm text-muted-foreground sm:basis-0">{lacks.length ? t('quick.missing', { list: lacks.join(', ') }) : noScores ? t('quick.scoreLater') : ''}</span>
                   <Button variant="ghost" disabled={!dirty && c.stage === 0} onClick={() => { setDraft(EMPTY); if (c.stage > 0) setAdding(false) }}>
                     {t('quick.discard')}
                   </Button>
@@ -251,7 +261,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
         <div className="mt-2 grid gap-3 border-t px-4 py-4 sm:px-6">
           {(dirty || (c.stage < 4 && miss.length > 0)) && (
             <p className="text-sm text-muted-foreground">
-              {dirty ? t('quick.saveFirst') : `${t('card.toGo', { stage: next })} ${miss.map((m) => reqText(ctx.i18n, m)).join(', ')}.`}
+              {dirty ? t('quick.saveFirst') : <>{t('card.toGo', { stage: next })} <MissingLinks card={c} miss={miss} onPick={pick} />.</>}
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -264,8 +274,8 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
                   {queue.pos < queue.total ? t('queue.next') : t('queue.finish')}
                 </Button>
               )}
-              {scope.permission.canMove && c.stage < 4 && (
-                <Button disabled={dirty || miss.length > 0} onClick={advance}>
+              {c.canMove && c.stage < 4 && (
+                <Button disabled={dirty || (miss.length > 0 && !skips)} onClick={advance}>
                   {t('card.goTo', { stage: next })}
                 </Button>
               )}

@@ -22,6 +22,8 @@ class AllProjectsSnapshot
       # A tela mostra ICE se algum projeto usa; e vira lista de tarefas se todos forem tarefas.
       iceEnabled: parts.any? { |h| h[:iceEnabled] },
       flow: parts.all? { |h| h[:flow] == "tasks" } ? "tasks" : "problems",
+      # Só um padrão: o cliente usa o modo de trava do projeto de cada card.
+      lockMode: Project.new.lock_mode,
       # Cada projeto pode ter nomes e cores próprios nas etapas; juntos, valem os padrões.
       board: Project.new.board_payload,
       areas: parts.flat_map { |h| h[:areas] },
@@ -35,6 +37,6 @@ class AllProjectsSnapshot
   # Permissão da tela inteira: cria se puder criar em algum projeto. Ordem manual e papel
   # não fazem sentido juntando projetos; mover e editar valem por card.
   def permission
-    { role: nil, admin: false, manager: false, canCreate: @permissions.any?(&:can_create?), canMove: @permissions.any?(&:can_move?) }
+    { role: nil, admin: false, manager: false, canCreate: @permissions.any?(&:can_create?), canMove: @permissions.any?(&:can_move?), canCancel: false }
   end
 end

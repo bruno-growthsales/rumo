@@ -50,7 +50,7 @@ class BoardTest < ApplicationSystemTestCase
     assert_equal 1, @project.cards.find_by(title: "Boletos vencem sem aviso").solutions.count
   end
 
-  test "cria o problema em outro projeto e já abre o modal rápido pra anotar ideias" do
+  test "cria o problema em outro projeto e já abre o card" do
     other = build_project(admin: users(:two), gestor: users(:one))
     other.update!(name: "Financeiro")
     sign_in users(:one)
@@ -62,18 +62,11 @@ class BoardTest < ApplicationSystemTestCase
     find("[role=option]", text: "Financeiro").click
     within("[role=dialog]") { find("[aria-label='Área']").click }
     find("[role=option]", text: other.areas.first.name).click
-    click_on "Salvar e criar ideias"
+    click_on "Criar problema"
     assert_selector "[role=dialog] h2", text: "Notas fiscais atrasam"
     card = other.cards.find_by!(title: "Notas fiscais atrasam")
     assert_equal other.areas.first, card.area
     assert_equal "/projects/#{other.id}", page.current_path
-
-    # O modal rápido já está pronto pra primeira ideia.
-    fill_in "Nova ideia", with: "Emitir na hora da venda"
-    all("[role=dialog] [role=slider]").each { |s| 7.times { s.send_keys(:right) } }
-    click_on "Salvar ideia"
-    assert_selector "[role=dialog]", text: "Emitir na hora da venda"
-    assert_equal [ "Emitir na hora da venda" ], card.solutions.reload.map(&:title)
   end
 
   test "mudança de etapa recusada abre o modal rápido com o que falta" do

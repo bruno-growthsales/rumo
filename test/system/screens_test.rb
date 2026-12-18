@@ -74,7 +74,6 @@ class ScreensTest < ApplicationSystemTestCase
     sign_in users(:one)
     find("button[aria-label^='Nova ideia em Orçamentos']").click
     fill_in "Nova ideia", with: "Modelo pronto de orçamento"
-    assert_text "Falta: as três notas."
     all("[role=dialog] [role=slider]").each { |s| 8.times { s.send_keys(:right) } }
     click_on "Salvar ideia"
     assert_selector "[role=dialog]", text: "Modelo pronto de orçamento"

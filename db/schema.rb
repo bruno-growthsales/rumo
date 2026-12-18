@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -104,6 +104,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.date "due_date"
+    t.boolean "ice_enabled"
     t.index ["area_id"], name: "index_cards_on_area_id"
     t.index ["creator_id"], name: "index_cards_on_creator_id"
     t.index ["exec_area_id"], name: "index_cards_on_exec_area_id"
@@ -170,6 +171,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_120000) do
     t.jsonb "board", default: {}, null: false
     t.string "flow", default: "problems", null: false
     t.boolean "ice_enabled", default: true, null: false
+    t.string "lock_mode", default: "warn", null: false
   end
 
   create_table "sessions", force: :cascade do |t|
