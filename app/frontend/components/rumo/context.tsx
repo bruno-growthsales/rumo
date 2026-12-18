@@ -23,7 +23,7 @@ export type Ctx = {
   // Modo ICE, permissões, pessoas e áreas vêm sempre do projeto do card.
   scopeOf: (card: Card) => Scope
   modeOf: (card: Card) => IceMode
-  // ICE ligado no projeto do card; ice: em algum projeto da tela.
+  // ICE ligado no card (o dele ou o do projeto); ice: em algum projeto da tela.
   iceOf: (card: Card) => boolean
   ice: boolean
   // Card de projeto em modo tarefas (sem travas, com prazo próprio).
@@ -46,7 +46,7 @@ export function useProject() {
 
 // Escopos por projeto. Num projeto só, o escopo é ele mesmo com a permissão da página.
 export function makeScopes(project: Project, permission: Permission): Map<number, Scope> {
-  const list: ProjectScope[] = project.projects ?? [{ id: project.id, name: project.name, iceMode: project.iceMode, iceEnabled: project.iceEnabled, iceNames: project.board.iceNames, flow: project.flow, permission, memberIds: project.members.map((m) => m.id) }]
+  const list: ProjectScope[] = project.projects ?? [{ id: project.id, name: project.name, iceMode: project.iceMode, iceEnabled: project.iceEnabled, iceNames: project.board.iceNames, flow: project.flow, lockMode: project.lockMode, permission, memberIds: project.members.map((m) => m.id) }]
   return new Map(
     list.map((p) => {
       const ids = new Set(p.memberIds)

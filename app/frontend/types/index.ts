@@ -9,7 +9,8 @@ export type FlashData = {
   canceled?: { cardId: number; message: string }
   removed?: { solutionId: number; message: string }
   // Mudança de etapa recusada por requisito: abre o modal rápido do card.
-  refused?: { cardId: number; to: number }
+  // reason: o projeto (modo aviso) pede justificativa para pular o que falta (missing).
+  refused?: { cardId: number; to: number; reason?: boolean; missing?: Requirement[] }
   // Card criado com "Salvar e criar ideias": abre o modal rápido dele.
   quick?: number
 }
@@ -18,6 +19,8 @@ export type Color = 'cinza' | 'azul' | 'dourado' | 'verde' | 'terracota' | 'pret
 export type IceMode = 'media' | 'produto'
 // problems: etapas com travas; tasks: tarefas que andam livres.
 export type Flow = 'problems' | 'tasks'
+// strict: só avança com o que a etapa pede; warn: pula com justificativa; free: pula livre.
+export type LockMode = 'strict' | 'warn' | 'free'
 export type Role = 'admin' | 'gestor' | 'colaborador' | 'leitor'
 export type Decision = 'start' | 'wait' | 'skip' | 'none'
 export type NoticeKind = 'prazo' | 'falta' | 'resp' | 'etapa' | 'trava' | 'medicao' | 'mencao'
@@ -57,7 +60,8 @@ export type PendingInvitation = { id: number; email: string; role: Role }
 export type Member = { id: number; name: string; initials: string; avatarUrl: string | null; color: Color; job: string | null; email: string; role: Role; areaId: number | null; membershipId: number }
 export type Area = { id: number; name: string; projectId?: number }
 // Projeto onde a pessoa pode criar problema (seletor do Novo problema).
-export type CreatableProject = { id: number; name: string; flow: Flow; areas: Area[] }
+// anyStage: o card pode nascer em qualquer etapa; canAddArea: pode criar área ali mesmo.
+export type CreatableProject = { id: number; name: string; flow: Flow; anyStage: boolean; canAddArea: boolean; areas: Area[] }
 
 export type Step = { id: number; title: string; done: boolean; startsOn: string | null; dueOn: string | null; assigneeIds: number[] }
 
@@ -118,6 +122,10 @@ export type Card = {
   requirements: Requirement[]
   commentCount: number
   canEdit: boolean
+  canMove: boolean
+  // ICE que vale para o card; iceEnabled: a escolha do próprio card (null segue o projeto).
+  ice: boolean
+  iceEnabled: boolean | null
   solutions: Solution[]
 }
 
@@ -132,6 +140,7 @@ export type Project = {
   iceMode: IceMode
   iceEnabled: boolean
   flow: Flow
+  lockMode: LockMode
   board: Board
   areas: Area[]
   members: Member[]
@@ -141,10 +150,10 @@ export type Project = {
   projects?: ProjectScope[]
 }
 
-export type Permission = { role: Role | null; admin: boolean; manager: boolean; canCreate: boolean; canMove: boolean }
+export type Permission = { role: Role | null; admin: boolean; manager: boolean; canCreate: boolean; canMove: boolean; canCancel: boolean }
 
 // O projeto de um card: modo ICE, permissões e quem pode ser responsável nele.
-export type ProjectScope = { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; iceNames: IceNames; flow: Flow; permission: Permission; memberIds: number[] }
+export type ProjectScope = { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; iceNames: IceNames; flow: Flow; lockMode: LockMode; permission: Permission; memberIds: number[] }
 
 export type LogEntry = {
   seq: number

@@ -59,13 +59,14 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
   // Modo ICE e pessoas do projeto do card (em "Todos os projetos" cada card tem o seu).
   const scope = ctx.scopeOf(card)
   const mode = scope.iceMode
-  const ice = scope.iceEnabled
+  const ice = card.ice
   // No modo tarefas é sempre subtarefa: em uso, com responsáveis e datas.
   const task = scope.flow === 'tasks'
   const isIdea = !task && card.stage === 0 && !d.in_use
   const planned = task || card.stage > 0 || d.in_use
   const editable = card.canEdit && card.stage < (task ? 4 : 3)
-  const need = card.stage === 2 && d.in_use
+  // O Planejamento já pede responsável e prazo nas soluções em uso.
+  const need = card.stage >= 1 && card.stage < 4 && d.in_use
   const live = d.steps.filter((x) => !x._destroy)
   const lacks = [
     !d.title.trim() && t('sol.missingName'),

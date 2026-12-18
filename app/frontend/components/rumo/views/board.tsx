@@ -82,7 +82,8 @@ export function Board({ cards, canceled, order }: { cards: Card[]; canceled: Car
                 key={i}
                 aria-label={ctx.stage(i)}
                 onDragOver={(e) => {
-                  if (!ctx.permission.canMove) return
+                  // Mover vale por card: a coluna aceita se algum card da tela puder mudar de etapa.
+                  if (!cards.some((c) => c.canMove)) return
                   e.preventDefault()
                   if (over?.col !== i) setOver({ col: i, before: null })
                 }}
@@ -155,7 +156,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
   // Modo ICE, permissões e pessoas vêm do projeto do card (na visão "Todos os projetos" variam).
   const scope = ctx.scopeOf(c)
   const mode = scope.iceMode
-  const ice = scope.iceEnabled
+  const ice = c.ice
   const task = scope.flow === 'tasks'
   const sols = (used(c).length ? used(c) : [...c.solutions].sort(byRank(mode))).slice(0, 2)
   const more = (used(c).length ? used(c).length : c.solutions.length) - sols.length
@@ -185,7 +186,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
 
   return (
     <article
-      draggable={scope.permission.canMove}
+      draggable={c.canMove}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', String(c.id))
         e.dataTransfer.effectAllowed = 'move'
@@ -218,7 +219,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
           <span className="truncate">{footer}</span>
         </span>
         {c.commentCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" aria-label={t('n.comments', { count: c.commentCount })}><MessageSquare className="size-3.5" aria-hidden="true" />{c.commentCount}</span>}
-        {scope.permission.canMove && (
+        {c.canMove && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button

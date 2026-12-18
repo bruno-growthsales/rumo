@@ -18,7 +18,7 @@ export const es: Messages = {
   roles: {
     admin: ['Administrador', 'Hace todo, incluso usuarios, áreas, tablero y proyectos.'],
     gestor: ['Gestor', 'Crea, planifica, cambia de etapa y mide cualquier tarjeta.'],
-    colaborador: ['Colaborador', 'Crea ideas y actualiza las tarjetas de las que es responsable. No cambia de etapa.'],
+    colaborador: ['Colaborador', 'Crea ideas, actualiza y cambia de etapa las tarjetas que creó o de las que es responsable.'],
     leitor: ['Lector', 'Solo acompaña.'],
   },
   colors: { cinza: 'Gris', azul: 'Azul', dourado: 'Dorado', verde: 'Verde', terracota: 'Terracota', preto: 'Negro' },
@@ -102,7 +102,7 @@ export const es: Messages = {
     noSteps: 'Sin pasos.', readyWhen: 'Listo cuando: {text}', blockedBtn: 'Se trabó', unblock: 'Destrabar', finish: 'Terminar', seeSteps: 'Ver pasos', hideSteps: 'Ocultar pasos',
   },
   measure: { empty: 'Ninguna tarjeta en medición o finalizada todavía.', noKpi: 'KPI no definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medición: {value}', define: 'definir', left: 'Faltan {days}', ended: 'Terminó el {date}', noHit: 'Sin evaluar', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Guardar resultado' },
-  quick: { evidence: 'Evidencia de la confianza', missing: 'Falta: {list}.', discard: 'Descartar', saveIdea: 'Guardar idea', saveSolution: 'Guardar solución', saveFirst: 'Guarda o descarta lo que está abierto para avanzar.', seeCard: 'Ver tarjeta' },
+  quick: { scoreLater: 'Puedes guardar sin las notas y darlas después, con el equipo.', evidence: 'Evidencia de la confianza', missing: 'Falta: {list}.', discard: 'Descartar', saveIdea: 'Guardar idea', saveSolution: 'Guardar solución', saveFirst: 'Guarda o descarta lo que está abierto para avanzar.', seeCard: 'Ver tarjeta' },
   help: {
     decide: 'Haz clic en la idea para darle notas.\nIniciar desde {start}, esperar desde {wait}.\nResponsable y fechas entran en la planificación.',
     do: 'El número es la nota ICE.\nLa línea roja marca hoy, {date}.',
@@ -118,7 +118,9 @@ export const es: Messages = {
     ofDone: '{pct}% de las finalizadas', noneDone: 'ninguna finalizada', areas: 'Áreas', stages: 'Etapas', people: 'Personas', prio: 'Puntaje de lo que está en uso', perStage: 'Problemas en cada etapa',
     byDecision: 'Soluciones por decisión ICE', onTime: 'al día o sin plazo', lateLegend: 'atrasadas', delays: 'Mayores atrasos', sinceDue: 'Días desde el plazo', nothingLate: 'Nada atrasado.', noData: 'Sin datos.', unassigned: 'Sin responsable',
   },
+  skip: { title: '¿Saltar a {stage}?', missing: 'Queda pendiente:', reason: '¿Por qué avanzar así?', reasonHint: 'La justificación queda en el historial de la tarjeta', confirm: 'Ir a {stage}' },
   card: {
+    jumpTo: 'Saltar a {stage}', ice: { label: 'ICE', auto: 'Como el proyecto ({state})', on: 'Activado', off: 'Desactivado' },
     subtasks: 'Subtareas', noSubtasks: 'Aún no hay subtareas. Divide la tarea en partes si ayuda.', 
     originLabel: 'Nació de', childrenLabel: 'Generó', newFromHere: 'Nuevo problema a partir de aquí', bornFrom: 'Nace de: {title}', optional: 'Campos opcionales', histKinds: { all: 'Todo', stages: 'Etapas', solutions: 'Soluciones', fields: 'Campos' }, back: 'Volver etapa', goTo: 'Ir a {stage}', history: 'Historial', prev: 'Tarjeta anterior', next: 'Tarjeta siguiente', more: 'Más acciones', backTo: 'Volver a {stage}', cancel: 'Cancelar tarjeta', reopen: 'Reabrir como Idea',
     cancelTitle: '¿Cancelar esta tarjeta?', reasonLabel: 'Motivo de la cancelación', reasonHint: 'Por qué no se hará', confirmCancel: 'Confirmar cancelación', canceled: 'Cancelada: {reason}', toGo: 'Para pasar a {stage}, falta:', ready: 'Lista para {stage}.', moveTo: 'Mover a {stage}',
@@ -133,8 +135,10 @@ export const es: Messages = {
     comments: 'Comentarios', commentHint: 'Escribe un comentario. Usa @Nombre para avisar a alguien.', send: 'Comentar', noComments: 'Ningún comentario todavía.', deleteComment: 'Borrar comentario',
   },
   log: {
+    skip: 'Etapa saltada', noReason: 'sin justificación', iceFollow: 'como el proyecto',
     created: 'Creada en', stage: 'Etapa',
     field: {
+      ice_enabled: 'ICE de la tarjeta',
       due_date: 'Plazo', title: 'Problema', impact: 'Impacto deseado', area_id: 'Área', owner_id: 'Responsable de la tarjeta', exec_area_id: 'Área que ejecuta', measure_start: 'Inicio de la medición',
       measure_end: 'Fin de la medición', kpi: 'KPI', goal: 'Meta', pivot: 'Si no se cumple la meta', result_real: 'Resultado real', hit: '¿Se cumplió?', impediments: 'Impedimentos',
       delivery: 'Entrega realizada', evidence_data: 'Evidencias', learned: 'Aprendizaje', cancel_reason: 'Motivo de cancelación',
@@ -164,6 +168,7 @@ export const es: Messages = {
     },
   },
   newProblem: {
+    stage: 'Etapa', newArea: 'Nueva área…', newAreaName: 'Nombre de la nueva área',
     titleTask: 'Nueva tarea', subtitleTask: 'Qué hay que hacer, quién y para cuándo.', whatTask: '¿Cuál es la tarea?', whatTaskHint: 'Ej.: Enviar la propuesta al cliente', description: 'Descripción (opcional)', due: 'Plazo', firstSubtask: 'Primera subtarea (opcional)', haveSubtask: 'Dividir en subtareas', createTask: 'Crear tarea', saveAndSubtasks: 'Guardar y crear subtareas', 
     title: 'Nuevo problema', subtitle: 'Empieza por lo que molesta. Las soluciones vienen después, como ideas con puntaje.', what: '¿Cuál es el problema?', whatHint: 'Ej.: Las facturas vencen sin ningún aviso',
     impact: 'Impacto deseado', impactHint: 'Ej.: Recibir más pagos a tiempo', area: 'Área', firstIdea: 'Primera idea (opcional)', haveIdea: 'Ya tengo una idea', create: 'Crear problema', project: 'Proyecto', saveAndIdeas: 'Guardar y crear ideas',
@@ -202,6 +207,7 @@ export const es: Messages = {
       ice: 'Criterios del ICE', iceHint: 'Da a cada criterio el nombre de lo que este proyecto prioriza. En blanco, usa el predeterminado del idioma.',
     },
     project: {
+      lock: 'Bloqueos de etapa', lockHint: 'Vale para cambiar de etapa y para crear tarjetas directo en una etapa.', locks: { strict: 'Bloqueo: la tarjeta solo avanza con lo que pide la etapa', warn: 'Aviso: se pueden saltar etapas con una justificación que queda en el historial', free: 'Libre: las tarjetas pasan y nacen en cualquier etapa' },
       flow: 'Cómo funciona el proyecto', flows: { problems: 'Problemas por etapas: la tarjeta solo avanza cuando tiene lo que pide la etapa', tasks: 'Tareas: las tarjetas pasan libremente entre etapas' }, iceEnabled: 'Usar priorización ICE', iceEnabledHint: 'Desactivado, las notas ICE desaparecen de las pantallas y dejan de exigirse.', name: 'Nombre del proyecto', ice: 'Cálculo del puntaje ICE', media: 'Promedio de los tres criterios (0 a 10)', produto: 'Producto I × C × F (0 a 1000)',
       import: 'Importar planilla ICE', importHint: 'CSV con una fila por idea. Las filas con el mismo problema se vuelven ideas de la misma tarjeta.', importBtn: 'Importar', template: 'Descargar plantilla de planilla',
       remove: 'Eliminar proyecto', removeHint: 'Borra tarjetas, soluciones e historial. No se puede deshacer. Escribe el nombre del proyecto para confirmar.', confirmName: 'Nombre del proyecto para confirmar',

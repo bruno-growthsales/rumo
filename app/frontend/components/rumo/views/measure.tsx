@@ -78,7 +78,8 @@ export function Measure({ cards }: { cards: Card[] }) {
         const elapsed = c.measureStart ? Math.min(span, Math.max(0, now - day(c.measureStart))) : 0
         const left = c.measureEnd ? day(c.measureEnd) - now : 0
         const max = Math.max(g || 0, r || 0) * 1.25 || 1
-        const ask = !fin && c.measureEnd && left <= 0
+        // Fora do modo trava, o resultado pode ser registrado antes do fim da medição.
+        const ask = !fin && ((c.measureEnd && left <= 0) || ctx.scopeOf(c).lockMode !== 'strict')
         // Com resultado registrado o gráfico compara com a meta; antes disso, mostra o tempo de medição.
         const scored = r !== null
         const timeLabel = left > 0 ? t('measure.left', { days: t('n.days', { count: left }) }) : t('measure.ended', { date: fmt(c.measureEnd) })
