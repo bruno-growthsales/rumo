@@ -68,6 +68,7 @@ es:
     api_token_created: "Token creado. Cópielo ahora: no se volverá a mostrar."
     api_token_revoked: Token revocado
     denied: Tu tipo de usuario no permite este cambio
+    push_denied: "Sin permiso para empujar: %{titles}"
     saved: Guardado
     project_created: Proyecto creado
     project_removed: Proyecto eliminado

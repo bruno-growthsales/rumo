@@ -22,7 +22,8 @@ module RumoMcp
     "relates" and "duplicates" only connect. A task with open predecessors is blocked
     (get_task: blocked_by): lock_mode strict keeps it from starting (or finishing, for ff/sf),
     warn asks for a reason, free only flags it. get_task also returns links and the earliest
-    dates the dependencies allow (nothing moves by itself).
+    dates the dependencies allow (nothing moves by itself). get_gantt: a project's schedule, critical path
+    and date conflicts; set_dates with push_dependents moves the successors that would conflict.
     Start with list_projects to learn ids, stages, areas and members.
     To follow the team, use team_status (per person: in progress, overdue, stale, latest health, load;
     or one person's summary for yesterday/week) and post_status_update (health on_track, at_risk or
@@ -35,7 +36,7 @@ module RumoMcp
     customers by Dec 2027"); each objective is measured by metrics with start value, target,
     due date and direction (up/down); child metrics are levers, and tasks linked to a metric
     are its initiatives. Start with list_objectives and get_objective (remaining, required vs
-    current pace, projection, levers without initiatives). Anyone in a project can read them;
+    current pace, projection, levers without initiatives); get_journey gives its timeline. Anyone in a project can read them;
     only strategists can change them (objective owners may also record readings).
     When you suggest goals, metrics or links, create them with proposed: true and one batch_id
     for the whole suggestion: people review them in the app and can undo the batch.
@@ -49,9 +50,9 @@ module RumoMcp
 
   TOOLS = [
     ListProjects, ListTasks, GetTask, Analyze,
-    CreateTask, CreateMany, UpdateTask, SetDates, LinkTasks, UnlinkTasks, MoveTask, CancelTask, ReopenTask, AddComment,
+    CreateTask, CreateMany, UpdateTask, SetDates, GetGantt, LinkTasks, UnlinkTasks, MoveTask, CancelTask, ReopenTask, AddComment,
     AddSubtask, UpdateSubtask, SetStepDone, GetTeamStatus, PostStatusUpdate,
-    ListObjectives, GetObjective, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
+    ListObjectives, GetObjective, GetJourney, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
     AcceptProposed, UndoBatch,
     StartTimer, StopTimer, GetTimeReport
   ].freeze

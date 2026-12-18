@@ -43,6 +43,9 @@ class StrategyApi
     )
   end
 
+  # Linha do tempo do objetivo: histórico, leituras e marcos das iniciativas (ObjectiveJourney).
+  def journey(id) = ObjectiveJourney.new(find_objective(id), user, permission:, base_url: @base_url).to_h
+
   # Pessoas que podem ser donas de objetivo: quem é membro de algum projeto.
   def people = User.where(id: Membership.accepted.select(:user_id)).order(:name).map { |u| { id: u.id, name: u.name } }
 
