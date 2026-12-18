@@ -23,7 +23,7 @@ export type Flow = 'problems' | 'tasks'
 export type LockMode = 'strict' | 'warn' | 'free'
 export type Role = 'admin' | 'gestor' | 'colaborador' | 'leitor'
 export type Decision = 'start' | 'wait' | 'skip' | 'none'
-export type NoticeKind = 'prazo' | 'falta' | 'resp' | 'etapa' | 'trava' | 'medicao' | 'mencao'
+export type NoticeKind = 'prazo' | 'falta' | 'resp' | 'etapa' | 'trava' | 'medicao' | 'mencao' | 'status'
 
 export type AuthUser = { id: number; name: string; email: string; initials: string; avatarInitials: string | null; autoInitials: string; avatarUrl: string | null; color: Color; job: string | null; locale: string | null }
 
@@ -132,7 +132,14 @@ export type Card = {
   ice: boolean
   iceEnabled: boolean | null
   solutions: Solution[]
+  // Última atualização de status e última atividade (histórico ou comentário).
+  status: StatusEntry | null
+  lastActivityAt: string
 }
+
+// Atualização de status do card: saúde (chave) e nota como digitada.
+export type Health = 'on_track' | 'at_risk' | 'off_track'
+export type StatusEntry = { id: number; health: Health; note: string | null; at: string; userId: number | null; userName: string }
 
 export type Board = { stages: { name: string | null; color: Color }[]; listColumns: string[]; columnNames: Record<string, string>; iceNames: IceNames }
 
@@ -146,6 +153,8 @@ export type Project = {
   iceEnabled: boolean
   flow: Flow
   lockMode: LockMode
+  // Dias sem atividade em Executando até o card contar como parado.
+  staleDays: number
   board: Board
   areas: Area[]
   members: Member[]
@@ -158,7 +167,7 @@ export type Project = {
 export type Permission = { role: Role | null; admin: boolean; manager: boolean; canCreate: boolean; canMove: boolean; canCancel: boolean }
 
 // O projeto de um card: modo ICE, permissões e quem pode ser responsável nele.
-export type ProjectScope = { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; iceNames: IceNames; flow: Flow; lockMode: LockMode; permission: Permission; memberIds: number[] }
+export type ProjectScope = { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; iceNames: IceNames; flow: Flow; lockMode: LockMode; staleDays: number; permission: Permission; memberIds: number[] }
 
 export type LogEntry = {
   seq: number
@@ -177,9 +186,9 @@ export type LogEntry = {
 }
 
 export type CommentEntry = { id: number; body: string; at: string; userId: number; userName: string; mine: boolean }
-export type CardHistory = { logs: LogEntry[]; comments: CommentEntry[] }
+export type CardHistory = { logs: LogEntry[]; comments: CommentEntry[]; statuses?: StatusEntry[] }
 
-export type View = 'quadro' | 'decidir' | 'fazer' | 'medir' | 'bi'
+export type View = 'quadro' | 'decidir' | 'fazer' | 'medir' | 'bi' | 'equipe'
 
 // Metas da empresa (/metas). Chaves e valores neutros; o cliente traduz.
 export type ObjectiveStatus = 'on_track' | 'at_risk' | 'off_track' | 'done'

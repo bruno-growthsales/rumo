@@ -42,4 +42,5 @@ export const api = {
   reorderSolutions: (cardId: number, ids: number[], via?: string) => send('post', `/cards/${cardId}/solutions/reorder`, { ids }, { via }),
   comment: (cardId: number, body: string, onSuccess?: () => void) => send('post', `/cards/${cardId}/comments`, { body }, { onSuccess }),
   deleteComment: (id: number) => send('delete', `/comments/${id}`),
+  postStatus: (cardId: number, health: string, note: string, via?: string, onSuccess?: () => void) => send('post', `/cards/${cardId}/status_updates`, { health, note }, { via, onSuccess }),
 }

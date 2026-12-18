@@ -17,6 +17,7 @@ import { Decide } from '@/components/rumo/views/decide'
 import { Execute } from '@/components/rumo/views/execute'
 import { Measure } from '@/components/rumo/views/measure'
 import { Bi } from '@/components/rumo/views/bi'
+import { Team, teamOf } from '@/components/rumo/views/team'
 import { Segmented } from '@/components/rumo/segmented'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
@@ -40,7 +41,7 @@ type Props = {
   boardOptions: { stageColors: Color[]; listColumns: string[] }
 }
 
-const VIA: Record<View, string> = { quadro: 'board', decidir: 'decide', fazer: 'do', medir: 'measure', bi: 'bi' }
+const VIA: Record<View, string> = { quadro: 'board', decidir: 'decide', fazer: 'do', medir: 'measure', bi: 'bi', equipe: 'team' }
 const stored = <T extends string>(key: string, fallback: T) => (localStorage.getItem(key) as T) || fallback
 // Filtros valem em todas as telas do projeto enquanto a aba do navegador estiver aberta.
 // Na visão "Todos os projetos" a chave é "todos".
@@ -206,6 +207,13 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   const done = live.filter((c) => c.stage === 4)
   const hits = done.filter((c) => c.hit === 'hit').length
   const open = live.filter((c) => c.stage < 4)
+  // Equipe: quantos cards em andamento, atrasados e parados (sem contar duas vezes).
+  const teamAnswer = (): [string, string] => {
+    if (view !== 'equipe') return [t('team.q'), '']
+    const rows = teamOf(shown, ctx)
+    const count = (k: 'doing' | 'late' | 'stale') => new Set(rows.flatMap((r) => r[k].map((c) => c.id))).size
+    return [t('team.q'), rows.some((r) => r.open.length) ? t('team.a', { doing: count('doing'), late: count('late'), stale: count('stale') }) : t('team.empty')]
+  }
   // Ajuda curta no ⓘ do subtítulo (como no design).
   const HELP: Partial<Record<View, string>> = {
     quadro: project.flow === 'tasks' ? undefined : t('help.board'),
@@ -213,12 +221,14 @@ export default function ProjectShow({ view, combined = [], permission, project, 
     fazer: t('help.do', { date: fmt(today) }),
     medir: t('help.measure'),
     bi: t('help.bi'),
+    equipe: t('team.help'),
   }
   const screens: Record<View, [string, string]> = {
     quadro: [t('screens.quadro.q'), open.length ? t('screens.quadro.a', { open: t('n.openProblems', { count: open.length }), doing: t('n.solutions', { count: doing.length }) }) : t('screens.quadro.empty')],
     decidir: [t('screens.decidir.q'), ideas.length ? (solScore(ideas[0].s, modeOf(ideas[0].c)) ? t('screens.decidir.a', { title: ideas[0].s.title }) : t('screens.decidir.noScore')) : t('screens.decidir.empty')],
     fazer: [t('screens.fazer.q'), next ? t('screens.fazer.a', { title: next.s.title, date: fmt(next.s.effectiveDue) }) : t('screens.fazer.empty')],
     medir: [t('screens.medir.q'), done.length ? t('screens.medir.a', { hits, done: t('n.goalsHit', { count: done.length }) }) : t('screens.medir.empty')],
+    equipe: teamAnswer(),
     bi: [t('screens.bi.q'), doing.length ? t('screens.bi.a', { late: lates.length ? t('n.lateSolutions', { count: lates.length }) : t('screens.bi.none'), doing: doing.length }) : t('screens.bi.empty')],
   }
 
@@ -255,6 +265,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
         {view === 'decidir' && <Decide cards={shown} />}
         {view === 'fazer' && <Execute cards={shown} />}
         {view === 'medir' && <Measure cards={shown} />}
+        {view === 'equipe' && <Team cards={shown} />}
         {view === 'bi' && (
           <Bi
             cards={shown}

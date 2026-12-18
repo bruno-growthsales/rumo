@@ -163,12 +163,23 @@ export const ptBR = {
     step: { done: { on: 'Passo concluído', off: 'Passo reaberto' } },
     usage: { in_use: 'em uso', queued: 'na fila' },
     empty: 'vazio',
-    via: { mcp: 'MCP (IA)', board: 'Quadro', list: 'Lista', card: 'Cartão', quick: 'Abertura rápida', decide: 'Decidir', do: 'Fazer', measure: 'Medir', bi: 'BI', queue: 'Pendências', new_problem: 'Novo problema', mobile: 'Celular', import: 'Importação', strategy: 'Metas', api: 'API' },
+    via: { mcp: 'MCP (IA)', board: 'Quadro', list: 'Lista', card: 'Cartão', quick: 'Abertura rápida', decide: 'Decidir', do: 'Fazer', measure: 'Medir', bi: 'BI', queue: 'Pendências', new_problem: 'Novo problema', mobile: 'Celular', import: 'Importação', strategy: 'Metas', api: 'API', team: 'Equipe' },
     system: 'Sistema',
+  },
+  // Aba Equipe e atualizações de status dos cards.
+  team: {
+    tab: 'Equipe', q: 'Como está a equipe?', a: '{doing} em andamento, {late} atrasados, {stale} parados.', empty: 'Ninguém com card aberto nesta tela.',
+    help: 'Por pessoa: o que está em Executando, o que atrasou e o que está parado.\nParado: card em Executando sem atividade pelos dias do projeto (Configurações › Projeto).',
+    doing: 'Fazendo agora', late: 'Atrasados', stale: 'Parados', nothing: 'Nada em andamento.', load: { one: '1 card aberto', other: '{count} cards abertos' },
+    lateSince: 'atrasado desde {date}', idle: { one: 'sem atividade há 1 dia', other: 'sem atividade há {count} dias' }, noStatus: 'Sem status', lastStatus: 'Último status: {health}, {date}',
+    healths: { on_track: 'No prazo', at_risk: 'Em risco', off_track: 'Fora do prazo' },
+    status: { title: 'Status', add: 'Atualizar status', health: 'Como está?', note: 'Nota curta (opcional)', post: 'Postar status', empty: 'Nenhuma atualização ainda.' },
+    log: 'Status: {health}', notice: 'Pediram uma atualização de status',
+    staleDays: 'Dias sem atividade até pedir status', staleDaysHint: 'Card em Executando sem atividade por esse tempo pede uma atualização ao responsável e aparece como parado na aba Equipe.',
   },
   notices: {
     adjust: 'Ajustar avisos', title: 'Notificações', unread: 'Notificações, {count} novas', markRead: 'Marcar como lidas', needsYou: 'Precisa de você', news: 'Novidades', read: 'Lida', notRead: 'Não lida', empty: 'Nada por aqui. Avisamos quando algo pedir sua atenção.',
-    kinds: { prazo: 'Prazo', falta: 'Pendência', resp: 'Responsável', etapa: 'Etapa', trava: 'Impedida', medicao: 'Medição', mencao: 'Menção' },
+    kinds: { prazo: 'Prazo', falta: 'Pendência', resp: 'Responsável', etapa: 'Etapa', trava: 'Impedida', medicao: 'Medição', mencao: 'Menção', status: 'Status' },
     dueToday: 'Vence hoje', overdue: { one: 'Atrasado há 1 dia', other: 'Atrasado há {count} dias' }, dueIn: { one: 'Vence em 1 dia', other: 'Vence em {count} dias' },
     blocked: 'Impedida', unassigned: { one: '1 solução em uso sem responsável ou prazo', other: '{count} soluções em uso sem responsável ou prazo' },
     measureOver: 'Medição encerrada, registre o resultado', newOwner: 'Você entrou como responsável', mention: '{actor} mencionou você', stage: '{from} → {to}',
@@ -176,6 +187,7 @@ export const ptBR = {
       prazo: ['Prazos', 'Atraso ou vencimento em até 3 dias'], falta: ['Pendência nos meus cards', 'Solução em uso sem responsável ou prazo'],
       resp: ['Novo responsável', 'Quando colocam você em um card, solução ou passo'], etapa: ['Mudança de etapa', 'Nos cards em que você participa'],
       trava: ['Solução impedida', 'Nas suas soluções e cards'], medicao: ['Fim da medição', 'Hora de registrar o resultado'], mencao: ['Menções', 'Quando escrevem @seu nome num comentário'],
+      status: ['Pedido de status', 'Card seu em Executando parado há dias'],
     },
   },
   newProblem: {

@@ -28,6 +28,7 @@ export const TABS = [
   { value: 'fazer', label: 'nav.do' },
   { value: 'medir', label: 'nav.measure' },
   { value: 'bi', label: 'nav.bi' },
+  { value: 'equipe', label: 'team.tab' },
   { value: 'ajustes', label: 'nav.settings' },
 ] as const satisfies readonly { value: string; label: Key }[]
 export type Tab = (typeof TABS)[number]['value']

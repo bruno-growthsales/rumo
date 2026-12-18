@@ -18,6 +18,7 @@ import { Faces, PeoplePicker } from './person'
 import { Checkbox } from '@/components/ui/checkbox'
 import { logText, viaText } from './log-text'
 import { areaName, peopleOf, useProject } from './context'
+import { StatusUpdates } from './status-updates'
 
 // Clicar no aviso (ex.: "Desfazer") não fecha o painel.
 const keepForToast = (e: { target: EventTarget | null; preventDefault: () => void }) => {
@@ -613,6 +614,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                 </section>
               )}
 
+              <StatusUpdates card={c} items={history.statuses ?? []} />
               <Comments card={c} history={history} />
             </div>
             {!canceled && stage < 4 && (

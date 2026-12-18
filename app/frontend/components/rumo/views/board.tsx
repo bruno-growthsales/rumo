@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Bar } from '../bits'
 import { PeoplePicker } from '../person'
+import { HealthBadge } from '../status-updates'
 import { peopleOf, useProject } from '../context'
 
 const LIMIT = 8
@@ -234,6 +235,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
             {c.childrenDone}/{c.childrenTotal}
           </span>
         )}
+        {c.status && <HealthBadge health={c.status.health} />}
         {c.commentCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" aria-label={t('n.comments', { count: c.commentCount })}><MessageSquare className="size-3.5" aria-hidden="true" />{c.commentCount}</span>}
         {c.canMove && (
           <DropdownMenu>
