@@ -16,9 +16,10 @@ class ApplicationController < ActionController::Base
 
     user = Current.user
     projects = user.projects.order(:name)
+    admin_ids = Permission.admin_project_ids(user)
     shared.merge(
-      auth: { user: { id: user.id, name: user.name, email: user.email_address, initials: user.initials, avatarInitials: user.avatar_initials, autoInitials: user.auto_initials, avatarUrl: user.avatar_url, color: user.color, job: user.job, locale: user.locale } },
-      projects: projects.map { |p| { id: p.id, name: p.name } },
+      auth: { user: { id: user.id, name: user.name, email: user.email_address, initials: user.initials, avatarInitials: user.avatar_initials, autoInitials: user.auto_initials, avatarUrl: user.avatar_url, color: user.color, job: user.job, locale: user.locale, systemAdmin: user.system_admin? } },
+      projects: projects.map { |p| { id: p.id, name: p.name, admin: admin_ids.include?(p.id) } },
       notifications: Notifications.new(user, projects).all,
       # Cronômetro aberto de quem está logado (um por pessoa), em qualquer projeto.
       timer: user.time_entries.running.includes(:card).first&.then { |e| { id: e.id, cardId: e.card_id, cardTitle: e.card.title, projectId: e.card.project_id, startedAt: e.started_at.iso8601 } },
