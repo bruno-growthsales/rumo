@@ -58,6 +58,7 @@ Cada etapa tiene un control: la tarjeta solo avanza cuando tiene lo que pide la 
 | **Roles** | Administrador, gestor, colaborador y lector. |
 | **Importación** | Planilla ICE en CSV, con encabezados en español, portugués o inglés. |
 | **Tu tablero** | Nombres y colores de etapas y columnas de la lista, por proyecto. |
+| **Subtareas y pasos** | Toda tarea se divide en Tarea › Subtareas (tarjetas hijas, en los niveles que hagan falta, cada una con etapa, responsable y fechas) › Pasos (checklist con responsable y plazo opcionales). Un paso que crece se convierte en subtarea. El progreso cuenta pasos, subtareas y soluciones en uso. |
 | **Modo tareas** | Un proyecto puede funcionar como lista de tareas: las tarjetas pasan libremente entre etapas, con responsable, plazo y subtareas, y aparecen en Hacer aunque no tengan subtareas. ICE se puede desactivar por proyecto y desaparece de las pantallas. |
 | **Varios proyectos juntos** | Elige qué proyectos (o empresas) aparecen en el mismo tablero, con los permisos de cada uno. |
 | **MCP para IA** | Asistentes como Claude o Cursor consultan, analizan y actúan sobre las tareas con un token personal (Configuración › Perfil), con tus permisos y todo en el historial. |
@@ -138,7 +139,7 @@ Para no dejar el token en el comando, usa un `.mcp.json` en el proyecto y export
 }
 ```
 
-Herramientas: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (con `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`, `team_status`, `post_status_update`, `get_journey`.
+Herramientas: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (con `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask` (subtarea: tarjeta hija), `add_step`, `update_step`, `step_to_subtask`, `set_step_done`, `add_solution`, `update_solution`, `team_status`, `post_status_update`, `get_journey`.
 
 Tiempo: `get_time_report` (días por etapa, lead y cycle time, tarjetas paradas y tiempo por persona, todo sacado del historial), `start_timer` y `stop_timer` (cronómetro opcional, uno abierto por persona).
 

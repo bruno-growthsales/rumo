@@ -39,6 +39,8 @@ class Card < ApplicationRecord
   belongs_to :parent, class_name: "Card", optional: true, inverse_of: :children
   has_many :children, -> { order(:position, :id) }, class_name: "Card", foreign_key: :parent_id, inverse_of: :parent, dependent: :nullify
   has_many :solutions, -> { kept.order(:position, :id) }, dependent: :destroy
+  # Passos do próprio card (checklist), à parte dos passos das soluções.
+  has_many :steps, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :card
   # Removidas (ainda dá pra desfazer); saem junto quando o card é apagado.
   has_many :discarded_solutions, -> { discarded }, class_name: "Solution", dependent: :destroy
   has_many :comments, -> { order(:created_at) }, dependent: :destroy
@@ -94,9 +96,12 @@ class Card < ApplicationRecord
     list.map(&:effective_due).compact.min
   end
 
-  # Passos (ou soluções sem passos) e filhos não cancelados; filho conta como feito ao finalizar.
+  # Progresso: cada item pesa 1. Entram os passos do próprio card, as subtarefas
+  # (filhos não cancelados; contam como feitas ao finalizar) e as soluções em uso
+  # (os passos delas ou, sem passos, a própria solução).
   def progress
-    parts = used_solutions.flat_map { |s| s.steps.any? ? s.steps.to_a : [ s ] }.map(&:done)
+    parts = steps.map(&:done)
+    parts += used_solutions.flat_map { |s| s.steps.any? ? s.steps.to_a : [ s ] }.map(&:done)
     parts += live_children.map(&:finished?)
     [ parts.count(true), parts.size ]
   end
@@ -221,8 +226,28 @@ class Card < ApplicationRecord
 
   # Quem criou, é responsável pelo card ou por alguma solução.
   def participant?(user)
-    owner_id == user.id || creator_id == user.id || solutions.any? { |s| s.involves?(user) }
+    owner_id == user.id || creator_id == user.id || solutions.any? { |s| s.involves?(user) } || steps.any? { |s| s.assigned_to?(user) }
   end
+
+  # Novo passo no checklist do card, no fim da lista. Responsáveis só entre os membros.
+  def add_step!(attrs)
+    attrs = attrs.to_h.symbolize_keys.slice(:title, :starts_on, :due_on, :assignee_ids)
+    attrs[:assignee_ids] = member_ids_in(attrs[:assignee_ids]) if attrs.key?(:assignee_ids)
+    transaction do
+      step = steps.create!(attrs.merge(position: (steps.maximum(:position) || -1) + 1))
+      log!(kind: "acao", what: "step.created", to: step.title)
+      step
+    end
+  end
+
+  # Ordem manual dos passos: recebe os ids na nova ordem.
+  def reorder_steps!(ids)
+    ids = Array(ids).map(&:to_i)
+    transaction { steps.where(id: ids).find_each { |st| st.update_columns(position: ids.index(st.id)) } }
+    touch
+  end
+
+  def member_ids_in(ids) = Array(ids).map(&:to_i) & project.memberships.pluck(:user_id)
 
   # Nova ideia ou solução, com o registro no histórico.
   def add_solution!(attrs)

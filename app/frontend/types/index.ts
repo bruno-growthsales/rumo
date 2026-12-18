@@ -154,6 +154,8 @@ export type Card = {
   estimateHours: number | null
   trackedHours: number
   solutions: Solution[]
+  // Checklist do próprio card (passos fora das soluções).
+  steps: Step[]
   // Última atualização de status e última atividade (histórico ou comentário).
   status: StatusEntry | null
   lastActivityAt: string

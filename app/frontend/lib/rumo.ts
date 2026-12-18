@@ -46,9 +46,10 @@ export const dueOf = (c: Card) => {
   const list = openSols(c).length ? openSols(c) : used(c)
   return list.map((s) => s.effectiveDue).filter(Boolean).sort()[0] as string | undefined
 }
-// Passos (ou soluções sem passos) e os cards filhos não cancelados.
+// Mesma regra de Card#progress: passos do card, soluções em uso (os passos delas ou,
+// sem passos, a solução) e subtarefas não canceladas (feitas ao finalizar).
 export const progress = (c: Card): [number, number] => {
-  const parts = used(c).flatMap((s) => (s.steps.length ? s.steps : [s]))
+  const parts = [...(c.steps ?? []), ...used(c).flatMap((s) => (s.steps.length ? s.steps : [s]))]
   return [parts.filter((x) => x.done).length + c.childrenDone, parts.length + c.childrenTotal]
 }
 // Filhos de um card, na ordem do quadro.

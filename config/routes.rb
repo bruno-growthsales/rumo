@@ -56,6 +56,10 @@ Rails.application.routes.draw do
     resources :solutions, only: :create do
       post :reorder, on: :collection
     end
+    # Checklist do próprio card.
+    resources :steps, only: :create do
+      post :reorder, on: :collection
+    end
     resources :comments, only: :create
     resources :status_updates, only: :create
     # Cronômetro e horas lançadas no card.
@@ -64,6 +68,12 @@ Rails.application.routes.draw do
     resources :links, only: :create, controller: :card_links
   end
   resources :comments, only: :destroy
+  resources :steps, only: %i[update destroy] do
+    member do
+      post :toggle
+      post :to_subtask
+    end
+  end
   resource :timer, only: :destroy
   resources :time_entries, only: %i[update destroy]
   resources :card_links, only: :destroy

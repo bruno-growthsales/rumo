@@ -12,7 +12,8 @@ class TaskApi
   # Campos de cada item de create_many (ref e parent_ref ligam itens do mesmo lote).
   MANY_FIELDS = %i[project_id parent_id title description area_id owner_id starts_on due_date first_subtask stage ice_enabled].freeze
   MANY_LIMIT = 100
-  SUBTASK_FIELDS = %w[title impact confidence ease evidence starts_on due_on ready_criteria fallback_plan assignee_ids].freeze
+  SOLUTION_FIELDS = %w[title impact confidence ease evidence starts_on due_on ready_criteria fallback_plan assignee_ids].freeze
+  STEP_FIELDS = %w[title starts_on due_on assignee_ids].freeze
   STALE_AFTER = 14.days
 
   attr_reader :user, :today
@@ -50,7 +51,10 @@ class TaskApi
       can_edit: perm.can_edit?(c), can_move: perm.can_move?(c),
       origin_task_id: c.origin_card_id,
       cancel_reason: c.cancel_reason,
-      subtasks: c.solutions.map { |s| subtask(s) },
+      # Tarefa › subtarefas (cards filhos, em níveis) › passos (checklist). Soluções/ideias à parte.
+      subtasks: c.children.map { |k| child_info(k) },
+      steps: c.steps.map { |st| step_info(st) },
+      solutions: c.solutions.map { |s| solution_info(s) },
       links: c.links.map { |l| link_info(c, l) },
       blocked_by: c.blocked_by.map { |l| link_info(c, l) },
       # Datas mais cedo pelas dependências (só cálculo; nada muda sozinho).
@@ -215,32 +219,84 @@ class TaskApi
     { id: comment.id, task_id: card.id, at: comment.created_at.iso8601 }
   end
 
-  def add_subtask(task_id:, title:, steps: [], **fields)
+  # Subtarefa: card filho (mesmo projeto, etapa, responsável e prazo próprios),
+  # opcionalmente já com passos.
+  def add_subtask(task_id:, title:, steps: [], owner_id: nil, starts_on: nil, due_date: nil, description: nil)
+    child = Card.transaction do
+      card = build_task(parent_id: task_id, title:, owner_id:, starts_on:, due_date:, description:)
+      Array(steps).compact_blank.each { |t| card.add_step!(title: t) }
+      card
+    end
+    task(child.id)
+  end
+
+  # Ideia (na etapa Ideia) ou solução, com responsáveis, datas, notas ICE e passos.
+  def add_solution(task_id:, title:, steps: [], **fields)
     card = find_card(task_id)
     deny! unless permission(card.project).can_edit?(card)
-    attrs = subtask_attrs(card, fields).merge(title:)
+    attrs = solution_attrs(card, fields).merge(title:)
     attrs[:steps_attributes] = Array(steps).compact_blank.each_with_index.map { |t, i| { title: t, position: i } } if steps.present?
-    subtask(card.add_solution!(attrs))
+    solution_info(card.add_solution!(attrs))
   end
 
   # Campos editam com histórico; done/blocked/in_use ligam ou desligam só se mudarem.
-  def update_subtask(id:, done: nil, blocked: nil, in_use: nil, **fields)
+  def update_solution(id:, done: nil, blocked: nil, in_use: nil, **fields)
     sol = find_solution(id)
     deny! unless permission(sol.card.project).can_edit?(sol.card)
-    attrs = subtask_attrs(sol.card, fields)
+    attrs = solution_attrs(sol.card, fields)
     sol.update_logged!(attrs) if attrs.any?
     { "in_use" => in_use, "done" => done, "blocked" => blocked }.each do |field, value|
       sol.toggle_logged!(field) if !value.nil? && sol.reload[field] != value
     end
-    subtask(sol.reload)
+    solution_info(sol.reload)
   end
 
-  def set_step_done(subtask_id:, step_id:, done:)
-    sol = find_solution(subtask_id)
-    deny! unless permission(sol.card.project).can_edit?(sol.card)
-    step = sol.steps.find_by(id: step_id) || raise(Error, "step #{step_id} not found")
-    sol.toggle_step_logged!(step) if step.done != done
-    subtask(sol.reload)
+  # Passo no checklist de uma tarefa/subtarefa (card_id) ou de uma solução (solution_id).
+  def add_step(title:, card_id: nil, solution_id: nil, **fields)
+    raise Error, "send card_id or solution_id (exactly one)" unless card_id.present? ^ solution_id.present?
+    attrs = fields.stringify_keys.slice(*STEP_FIELDS).merge("title" => title)
+    if card_id.present?
+      card = find_card(card_id)
+      deny! unless permission(card.project).can_edit?(card)
+      step_info(card.add_step!(attrs))
+    else
+      sol = find_solution(solution_id)
+      deny! unless permission(sol.card.project).can_edit?(sol.card)
+      attrs["assignee_ids"] = sol.card.member_ids_in(attrs["assignee_ids"]) if attrs.key?("assignee_ids")
+      step = Step.transaction do
+        sol.steps.create!(attrs.merge("position" => (sol.steps.maximum(:position) || -1) + 1)).tap do |st|
+          sol.card.log!(kind: "acao", what: "step.created", to: st.title, solution: sol)
+          sol.reload.sync_done_from_steps!
+        end
+      end
+      step_info(step)
+    end
+  end
+
+  # Renomeia, muda responsáveis e datas (com histórico) e marca ou desmarca (done).
+  def update_step(id:, done: nil, **fields)
+    step = find_step(id)
+    attrs = fields.stringify_keys.slice(*STEP_FIELDS)
+    raise Error, "nothing to update (fields: done, #{STEP_FIELDS.join(', ')})" if attrs.empty? && done.nil?
+    Step.transaction do
+      step.update_logged!(attrs) if attrs.any?
+      step.toggle_logged!(done) unless done.nil?
+    end
+    step_info(step.reload)
+  end
+
+  # O passo vira subtarefa (card filho do card do passo) e sai da lista.
+  def step_to_subtask(id:)
+    step = find_step(id)
+    deny! unless permission(step.owner_card.project).can_create?
+    task(step.to_subtask!(creator: user).id)
+  end
+
+  # subtask_id: aceito por compatibilidade (era o id da solução); basta o step_id.
+  def set_step_done(step_id:, done:, subtask_id: nil)
+    step = find_step(step_id)
+    step.toggle_logged!(done) if step.done != done
+    step_info(step.reload).merge(task_progress: step.owner_card.reload.progress.then { |d, t| { done: d, total: t } })
   end
 
   private
@@ -288,13 +344,21 @@ class TaskApi
       ids.any? ? user.projects.where(id: ids) : user.projects
     end
 
-    def cards_in(ids) = Card.where(project: scoped_projects(ids)).includes(:project, :owner, :area, :children, { incoming_links: :from_card }, solutions: [ :assignees, { steps: :assignees } ])
+    def cards_in(ids) = Card.where(project: scoped_projects(ids)).includes(:project, :owner, :area, :children, { steps: :assignees }, { incoming_links: :from_card }, solutions: [ :assignees, { steps: :assignees } ])
 
     def find_card(id) = Card.where(project: user.projects).find_by(id:) || raise(Error, "task #{id} not found")
     def visible?(card) = user.projects.exists?(id: card.project_id)
 
     def find_solution(id)
-      Solution.kept.joins(:card).where(cards: { project_id: user.projects.select(:id) }).find_by(id:) || raise(Error, "subtask #{id} not found")
+      Solution.kept.joins(:card).where(cards: { project_id: user.projects.select(:id) }).find_by(id:) || raise(Error, "solution #{id} not found")
+    end
+
+    # Passo de card ou de solução ativa; mexer nele pede poder editar o card.
+    def find_step(id)
+      cards = Card.where(project: user.projects).select(:id)
+      step = Step.where(card_id: cards).or(Step.where(solution_id: Solution.kept.where(card_id: cards).select(:id))).find_by(id:) || raise(Error, "step #{id} not found")
+      deny! unless permission(step.owner_card.project).can_edit?(step.owner_card)
+      step
     end
 
     def status_scope(scope, status)
@@ -315,13 +379,13 @@ class TaskApi
     end
 
     # Responsáveis só entre os membros do projeto.
-    def subtask_attrs(card, fields)
-      attrs = fields.stringify_keys.slice(*SUBTASK_FIELDS).symbolize_keys
+    def solution_attrs(card, fields)
+      attrs = fields.stringify_keys.slice(*SOLUTION_FIELDS).symbolize_keys
       attrs[:assignee_ids] = Array(attrs[:assignee_ids]).map(&:to_i) & card.project.memberships.map(&:user_id) if attrs.key?(:assignee_ids)
       attrs
     end
 
-    def involves?(card, who) = card.owner_id == who || card.solutions.any? { |s| ([ s ] + s.steps.to_a).any? { |x| x.assignees.any? { it.id == who } } }
+    def involves?(card, who) = card.owner_id == who || card.steps.any? { |st| st.assignees.any? { it.id == who } } || card.solutions.any? { |s| ([ s ] + s.steps.to_a).any? { |x| x.assignees.any? { it.id == who } } }
 
     def late?(card)
       return false if card.finished? || card.canceled?
@@ -374,12 +438,23 @@ class TaskApi
         task: { id: other.id, title: visible?(other) ? other.title : nil, project_id: other.project_id, stage: Card::STAGE_KEYS[other.stage_number] } }
     end
 
-    def subtask(s)
+    def step_info(st)
+      { id: st.id, title: st.title, done: st.done, card_id: st.card_id, solution_id: st.solution_id,
+        starts_on: st.starts_on&.iso8601, due_on: st.due_on&.iso8601, assignees: st.assignees.map { |u| { id: u.id, name: u.name } } }
+    end
+
+    # Subtarefa vista do pai: etapa, responsável, prazo e progresso dela.
+    def child_info(k)
+      done, total = k.progress
+      { id: k.id, title: k.title, stage: Card::STAGE_KEYS[k.stage_number], owner: k.owner&.name, due_date: k.due_date&.iso8601, progress: { done:, total: }, subtasks: k.children.size }
+    end
+
+    def solution_info(s)
       h = {
         id: s.id, title: s.title, in_use: s.in_use, done: s.done, blocked: s.blocked,
         starts_on: s.effective_start&.iso8601, due_on: s.effective_due&.iso8601, late: s.late?(today),
         assignees: s.assignees.map { |u| { id: u.id, name: u.name } },
-        steps: s.steps.map { |st| { id: st.id, title: st.title, done: st.done, due_on: st.due_on&.iso8601, assignees: st.assignees.map(&:name) } }
+        steps: s.steps.map { |st| step_info(st) }
       }
       h.merge!(ice: s.ice, ice_score: s.score, ice_decision: s.decision) if s.card.ice?
       h
@@ -400,8 +475,8 @@ class TaskApi
         by_stage: Card::STAGE_KEYS.index_with { |k| cards.count { |c| c.stage == k } },
         late: late.size,
         late_tasks: late.sort_by { |c| c.due_on || today }.first(15).map { |c| brief(c).merge(due: c.due_on&.iso8601) },
-        blocked_subtasks: doing.count { |_, s| s.blocked },
-        unassigned_subtasks: doing.count { |_, s| s.unassigned? },
+        blocked_solutions: doing.count { |_, s| s.blocked },
+        unassigned_solutions: doing.count { |_, s| s.unassigned? },
         ready_to_advance: open.select { |c| c.stage_number < 4 && c.missing(today).empty? && !c.project.tasks? }.map { |c| brief(c) },
         stale: open.select { |c| c.updated_at < STALE_AFTER.ago }.sort_by(&:updated_at).first(15).map { |c| brief(c).merge(updated_at: c.updated_at.iso8601) },
         unscored_ideas: open.count { |c| c.idea? && c.ice? && c.score.zero? },

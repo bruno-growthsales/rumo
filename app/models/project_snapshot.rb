@@ -38,7 +38,7 @@ class ProjectSnapshot
 
   private
     def cards
-      @project.cards.includes(:project, :owner, :comments, :children, { outgoing_links: { to_card: :project }, incoming_links: { from_card: :project } }, solutions: [ :assignees, { steps: :assignees } ]).order(:stage, :position, :id)
+      @project.cards.includes(:project, :owner, :comments, :children, { steps: :assignees }, { outgoing_links: { to_card: :project }, incoming_links: { from_card: :project } }, solutions: [ :assignees, { steps: :assignees } ]).order(:stage, :position, :id)
     end
 
     # Uma consulta só para o projeto inteiro, em vez de uma por solução.
@@ -74,7 +74,9 @@ class ProjectSnapshot
         estimateHours: c.estimate_hours&.to_f, trackedHours: (tracked.fetch(c.id, 0) / 3600.0).round(2),
         # Ligações com outros cards e as predecessoras que ainda impedem o próximo passo.
         links: c.links.map { |l| link(c, l) }, blockedBy: c.blocked_by.map { |l| linked(l.from_card).merge(type: l.dependency) },
-        solutions: c.solutions.map { |s| solution(s) }
+        solutions: c.solutions.map { |s| solution(s) },
+        # Checklist do próprio card.
+        steps: c.steps.map { |st| step(st) }
       }
     end
 
@@ -98,7 +100,9 @@ class ProjectSnapshot
         effectiveStart: s.effective_start&.iso8601, effectiveDue: s.effective_due&.iso8601, dueMoved: due_moves.fetch(s.id, 0),
         readyCriteria: s.ready_criteria, fallbackPlan: s.fallback_plan,
         assigneeIds: s.assignees.map(&:id),
-        steps: s.steps.map { |st| { id: st.id, title: st.title, done: st.done, startsOn: st.starts_on&.iso8601, dueOn: st.due_on&.iso8601, assigneeIds: st.assignees.map(&:id) } }
+        steps: s.steps.map { |st| step(st) }
       }
     end
+
+    def step(st) = { id: st.id, title: st.title, done: st.done, startsOn: st.starts_on&.iso8601, dueOn: st.due_on&.iso8601, assigneeIds: st.assignees.map(&:id) }
 end
