@@ -1,5 +1,6 @@
 # Servidor MCP do Rumo: ferramentas para consultar, analisar e agir nas tarefas (cards)
-# em nome de quem é dono do token. A regra fica em TaskApi; aqui só a descrição para a IA.
+# e as metas da empresa em nome de quem é dono do token. As regras ficam em TaskApi e
+# StrategyApi; aqui só a descrição para a IA.
 module RumoMcp
   INSTRUCTIONS = <<~TEXT.freeze
     Rumo organizes work as cards (problems or tasks) that move through stages:
@@ -14,12 +15,24 @@ module RumoMcp
     dates and steps. Start with list_projects to learn ids, stages, areas and members.
     Every change is recorded in the project's tamper-evident history with origin "mcp" and
     respects the user's role in each project.
+
+    Above the projects sit the company goals: pillars group objectives (e.g. "1,000 paying
+    customers by Dec 2027"); each objective is measured by metrics with start value, target,
+    due date and direction (up/down); child metrics are levers, and tasks linked to a metric
+    are its initiatives. Start with list_objectives and get_objective (remaining, required vs
+    current pace, projection, levers without initiatives). Anyone in a project can read them;
+    only strategists can change them (objective owners may also record readings).
+    When you suggest goals, metrics or links, create them with proposed: true and one batch_id
+    for the whole suggestion: people review them in the app and can undo the batch.
+    Goal changes go to the company's own tamper-evident history, also with origin "mcp".
   TEXT
 
   TOOLS = [
     ListProjects, ListTasks, GetTask, Analyze,
     CreateTask, UpdateTask, MoveTask, CancelTask, ReopenTask, AddComment,
-    AddSubtask, UpdateSubtask, SetStepDone
+    AddSubtask, UpdateSubtask, SetStepDone,
+    ListObjectives, GetObjective, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
+    AcceptProposed, UndoBatch
   ].freeze
 
   module_function
@@ -28,19 +41,19 @@ module RumoMcp
     MCP::Server.new(
       name: "rumo", title: "Rumo", version: "1.0.0",
       instructions: INSTRUCTIONS, tools: TOOLS,
-      server_context: { api: TaskApi.new(user, base_url:) }
+      server_context: { api: TaskApi.new(user, base_url:), strategy: StrategyApi.new(user, base_url:) }
     )
   end
 
   # Resposta em JSON (texto e estruturada). Erros de regra voltam como erro da ferramenta,
   # para a IA ler o motivo e tentar de outro jeito.
-  def respond(server_context)
-    result = yield server_context[:api]
+  def respond(server_context, api = :api)
+    result = yield server_context[api]
     MCP::Tool::Response.new([ { type: "text", text: JSON.pretty_generate(result) } ], structured_content: result)
   rescue TaskApi::Error => e
     error(e.message)
-  rescue ActiveRecord::RecordInvalid => e
-    error(e.record.errors.full_messages.to_sentence)
+  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotDestroyed => e
+    error(e.record.errors.full_messages.to_sentence.presence || e.message)
   end
 
   def error(message) = MCP::Tool::Response.new([ { type: "text", text: message } ], error: true)
