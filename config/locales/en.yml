@@ -144,6 +144,11 @@ en:
               area_from_other_project: Area from another project
             origin_card:
               other_project: belongs to another project
+            parent:
+              other_project: belongs to another project
+              cycle: cannot sit inside itself or one of its subtasks
+            due_date:
+              before_start: cannot be before the start
             owner:
               not_member: isn't part of the project
         membership:
@@ -155,6 +160,10 @@ en:
             password_challenge:
               invalid: is incorrect
     attributes:
+      card:
+        parent: Parent card
+        starts_on: Start
+        due_date: Due date
       pillar:
         name: Pillar name
       objective:

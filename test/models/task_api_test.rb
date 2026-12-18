@@ -34,4 +34,57 @@ class TaskApiTest < ActiveSupport::TestCase
     sub = @api.add_subtask(task_id: @card.id, title: "Ideia", assignee_ids: [ outsider.id, users(:two).id ])
     assert_equal [ users(:two).id ], sub[:assignees].map { it[:id] }
   end
+
+  test "create_task com pai herda o projeto e devolve datas e filhos" do
+    child = @api.create_task(parent_id: @card.id, title: "Mapear", starts_on: "2027-02-01", due_date: "2027-02-10")
+    assert_equal [ @project.id, @card.id, "2027-02-01", "2027-02-10" ], [ child[:project][:id], child[:parent_id], child[:starts_on], child[:due_date] ]
+    assert_equal [ child[:id] ], @api.task(@card.id)[:children].map { it[:id] }
+    assert_equal [ @card.id ], @api.tasks(query: "Pedidos")[:tasks].map { it[:id] }
+  end
+
+  test "create_many monta a árvore com ref numa transação" do
+    result = @api.create_many(tasks: [
+      { ref: "lanc", project_id: @project.id, title: "Lançamento" },
+      { ref: "site", parent_ref: "lanc", title: "Site", due_date: "2027-03-01" },
+      { parent_ref: "site", title: "Textos" },
+      { parent_id: @card.id, title: "Filho de card antigo" }
+    ])
+    assert_equal 4, result[:created]
+    ids = result[:tasks].to_h { [ it[:title], it[:id] ] }
+    assert_equal ids["Lançamento"], Card.find(ids["Site"]).parent_id
+    assert_equal ids["Site"], Card.find(ids["Textos"]).parent_id
+    assert_equal @card.id, Card.find(ids["Filho de card antigo"]).parent_id
+    assert Card.where(id: ids.values).all? { it.project_id == @project.id }
+  end
+
+  test "create_many desfaz tudo quando um item falha" do
+    before = Card.count
+    error = assert_raises(TaskApi::Error) do
+      @api.create_many(tasks: [ { ref: "a", project_id: @project.id, title: "A" }, { parent_ref: "nada", title: "B" } ])
+    end
+    assert_match "parent_ref", error.message
+    assert_equal before, Card.count
+
+    assert_raises(TaskApi::Error) do
+      @api.create_many(tasks: [ { ref: "a", project_id: @project.id, title: "A" }, { parent_ref: "a", title: "B", starts_on: "2027-01-10", due_date: "2027-01-01" } ])
+    end
+    assert_equal before, Card.count
+  end
+
+  test "create_many não cria em projeto de quem só lê" do
+    reader = build_project(admin: users(:two), leitor: users(:one))
+    assert_raises(TaskApi::Denied) { @api.create_many(tasks: [ { project_id: reader.id, title: "X" } ]) }
+  end
+
+  test "set_dates muda vários cards e desfaz se algum for inválido" do
+    other = @project.cards.create!(title: "Outro")
+    result = @api.set_dates(items: [ { id: @card.id, starts_on: "2027-01-01", due_date: "2027-01-31" }, { id: other.id, due_date: "2027-02-15" } ])
+    assert_equal 2, result[:updated]
+    assert_equal [ Date.new(2027, 1, 1), Date.new(2027, 1, 31) ], [ @card.reload.starts_on, @card.due_date ]
+    assert_equal Date.new(2027, 2, 15), other.reload.due_date
+
+    assert_raises(TaskApi::Error) { @api.set_dates(items: [ { id: other.id, due_date: "" }, { id: @card.id, due_date: "2026-12-01" } ]) }
+    assert_equal Date.new(2027, 2, 15), other.reload.due_date
+    assert_equal Date.new(2027, 1, 31), @card.reload.due_date
+  end
 end

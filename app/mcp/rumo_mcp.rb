@@ -12,7 +12,12 @@ module RumoMcp
     Projects with ice_enabled prioritize ideas/subtasks with ICE (impact, confidence, ease from 1 to 10);
     each task may turn ICE on or off for itself (ice_enabled).
     Cards have subtasks (called ideas in the idea stage and solutions afterwards) with assignees,
-    dates and steps. Start with list_projects to learn ids, stages, areas and members.
+    dates and steps (a simple checklist). Cards can also nest: a card with parent_id is a child task,
+    a full card of the same project (own stage, owner, area, dates, comments, history), at any depth;
+    the parent's progress counts its finished children. Every card has starts_on and due_date
+    (measure_start/measure_end are only the measurement window of the problems flow).
+    To lay out a plan, use create_many (refs link parents created in the same batch) and set_dates.
+    Start with list_projects to learn ids, stages, areas and members.
     Every change is recorded in the project's tamper-evident history with origin "mcp" and
     respects the user's role in each project.
 
@@ -29,7 +34,7 @@ module RumoMcp
 
   TOOLS = [
     ListProjects, ListTasks, GetTask, Analyze,
-    CreateTask, UpdateTask, MoveTask, CancelTask, ReopenTask, AddComment,
+    CreateTask, CreateMany, UpdateTask, SetDates, MoveTask, CancelTask, ReopenTask, AddComment,
     AddSubtask, UpdateSubtask, SetStepDone,
     ListObjectives, GetObjective, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
     AcceptProposed, UndoBatch

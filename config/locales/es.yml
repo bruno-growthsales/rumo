@@ -144,6 +144,11 @@ es:
               area_from_other_project: Área de otro proyecto
             origin_card:
               other_project: es de otro proyecto
+            parent:
+              other_project: es de otro proyecto
+              cycle: no puede quedar dentro de sí mismo ni de una de sus subtareas
+            due_date:
+              before_start: no puede ser antes del inicio
             owner:
               not_member: no forma parte del proyecto
         membership:
@@ -155,6 +160,10 @@ es:
             password_challenge:
               invalid: es incorrecta
     attributes:
+      card:
+        parent: Tarjeta padre
+        starts_on: Inicio
+        due_date: Plazo
       pillar:
         name: Nombre del pilar
       objective:

@@ -1,5 +1,5 @@
 class CardsController < ApplicationController
-  FIELDS = %i[title impact area_id exec_area_id owner_id kpi goal pivot measure_start measure_end impediments delivery evidence_data result_real hit learned due_date ice_enabled].freeze
+  FIELDS = %i[title impact area_id exec_area_id owner_id kpi goal pivot measure_start measure_end impediments delivery evidence_data result_real hit learned starts_on due_date parent_id ice_enabled].freeze
 
   before_action :set_card, except: %i[create reorder]
 
@@ -8,10 +8,13 @@ class CardsController < ApplicationController
     return deny! unless Permission.new(Current.user, project).can_create?
 
     idea = params[:idea].presence&.permit(:title, :impact, :confidence, :ease, :evidence)
-    card = project.create_card!(params.permit(:title, :impact, :area_id, :origin_card_id, :owner_id, :due_date, :stage, :ice_enabled), creator: Current.user, idea:)
+    card = project.create_card!(params.permit(:title, :impact, :area_id, :origin_card_id, :owner_id, :starts_on, :due_date, :stage, :ice_enabled, :parent_id), creator: Current.user, idea:)
     # "Todos os projetos" volta para lá; "Salvar e criar ideias" abre o modal rápido do card novo.
     todos = params[:back] == "todos"
-    if params[:then] == "quick"
+    # Subtarefa criada na hora (Enter no card pai): fica na mesma tela, com o pai aberto.
+    if card.parent_id
+      redirect_back_or_to project_path(project, card: card.parent_id)
+    elsif params[:then] == "quick"
       flash.inertia[:quick] = card.id
       redirect_to todos ? all_projects_path : project_path(project), notice: t("flash.card_created")
     else
@@ -48,7 +51,7 @@ class CardsController < ApplicationController
   def cancel
     return deny! unless permission.can_cancel?(@card)
     return redirect_back_or_to(project_path(@card.project)) if @card.canceled?
-    @card.cancel!(params[:reason])
+    @card.cancel!(params[:reason], with_children: params[:children].present?)
     # O aviso vem com "Desfazer" no cliente (como a mudança de etapa).
     flash.inertia[:canceled] = { cardId: @card.id, message: t("flash.card_canceled") }
     redirect_back_or_to project_path(@card.project)

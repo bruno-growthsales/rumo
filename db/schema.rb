@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -118,11 +118,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_130000) do
     t.datetime "updated_at", null: false
     t.date "due_date"
     t.boolean "ice_enabled"
+    t.bigint "parent_id"
+    t.date "starts_on"
     t.index ["area_id"], name: "index_cards_on_area_id"
     t.index ["creator_id"], name: "index_cards_on_creator_id"
     t.index ["exec_area_id"], name: "index_cards_on_exec_area_id"
     t.index ["origin_card_id"], name: "index_cards_on_origin_card_id"
     t.index ["owner_id"], name: "index_cards_on_owner_id"
+    t.index ["parent_id"], name: "index_cards_on_parent_id"
     t.index ["project_id", "stage", "position"], name: "index_cards_on_project_id_and_stage_and_position"
     t.index ["project_id"], name: "index_cards_on_project_id"
     t.index ["title"], name: "index_cards_on_title_trgm", opclass: :gin_trgm_ops, using: :gin
@@ -353,6 +356,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_130000) do
   add_foreign_key "cards", "areas"
   add_foreign_key "cards", "areas", column: "exec_area_id"
   add_foreign_key "cards", "cards", column: "origin_card_id"
+  add_foreign_key "cards", "cards", column: "parent_id"
   add_foreign_key "cards", "projects"
   add_foreign_key "cards", "users", column: "creator_id"
   add_foreign_key "cards", "users", column: "owner_id"

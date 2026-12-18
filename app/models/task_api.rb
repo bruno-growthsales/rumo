@@ -7,8 +7,11 @@ class TaskApi
 
   STATUSES = %w[open finished canceled all].freeze
   # "description" é o campo impact (impacto desejado / descrição da tarefa).
-  CARD_FIELDS = %w[title description area_id exec_area_id owner_id due_date kpi goal pivot measure_start measure_end
+  CARD_FIELDS = %w[title description area_id exec_area_id owner_id parent_id starts_on due_date kpi goal pivot measure_start measure_end
                    impediments delivery evidence_data result_real hit learned ice_enabled].freeze
+  # Campos de cada item de create_many (ref e parent_ref ligam itens do mesmo lote).
+  MANY_FIELDS = %i[project_id parent_id title description area_id owner_id starts_on due_date first_subtask stage ice_enabled].freeze
+  MANY_LIMIT = 100
   SUBTASK_FIELDS = %w[title impact confidence ease evidence starts_on due_on ready_criteria fallback_plan assignee_ids].freeze
   STALE_AFTER = 14.days
 
@@ -67,15 +70,51 @@ class TaskApi
   # Ações
 
   # Nasce em Ideia ou, se o projeto deixa pular etapas, na etapa pedida.
-  def create_task(project_id:, title:, description: nil, area_id: nil, owner_id: nil, due_date: nil, first_subtask: nil, stage: nil, ice_enabled: nil)
-    project = user.projects.find_by(id: project_id) || raise(Error, "project #{project_id} not found")
-    deny! unless permission(project).can_create?
-    stage = stage.nil? || stage == "" ? 0 : stage_number!(stage)
-    raise Error, "stage must be 0-4 (use cancel_task to cancel)" if stage == 5
-    raise Error, "this project (lock_mode strict) only creates tasks in the idea stage" if stage.positive? && !project.free_stages?
-    idea = first_subtask.present? ? { title: first_subtask } : nil
-    card = project.create_card!({ title:, impact: description, area_id:, owner_id:, due_date:, stage:, ice_enabled: }.compact, creator: user, idea:)
-    task(card.id)
+  # Com parent_id, vira subtarefa (card filho) e herda o projeto do pai.
+  def create_task(**args) = task(build_task(**args).id)
+
+  # Várias tarefas numa transação só: ou entram todas, ou nenhuma. Cada item pode ter
+  # ref (nome local) e parent_ref (ref de um item anterior do lote) para montar a árvore.
+  def create_many(tasks:)
+    list = Array(tasks)
+    raise Error, "tasks is empty" if list.empty?
+    raise Error, "at most #{MANY_LIMIT} tasks per call" if list.size > MANY_LIMIT
+    refs = {}
+    created = Card.transaction do
+      list.each_with_index.map do |item, i|
+        item = item.to_h.symbolize_keys
+        ref = item[:ref].presence&.to_s
+        attrs = item.slice(*MANY_FIELDS)
+        if (pref = item[:parent_ref].presence)
+          attrs[:parent_id] = refs[pref.to_s] || raise(Error, "task #{i + 1}: parent_ref #{pref} must name an earlier task of this batch")
+        end
+        raise Error, "task #{i + 1}: ref #{ref} repeated" if ref && refs.key?(ref)
+        card = with_position(i, ref) { build_task(**attrs) }
+        refs[ref] = card.id if ref
+        { ref:, id: card.id, title: card.title, parent_id: card.parent_id, project_id: card.project_id }
+      end
+    end
+    { created: created.size, tasks: created }
+  end
+
+  # Início e prazo de vários cards de uma vez, numa transação. Só muda o que vier;
+  # vazio limpa a data.
+  def set_dates(items:)
+    list = Array(items)
+    raise Error, "items is empty" if list.empty?
+    raise Error, "at most #{MANY_LIMIT} items per call" if list.size > MANY_LIMIT
+    cards = Card.transaction do
+      list.each_with_index.map do |item, i|
+        item = item.to_h.stringify_keys
+        attrs = item.slice("starts_on", "due_date")
+        raise Error, "item #{i + 1}: send starts_on and/or due_date" if attrs.empty?
+        card = find_card(item["id"])
+        deny! unless permission(card.project).can_edit?(card)
+        with_position(i, item["id"]) { card.update!(attrs) }
+        card
+      end
+    end
+    { updated: cards.size, tasks: cards.map { |c| brief(c).merge(id: c.id, starts_on: c.starts_on&.iso8601, due_date: c.due_date&.iso8601) } }
   end
 
   def update_task(id:, **fields)
@@ -104,11 +143,11 @@ class TaskApi
     raise Error, "this project (lock_mode warn) asks for a reason to skip: #{e.missing.map { |r| req_text(r) }.join('; ')}. Call move_task again with reason."
   end
 
-  def cancel_task(id:, reason:)
+  def cancel_task(id:, reason:, with_children: false)
     card = find_card(id)
     deny! unless permission(card.project).can_cancel?(card)
     raise Error, "already canceled" if card.canceled?
-    card.cancel!(reason)
+    card.cancel!(reason, with_children: with_children == true)
     summary(card.reload)
   end
 
@@ -159,6 +198,30 @@ class TaskApi
   private
     def deny! = raise(Denied, I18n.t("flash.denied"))
 
+    def build_task(title:, project_id: nil, parent_id: nil, description: nil, area_id: nil, owner_id: nil, starts_on: nil, due_date: nil, first_subtask: nil, stage: nil, ice_enabled: nil)
+      parent = parent_id.present? ? find_card(parent_id) : nil
+      raise Error, "send project_id or parent_id" if !parent && project_id.blank?
+      raise Error, "parent task #{parent.id} is in project #{parent.project_id}" if parent && project_id.present? && project_id.to_i != parent.project_id
+      project = parent&.project || user.projects.find_by(id: project_id) || raise(Error, "project #{project_id} not found")
+      deny! unless permission(project).can_create?
+      stage = stage.nil? || stage == "" ? 0 : stage_number!(stage)
+      raise Error, "stage must be 0-4 (use cancel_task to cancel)" if stage == 5
+      raise Error, "this project (lock_mode strict) only creates tasks in the idea stage" if stage.positive? && !project.free_stages?
+      idea = first_subtask.present? ? { title: first_subtask } : nil
+      attrs = { title:, impact: description, area_id:, owner_id:, starts_on:, due_date:, stage:, ice_enabled:, parent_id: parent&.id }.compact
+      project.create_card!(attrs, creator: user, idea:)
+    end
+
+    # Erro de um item do lote diz qual item foi.
+    def with_position(i, label)
+      yield
+    rescue Denied
+      raise
+    rescue ActiveRecord::RecordInvalid, Error => e
+      text = e.respond_to?(:record) ? e.record.errors.full_messages.to_sentence : e.message
+      raise Error, "item #{i + 1}#{" (#{label})" if label}: #{text}"
+    end
+
     def permission(project) = (@permissions ||= {})[project.id] ||= Permission.new(user, project)
 
     def scoped_projects(ids)
@@ -166,7 +229,7 @@ class TaskApi
       ids.any? ? user.projects.where(id: ids) : user.projects
     end
 
-    def cards_in(ids) = Card.where(project: scoped_projects(ids)).includes(:project, :owner, :area, solutions: [ :assignees, { steps: :assignees } ])
+    def cards_in(ids) = Card.where(project: scoped_projects(ids)).includes(:project, :owner, :area, :children, solutions: [ :assignees, { steps: :assignees } ])
 
     def find_card(id) = Card.where(project: user.projects).find_by(id:) || raise(Error, "task #{id} not found")
 
@@ -233,6 +296,8 @@ class TaskApi
       h = {
         id: c.id, url: url(c), project: { id: c.project_id, name: c.project.name }, title: c.title, description: c.impact,
         stage: stage_info(c.project, c.stage_number), area: c.area&.name, owner: c.owner && { id: c.owner_id, name: c.owner.name },
+        parent_id: c.parent_id, starts_on: c.starts_on&.iso8601, due_date: c.due_date&.iso8601,
+        children: c.children.map { |k| { id: k.id, title: k.title, stage: Card::STAGE_KEYS[k.stage_number] } },
         due: c.due_on&.iso8601, late: late?(c), progress: { done:, total: },
         missing_to_advance: c.missing(today).map { |r| req_text(r) },
         ice_enabled: c.ice?, updated_at: c.updated_at.iso8601
