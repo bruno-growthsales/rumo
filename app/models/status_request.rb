@@ -16,7 +16,7 @@ class StatusRequest < ApplicationRecord
     open.joins(:card).where.not(cards: { stage: Card.stages[:executing] }).update_all(answered_at: now, updated_at: now)
     created = 0
     Project.find_each do |project|
-      cards = project.cards.executing.includes(:owner, solutions: [ :assignees, { steps: :assignees } ]).to_a
+      cards = project.cards.executing.includes(:owner, children: :owner).to_a
       idle = TeamStatus.last_activity(cards.map(&:id))
       limit = now - project.status_stale_days.days
       cards.each do |card|

@@ -73,15 +73,13 @@ es:
     project_created: Proyecto creado
     project_removed: Proyecto eliminado
     card_created: Problema creado
-    step_to_subtask: El paso se convirtió en subtarea
+    idea_used: La idea se convirtió en subtarea
     card_canceled: Tarjeta cancelada
     card_reopened: Tarjeta reabierta como Idea
     card_restored: "Tarjeta de vuelta en %{stage}"
     moved: "Movida a %{stage}"
     idea_removed: Idea eliminada
-    solution_removed: Solución eliminada
     idea_restored: Idea restaurada
-    solution_restored: Solución restaurada
     profile_saved: Perfil guardado
     avatar_saved: Foto guardada
     avatar_removed: Foto eliminada

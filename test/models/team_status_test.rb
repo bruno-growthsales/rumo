@@ -14,9 +14,11 @@ class TeamStatusTest < ActiveSupport::TestCase
     travel 6.days
     rows = TeamStatus.new([ @project ]).people.index_by { it[:user][:name] }
     ana = rows["Ana Souza"]
-    assert_equal 2, ana[:load]
+    # O card, a subtarefa que veio da ideia (responsável: Ana) e o outro aberto.
+    assert_equal 3, ana[:load]
     assert_equal [ @card.id ], ana[:doing].map { it[:id] }
-    assert_equal [ @card.id ], ana[:late].map { it[:id] }
+    # O card (prazo vem da subtarefa) e a própria subtarefa, ambos da Ana.
+    assert_equal [ @card.id, @card.children.sole.id ], ana[:late].map { it[:id] }
     assert_equal [ @card.id ], ana[:stale].map { it[:id] }
     assert_equal "at_risk", ana[:health][:health]
     assert_equal 0, rows["Caio Lima"][:load]
@@ -32,13 +34,12 @@ class TeamStatusTest < ActiveSupport::TestCase
   end
 
   test "resumo da pessoa: feito, em andamento e em risco" do
-    sol = @card.solutions.first
-    sol.toggle_logged!(:done)
+    @card.children.first.check!(true)
     StatusUpdate.post!(card: @card, user: users(:one), health: "off_track", note: "Sem verba")
     other = @project.cards.create!(title: "Integração", area: @project.areas.first, owner: users(:one))
     other.update_columns(stage: Card.stages[:executing])
     summary = TeamStatus.new([ @project ]).summary(users(:one), period: "yesterday")
-    assert_equal [ "solution.done.on" ], summary[:done].map { it[:what] }
+    assert_equal [ [ "stage", "Canal único", 4 ] ], summary[:done].map { [ it[:what], it[:title], it[:stage] ] }
     assert_equal [ "off_track" ], summary[:status_updates].map { it[:health] }
     assert_equal [ @card.id, other.id ].sort, summary[:doing].map { it[:id] }.sort
     assert_equal [ @card.id ], summary[:at_risk].map { it[:id] }

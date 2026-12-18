@@ -48,11 +48,9 @@ class SubtasksTest < ActiveSupport::TestCase
     a = @project.cards.create!(title: "A", parent: @root)
     @project.cards.create!(title: "B", parent: @root)
     c = @project.cards.create!(title: "C", parent: @root)
-    sol = @root.solutions.create!(title: "Passo solto")
-    sol.update!(done: true)
     a.move_to!(4)
     c.cancel!("não precisa")
-    assert_equal [ 2, 3 ], @root.reload.progress
+    assert_equal [ 1, 2 ], @root.reload.progress
   end
 
   test "cancelar o pai com os filhos cancela os abertos em todos os níveis" do
@@ -87,5 +85,39 @@ class SubtasksTest < ActiveSupport::TestCase
     assert child.errors.of_kind?(:parent, :other_project)
     other = build_project(admin: users(:one))
     assert_not Card.new(title: "X", project: other, parent: @root).valid?
+  end
+
+  test "árvore em três níveis: cada nível cria no fim da lista e conta o progresso" do
+    a = @root.add_subtask!(title: "Site")
+    b = @root.add_subtask!(title: "App")
+    a1 = a.add_subtask!(title: "Textos")
+    a1x = a1.add_subtask!(title: "Revisar textos")
+    assert_equal [ a, b ], @root.reload.children.to_a
+    assert_equal [ [ a1 ], [ a1x ] ], [ a.children.to_a, a1.children.to_a ]
+    assert_equal [ @root.area_id ] * 3, [ a1.area_id, a1x.area_id, b.area_id ]
+    a1x.check!(true)
+    assert_equal [ [ 1, 1 ], [ 0, 1 ], [ 0, 2 ] ], [ a1.reload.progress, a.reload.progress, @root.reload.progress ]
+    assert @project.activity_intact?
+  end
+
+  test "caixinha finaliza em qualquer fluxo e desmarcar volta para a etapa registrada" do
+    sub = @root.add_subtask!(title: "Tela de login")
+    sub.update_columns(stage: Card.stages[:executing])
+    assert_equal "strict", @project.lock_mode
+    sub.check!(true)
+    assert sub.reload.finished?, "no modo trava também: a caixinha não passa pelas travas"
+    sub.check!(false)
+    assert sub.reload.executing?
+    sub.cancel!("não precisa")
+    assert_equal sub, sub.check!(true)
+    assert sub.reload.canceled?, "cancelada não se marca"
+  end
+
+  test "reordena só as irmãs" do
+    a, b, c = %w[A B C].map { @root.add_subtask!(title: it) }
+    other = b.add_subtask!(title: "Neta")
+    @root.reorder_children!([ c.id, a.id, b.id, other.id ])
+    assert_equal %w[C A B], @root.reload.children.map(&:title)
+    assert_equal b.id, other.reload.parent_id
   end
 end

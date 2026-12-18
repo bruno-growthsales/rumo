@@ -34,7 +34,9 @@ module ActiveSupport
       card = project.cards.create!(title: "Pedidos se perdem", impact: "Nenhum perdido", area:)
       sol = card.solutions.create!(title: "Canal único", impact: 9, confidence: 8, ease: 7)
       card.move_to!(1)
-      sol.update!(in_use: true, assignee_ids: [ owner.id ], due_on: Date.current + 5)
+      # Usar a ideia cria a subtarefa, que leva responsável e prazo da ideia.
+      sol.update!(assignee_ids: [ owner.id ], due_on: Date.current + 5)
+      sol.use!
       card.update!(owner:, exec_area: area, kpi: "Pedidos perdidos", goal: "2 ou menos", measure_start: Date.current + 6, measure_end: Date.current + 30)
       card.reload
     end

@@ -4,23 +4,21 @@ class SolutionsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @project = build_project(admin: users(:one), leitor: users(:two))
     Current.session = users(:one).sessions.create!
-    @card = planned_card(@project)
-    @solution = @card.solutions.first
-    @sol = @solution
-    @solution.steps.create!(title: "Configurar", assignee_ids: [ users(:one).id ])
+    @card = @project.cards.create!(title: "Pedidos se perdem", impact: "Nenhum perdido", area: @project.areas.first)
+    @solution = @card.add_solution!(title: "Canal único", impact: 9, confidence: 8, ease: 7, assignee_ids: [ users(:one).id ])
     Current.reset
   end
 
-  test "remover manda o aviso com desfazer, e restaurar traz passos e responsáveis" do
+  test "remover manda o aviso com desfazer, e restaurar traz os responsáveis" do
     sign_in_as users(:one)
     delete solution_path(@solution), headers: { "X-Rumo-Via" => "board" }
     assert_empty @card.reload.solutions
-    assert_equal({ "solutionId" => @solution.id, "message" => "Solução removida" }, flash.inertia[:removed].stringify_keys)
+    assert_equal({ "solutionId" => @solution.id, "message" => "Ideia removida" }, flash.inertia[:removed].stringify_keys)
 
     post restore_solution_path(@solution), headers: { "X-Rumo-Via" => "board" }
     sol = @card.reload.solutions.sole
-    assert_equal [ users(:one) ], sol.steps.sole.assignees
-    assert_equal %w[solution.removed solution.restored], @card.activity_logs.order(:seq).last(2).map(&:what)
+    assert_equal [ users(:one) ], sol.assignees
+    assert_equal %w[idea.removed idea.restored], @card.activity_logs.order(:seq).last(2).map(&:what)
     assert_equal %w[board board], @card.activity_logs.order(:seq).last(2).map(&:via)
     assert @project.activity_intact?
   end
@@ -56,13 +54,20 @@ class SolutionsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Canal único"
   end
 
-  test "mudar um prazo que já existia conta como remarcação no payload" do
+  test "usar a ideia cria a subtarefa, com a origem no histórico" do
     sign_in_as users(:one)
-    2.times { |i| patch solution_path(@sol), params: { solution: { due_on: Date.current + 10 + i } }, headers: { "X-Rumo-Via" => "do" } }
-    patch solution_path(@sol), params: { solution: { title: "Canal único e claro" } }, headers: { "X-Rumo-Via" => "do" }
+    post use_solution_path(@solution), headers: { "X-Rumo-Via" => "decide" }
+    sub = @card.children.sole
+    assert_equal [ "Canal único", @solution.id, users(:one).id ], [ sub.title, sub.solution_id, sub.owner_id ]
+    assert_equal %w[created child.created idea.used], ActivityLog.where(project: @project).order(:seq).last(3).map(&:what)
+    assert_equal %w[decide], ActivityLog.where(project: @project).order(:seq).last(3).map(&:via).uniq
+    get project_path(@project)
+    assert inertia_props["project"]["cards"].find { it["id"] == @card.id }["solutions"].sole["inUse"]
+  end
 
-    get project_path(@project, view: "fazer")
-    sol = inertia_props["project"]["cards"].flat_map { |c| c["solutions"] }.find { |s| s["id"] == @sol.id }
-    assert_equal 2, sol["dueMoved"]
+  test "leitor não usa ideia" do
+    sign_in_as users(:two)
+    post use_solution_path(@solution)
+    assert_empty @card.reload.children
   end
 end

@@ -1,7 +1,7 @@
 module RumoMcp
   class SetStepDone < MCP::Tool
     tool_name "set_step_done"
-    description "Mark a step (of a task, subtask or solution) as done or not done. When all steps of a solution are done, the solution is done. subtask_id is ignored (kept for older clients)."
+    description "Deprecated alias of set_subtask_done (steps are now subtasks): step_id is the subtask (card) id. subtask_id is ignored (kept for older clients)."
     input_schema(properties: { step_id: { type: "integer" }, done: { type: "boolean" }, subtask_id: { type: "integer" } }, required: %w[step_id done])
     annotations(read_only_hint: false, destructive_hint: false, idempotent_hint: true, open_world_hint: false)
 

@@ -24,24 +24,24 @@ class Notifications
     def item(project, card, **attrs) = Item.new(project_id: project.id, card_id: card.id, params: {}, hot: false, rank: 0, **attrs)
 
     def for_project(project)
-      cards = project.cards.includes(:owner, solutions: [ :assignees, { steps: :assignees } ])
+      cards = project.cards.includes(:owner, :parent, { incoming_links: :from_card }, children: :owner)
       out = []
       cards.each do |card|
         own = card.owner_id == @user.id
-        next unless own || card.solutions.any? { |s| s.involves?(@user) }
+        next unless own || card.open_children.any? { it.owner_id == @user.id }
 
-        if card.executing?
-          card.solutions.select(&:doing?).each do |sol|
-            mine = sol.assigned_to?(@user)
-            step = sol.steps.reject(&:done).select { |s| s.due_on && s.assigned_to?(@user) }.min_by(&:due_on)
-            due = mine ? sol.effective_due : step&.due_on
-            if due && (left = (due - @today).to_i) <= 3
-              out << item(project, card, kind: "prazo", key: "p#{sol.id}-#{due}", title: mine ? sol.title : step.title,
-                          sub: mine ? card.title : sol.title, params: { days: left }, hot: left <= 0, rank: -left)
-            end
-            out << item(project, card, kind: "trava", key: "t#{sol.id}", title: sol.title, sub: card.title, hot: true, rank: 1) if sol.blocked
+        # Prazo e trava: do card em Executando ou da subtarefa em andamento de quem responde por ela.
+        if own && doing?(card, project)
+          due = card.due_on
+          if due && (left = (due - @today).to_i) <= 3
+            out << item(project, card, kind: "prazo", key: "p#{card.id}-#{due}", title: card.title,
+                        sub: card.parent&.title || project.name, params: { days: left }, hot: left <= 0, rank: -left)
           end
-          bare = own ? card.solutions.count(&:unassigned?) : 0
+          out << item(project, card, kind: "trava", key: "t#{card.id}", title: card.title, sub: card.parent&.title || project.name, hot: true, rank: 1) if card.blocked?
+        end
+        # Subtarefas em andamento sem responsável ou sem prazo, para quem responde pelo card.
+        if own && card.executing?
+          bare = card.open_children.count { it.owner_id.nil? || it.due_on.nil? }
           out << item(project, card, kind: "falta", key: "f#{card.id}-#{bare}", title: card.title, sub: project.name, params: { count: bare }, rank: -4) if bare.positive?
         end
 
@@ -57,7 +57,7 @@ class Notifications
 
       recent = 14.days.ago
       project.activity_logs.where(created_at: recent..).where.not(actor_id: @user.id).includes(:card).find_each do |log|
-        next unless log.card && (log.card.owner_id == @user.id || log.card.solutions.any? { |s| s.involves?(@user) })
+        next unless log.card && (log.card.owner_id == @user.id || log.card.children.any? { it.owner_id == @user.id })
         base = { project_id: project.id, card_id: log.card_id, title: log.card.title, sub: project.name, at: log.created_at.iso8601, actor: log.actor_name, hot: false, rank: 0 }
         if log.what.in?(%w[field.owner_id solution.assignees]) && names(log.to_value).include?(@user.name) && !names(log.from_value).include?(@user.name)
           out << Item.new(kind: "resp", key: "e#{project.id}-#{log.seq}", params: {}, **base)
@@ -75,4 +75,11 @@ class Notifications
     end
 
     def names(value) = value.to_s.split(", ")
+
+    # Em andamento: card em Executando ou subtarefa aberta de um card em Executando
+    # (no fluxo de tarefas, qualquer subtarefa aberta).
+    def doing?(card, project)
+      return false if card.finished? || card.canceled?
+      card.executing? || (!!card.parent && (card.parent.executing? || project.tasks?))
+    end
 end

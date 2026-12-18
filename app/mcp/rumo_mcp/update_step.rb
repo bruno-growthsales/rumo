@@ -1,10 +1,10 @@
 module RumoMcp
   class UpdateStep < MCP::Tool
     tool_name "update_step"
-    description "Change a step (of a task, subtask or solution): rename, set assignees or dates (empty string clears a date), or mark done/not done. Send only what changes; every change goes to the history."
+    description "Deprecated alias (steps are now subtasks): change a subtask by its card id. title renames, due_on/starts_on set its dates (empty string clears), assignee_ids sets the owner (the first member), done ticks it (like set_subtask_done). Prefer update_task and set_subtask_done."
     input_schema(
       properties: {
-        id: { type: "integer" },
+        id: { type: "integer", description: "The subtask (card) id" },
         title: { type: "string" },
         done: { type: "boolean" },
         assignee_ids: { type: "array", items: { type: "integer" } },

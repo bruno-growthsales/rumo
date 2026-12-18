@@ -5,8 +5,8 @@
 class TeamStatus
   # Período do resumo: desde ontem ou nos últimos 7 dias.
   PERIODS = { "yesterday" => 1, "week" => 7 }.freeze
-  # O que conta como "feito" no histórico: soluções e passos concluídos, card que avançou
-  # para Em medição ou Finalizado.
+  # O que conta como "feito" no histórico: soluções e passos concluídos (registros antigos),
+  # card ou subtarefa que avançou para Em medição ou Finalizado.
   DONE = %w[solution.done.on step.done.on].freeze
 
   # Última atividade de cada card ({card_id => hora}): histórico (inclui status) e comentários.
@@ -17,21 +17,21 @@ class TeamStatus
     logs.merge(comments) { |_, a, b| [ a, b ].max }
   end
 
-  # Quem responde pelo card: o responsável; sem ele, quem está nas soluções em aberto.
+  # Quem responde pelo card: o responsável; sem ele, quem responde pelas subtarefas abertas.
   def self.responsible(card)
     return [ card.owner ] if card.owner
-    card.open_solutions.flat_map { |s| s.assignees.to_a + s.steps.flat_map { it.assignees.to_a } }.uniq
+    card.open_children.filter_map(&:owner).uniq
   end
 
-  # Responsável pelo card ou por uma solução (ou passo) em aberto dele.
-  def self.involved?(card, user) = card.owner_id == user.id || card.open_solutions.any? { it.involves?(user) }
+  # Responsável pelo card ou por uma subtarefa aberta dele.
+  def self.involved?(card, user) = card.owner_id == user.id || card.open_children.any? { it.owner_id == user.id }
 
   attr_reader :today
 
   def initialize(projects, today: Date.current, area_id: nil)
     @projects = projects
     @today = today
-    scope = Card.open.where(project: projects).includes(:project, :owner, solutions: [ :assignees, { steps: :assignees } ])
+    scope = Card.open.where(project: projects).includes(:project, :owner, children: [ :owner, :children ])
     scope = scope.where(area_id:) if area_id.present?
     @cards = scope.order(:project_id, :position, :id).to_a
     @idle = self.class.last_activity(@cards.map(&:id))
@@ -79,11 +79,13 @@ class TeamStatus
     def stale?(card) = idle_days(card) >= card.project.status_stale_days
     def idle_days(card) = (today - (@idle[card.id] || card.updated_at).to_date).to_i
 
-    # Prazo do card para quem é responsável; para quem está só numa solução, o dela.
+    # Prazo do card para quem é responsável; para quem está só numa subtarefa, o dela.
     def due_for(card, user)
       return card.due_on if card.owner_id == user.id
-      card.open_solutions.select { it.involves?(user) }.filter_map(&:effective_due).min
+      mine(card, user).filter_map(&:due_on).min
     end
+
+    def mine(card, user) = card.open_children.select { it.owner_id == user.id }
 
     def item(card, user)
       latest = @latest[card.id]
@@ -91,7 +93,7 @@ class TeamStatus
         id: card.id, project_id: card.project_id, project: card.project.name, title: card.title, stage: card.stage_number,
         due: due_for(card, user)&.iso8601, idle_days: idle_days(card), stale_after: card.project.status_stale_days,
         health: latest&.health, note: latest&.note,
-        subtasks: card.open_solutions.select { it.involves?(user) }.map(&:title)
+        subtasks: mine(card, user).map(&:title)
       }
     end
 

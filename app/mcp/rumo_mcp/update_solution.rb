@@ -1,11 +1,11 @@
 module RumoMcp
   class UpdateSolution < MCP::Tool
     tool_name "update_solution"
-    description "Change an idea/solution: mark done, blocked or in use (chosen), or edit title, assignees, dates and ICE scores. Send only what changes. Subtasks are tasks: change them with update_task."
+    description "Change an idea: title, assignees, dates, ICE scores, evidence. in_use true is the same as use_idea (the idea becomes a subtask); in_use false cancels that subtask and the idea goes back to the list. done marks the idea's subtask (prefer set_subtask_done). Send only what changes."
     input_schema(
       properties: {
         id: { type: "integer" },
-        done: { type: "boolean" }, blocked: { type: "boolean" }, in_use: { type: "boolean" },
+        done: { type: "boolean" }, in_use: { type: "boolean" },
         title: { type: "string" },
         assignee_ids: { type: "array", items: { type: "integer" } },
         starts_on: { type: "string" }, due_on: { type: "string" },

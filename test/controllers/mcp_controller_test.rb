@@ -161,21 +161,32 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_match "not found", message
   end
 
-  test "subtarefas e passos pelo MCP" do
+  test "subtarefas em qualquer nível, ideias e apelidos de passo pelo MCP" do
     names = rpc("tools/list")["result"]["tools"].map { |t| t["name"] }
-    assert_empty %w[add_subtask add_step update_step step_to_subtask set_step_done add_solution update_solution] - names
-    error, sub = call_tool("add_subtask", task_id: @card.id, title: "Tela de login", steps: [ "Layout" ])
+    assert_empty %w[add_subtask set_subtask_done add_step update_step set_step_done add_solution use_idea update_solution] - names
+    assert_not_includes names, "step_to_subtask"
+    error, sub = call_tool("add_subtask", task_id: @card.id, title: "Tela de login", subtasks: [ "Layout" ])
     assert_not error, sub
+    layout = sub["subtasks"].first["id"]
+    error, deep = call_tool("add_subtask", parent_id: layout, title: "Cores")
+    assert_not error, deep
     error, step = call_tool("add_step", card_id: sub["id"], title: "Validar senha")
     assert_not error, step
     error, step = call_tool("update_step", id: step["id"], done: true)
     assert step["done"]
-    error, deeper = call_tool("step_to_subtask", id: sub["steps"].first["id"])
-    assert_not error, deeper
-    assert_equal sub["id"], deeper["parent_id"]
-    _, task = call_tool("get_task", id: sub["id"])
-    assert_equal [ [ "Validar senha", true ] ], task["steps"].map { [ it["title"], it["done"] ] }
-    assert_equal [ "Layout" ], task["subtasks"].map { it["title"] }
+    error, done = call_tool("set_subtask_done", id: deep["id"], done: true)
+    assert_not error, done
+    _, task = call_tool("get_task", id: @card.id)
+    tree = task["subtasks"].first
+    assert_equal [ [ "Layout", false ], [ "Validar senha", true ] ], tree["subtasks"].map { [ it["title"], it["done"] ] }
+    assert_equal [ [ "Cores", true ] ], tree["subtasks"].first["subtasks"].map { [ it["title"], it["done"] ] }
+
+    error, idea = call_tool("add_solution", task_id: @card.id, title: "Login social", impact: 8, confidence: 6, ease: 5)
+    assert_not error, idea
+    error, used = call_tool("use_idea", id: idea["id"])
+    assert_not error, used
+    assert_equal [ @card.id, idea["id"] ], [ used["parent_id"], used["source_idea"]["id"] ]
+
     error, message = call_tool("add_step", card_id: @secret.id, title: "Intruso")
     assert error
     assert_match "not found", message
