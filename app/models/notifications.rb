@@ -3,7 +3,7 @@
 class Notifications
   Item = Struct.new(:kind, :key, :project_id, :card_id, :title, :sub, :params, :at, :actor, :hot, :rank, keyword_init: true)
   # Pendências que pedem ação ficam em "Precisa de você"; o resto é novidade.
-  NEEDS = %w[prazo trava falta medicao].freeze
+  NEEDS = %w[prazo trava falta medicao status].freeze
 
   def initialize(user, projects, today: Date.current)
     @user = user
@@ -48,6 +48,11 @@ class Notifications
         if card.measuring? && own && card.measure_end && card.measure_end <= @today
           out << item(project, card, kind: "medicao", key: "m#{card.id}-#{card.measure_end}", title: card.title, sub: project.name, hot: true)
         end
+      end
+
+      # Pedido de atualização de status (StatusRequest) em card que segue em Executando.
+      StatusRequest.open.where(user: @user).joins(:card).where(cards: { project_id: project.id, stage: Card.stages[:executing] }).includes(:card).find_each do |r|
+        out << item(project, r.card, kind: "status", key: "s#{r.id}", title: r.card.title, sub: project.name, at: r.created_at.iso8601, rank: -1)
       end
 
       recent = 14.days.ago

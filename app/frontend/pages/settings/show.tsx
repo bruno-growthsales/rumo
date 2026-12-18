@@ -30,7 +30,7 @@ type Smtp = {
 type Props = {
   tab: Tab
   permission: Permission
-  project: { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; flow: Flow; lockMode: LockMode; board: Board; areas: { id: number; name: string; uses: number }[]; members: Member[]; invitations: PendingInvitation[] }
+  project: { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; flow: Flow; lockMode: LockMode; staleDays: number; board: Board; areas: { id: number; name: string; uses: number }[]; members: Member[]; invitations: PendingInvitation[] }
   roles: Role[]
   colors: Color[]
   stageColors: Color[]
@@ -693,6 +693,11 @@ function ProjectTab({ project, flows, lockModes }: Props) {
                 ))}
               </select>
               <p id="pr-lock-hint" className="text-xs text-muted-foreground">{t('settings.project.lockHint')}</p>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="pr-stale">{t('team.staleDays')}</Label>
+              <Input id="pr-stale" name="status_stale_days" type="number" min={1} max={60} defaultValue={project.staleDays} aria-describedby="pr-stale-hint" className="max-w-[120px]" />
+              <p id="pr-stale-hint" className="text-xs text-muted-foreground">{t('team.staleDaysHint')}</p>
             </div>
             <div className="flex items-start gap-2">
               {/* Desmarcado, o navegador não manda nada: o campo escondido manda o "0". */}

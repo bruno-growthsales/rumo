@@ -43,6 +43,7 @@ export const api = {
   reorderSolutions: (cardId: number, ids: number[], via?: string) => send('post', `/cards/${cardId}/solutions/reorder`, { ids }, { via }),
   comment: (cardId: number, body: string, onSuccess?: () => void) => send('post', `/cards/${cardId}/comments`, { body }, { onSuccess }),
   deleteComment: (id: number) => send('delete', `/comments/${id}`),
+  postStatus: (cardId: number, health: string, note: string, via?: string, onSuccess?: () => void) => send('post', `/cards/${cardId}/status_updates`, { health, note }, { via, onSuccess }),
   // kind: blocks (este bloqueia o outro), blocked_by, relates ou duplicates.
   link: (cardId: number, data: { other_id: number; kind: string; dependency?: string; lag_days?: number }, via?: string, onSuccess?: () => void, onError?: (errors: Record<string, string>) => void) =>
     send('post', `/cards/${cardId}/links`, data, { via, onSuccess, onError }),

@@ -18,6 +18,7 @@ import { Faces, PeoplePicker } from './person'
 import { Checkbox } from '@/components/ui/checkbox'
 import { logText, viaText } from './log-text'
 import { areaName, peopleOf, useProject } from './context'
+import { StatusUpdates } from './status-updates'
 import { CardTime } from './time'
 import { CardLinks } from './links'
 
@@ -619,6 +620,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                 </section>
               )}
 
+              <StatusUpdates card={c} items={history.statuses ?? []} />
               <Comments card={c} history={history} />
             </div>
             {!canceled && stage < 4 && (

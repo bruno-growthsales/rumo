@@ -16,6 +16,8 @@ export function logText(i18n: I18n, e: LogEntry, stage: (n: number) => string) {
     if (e.what === 'solution.usage') return t(`log.usage.${v}` as Key)
     return dates(v)
   }
+  // Atualização de status: a chave da saúde no "what" e a nota como digitada.
+  if (e.what.startsWith('status.')) return { label: t('team.log', { health: t(`team.healths.${e.what.slice(7)}` as Key) }), from: '', to: e.to ?? '' }
   // Etapa pulada: o que ficou para trás (chaves de requisito) e a justificativa, como digitada.
   if (e.what === 'stage.skip') {
     const keys = (e.from ?? '').split(',').filter(Boolean)

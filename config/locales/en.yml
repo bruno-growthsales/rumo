@@ -178,6 +178,11 @@ en:
             password_challenge:
               invalid: is incorrect
     attributes:
+      status_update:
+        health: Health
+        note: Note
+      project:
+        status_stale_days: Days without activity
       time_entry:
         started_at: Start
         ended_at: End

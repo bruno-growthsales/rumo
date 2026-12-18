@@ -23,6 +23,8 @@ class Project < ApplicationRecord
   validates :name, presence: true
   validates :ice_mode, inclusion: { in: ICE_MODES }
   validates :flow, inclusion: { in: FLOWS }
+  # Dias sem atividade em Executando até pedir atualização de status.
+  validates :status_stale_days, numericality: { only_integer: true, in: 1..60 }
   enum :lock_mode, LOCK_MODES.index_by(&:itself), prefix: :lock, validate: true
   validate :board_shape
 

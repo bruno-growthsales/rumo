@@ -178,6 +178,11 @@ pt-BR:
             password_challenge:
               invalid: não confere
     attributes:
+      status_update:
+        health: Saúde
+        note: Nota
+      project:
+        status_stale_days: Dias sem atividade
       time_entry:
         started_at: Início
         ended_at: Fim

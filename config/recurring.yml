@@ -11,3 +11,6 @@ production:
   deadline_digest:
     class: DeadlineDigestJob
     schedule: every day at 8am America/Sao_Paulo
+  status_requests:
+    class: StatusRequestJob
+    schedule: every day at 9am America/Sao_Paulo
