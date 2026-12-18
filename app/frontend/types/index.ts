@@ -17,6 +17,16 @@ export type FlashData = {
 
 export type Color = 'cinza' | 'azul' | 'dourado' | 'verde' | 'terracota' | 'preto'
 export type IceMode = 'media' | 'produto'
+// Priorização do projeto (none desliga). Card com a nota ligada num projeto sem método usa o ICE.
+export type Prioritization = 'none' | 'ice' | 'rice' | 'matrix'
+export type Method = Exclude<Prioritization, 'none'>
+// O que basta para calcular nota e decisão como o servidor (Prioritization): método, modo do ICE e,
+// no RICE, os cortes pela posição no projeto ([mínimo para começar, mínimo para esperar]).
+export type Prio = { method: Method; mode: IceMode; cuts: [number, number] | null }
+// Quadrante da matriz Impacto × Esforço.
+export type Quadrant = 'quick_win' | 'big_bet' | 'filler' | 'avoid'
+// Campos de nota de uma ideia (todos os métodos: trocar o método não apaga nada).
+export type Scores = { ice: [number, number, number]; reach: number | null; effort: number | null }
 // problems: etapas com travas; tasks: tarefas que andam livres.
 export type Flow = 'problems' | 'tasks'
 // strict: só avança com o que a etapa pede; warn: pula com justificativa; free: pula livre.
@@ -82,14 +92,13 @@ export type Area = { id: number; name: string; projectId?: number }
 export type CreatableProject = { id: number; name: string; flow: Flow; anyStage: boolean; canAddArea: boolean; areas: Area[] }
 
 // Subtarefa vista do card de cima: feita (Finalizado), responsável, prazo que vale e trava
-// (predecessora aberta). ice: a nota da ideia de origem, quando veio de uma.
-export type Sub = { id: number; title: string; done: boolean; stage: number; ownerId: number | null; startsOn: string | null; dueOn: string | null; blocked: boolean; ice: [number, number, number] | null; position: number }
+// (predecessora aberta). idea: os campos de nota da ideia de origem, quando veio de uma.
+export type Sub = { id: number; title: string; done: boolean; stage: number; ownerId: number | null; startsOn: string | null; dueOn: string | null; blocked: boolean; idea: Scores | null; position: number }
 
 // Ideia: opção com nota ICE. Usada (inUse), virou a subtarefa subtaskId e sai da lista de ideias.
-export type Solution = {
+export type Solution = Scores & {
   id: number
   title: string
-  ice: [number, number, number]
   evidence: string | null
   position: number
   inUse: boolean
@@ -150,8 +159,8 @@ export type Card = {
   commentCount: number
   canEdit: boolean
   canMove: boolean
-  // ICE que vale para o card; iceEnabled: a escolha do próprio card (null segue o projeto).
-  ice: boolean
+  // Nota ligada no card (a escolha dele ou a do projeto); iceEnabled: a escolha do próprio card (null segue o projeto).
+  scored: boolean
   iceEnabled: boolean | null
   // Horas estimadas e lançadas (cronômetro e manuais).
   estimateHours: number | null
@@ -167,7 +176,7 @@ export type Card = {
   subtasks: Sub[]
   // Subtarefa que veio de uma ideia: a ideia de origem e a nota dela.
   solutionId: number | null
-  ideaIce: [number, number, number] | null
+  idea: Scores | null
   // Última atualização de status e última atividade (histórico ou comentário).
   status: StatusEntry | null
   lastActivityAt: string
@@ -193,13 +202,14 @@ export type CardLink = { id: number; kind: LinkKind; out: boolean; type: Depende
 export type Board = { stages: { name: string | null; color: Color }[]; listColumns: string[]; columnNames: Record<string, string>; iceNames: IceNames }
 
 // Nome que o projeto dá a cada critério do ICE; sem nome, vale a tradução padrão.
-export type IceNames = Partial<Record<'impact' | 'confidence' | 'ease', string>>
+export type IceNames = Partial<Record<'impact' | 'confidence' | 'ease' | 'reach' | 'effort', string>>
 
 export type Project = {
   id: number
   name: string
   iceMode: IceMode
-  iceEnabled: boolean
+  prioritization: Prioritization
+  prio: Prio
   flow: Flow
   lockMode: LockMode
   // Dias sem atividade em Executando até o card contar como parado.
@@ -221,7 +231,7 @@ export type GanttInfo = { critical: number[]; finish: string | null; conflicts: 
 export type Permission = { role: Role | null; admin: boolean; manager: boolean; canCreate: boolean; canMove: boolean; canCancel: boolean }
 
 // O projeto de um card: modo ICE, permissões e quem pode ser responsável nele.
-export type ProjectScope = { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; iceNames: IceNames; flow: Flow; lockMode: LockMode; staleDays: number; permission: Permission; memberIds: number[] }
+export type ProjectScope = { id: number; name: string; iceMode: IceMode; prioritization: Prioritization; prio: Prio; iceNames: IceNames; flow: Flow; lockMode: LockMode; staleDays: number; permission: Permission; memberIds: number[] }
 
 export type LogEntry = {
   seq: number

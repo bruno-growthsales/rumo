@@ -15,6 +15,15 @@ export const en: Messages = {
   stageHints: ['Problems with ideas to evaluate', 'Pick the solution and build the plan', 'Who does what, and by when', 'Waiting for the measurement to end', 'Did it work? Keep the lesson'],
   decisions: { start: 'Start', wait: 'Wait', skip: "Don't do", none: 'No score' },
   hits: { hit: 'Hit', missed: 'Missed' },
+  prioritization: {
+    label: 'Prioritization',
+    hint: 'How ideas get a score and a decision. Changing the method keeps the scores: they come back if the method does.',
+    methods: { none: 'Off', ice: 'ICE', rice: 'RICE', matrix: 'Impact × Effort' },
+    short: { ice: 'ICE', rice: 'RICE', matrix: 'Impact × Effort' },
+    score: { ice: 'ICE score', rice: 'RICE score', matrix: 'Impact × Effort' },
+    matrixAxes: 'High {impact} on top; high {ease} (little effort) on the left.',
+  },
+  quadrants: { quick_win: 'Quick win', big_bet: 'Big bet', filler: 'Fill-in', avoid: 'Avoid' },
   roles: {
     admin: ['Admin', 'Does everything, including users, areas, board and projects.'],
     gestor: ['Manager', 'Creates, plans, moves between stages and measures any card.'],
@@ -26,9 +35,11 @@ export const en: Messages = {
     impact: ['Impact', 'Improves a little or a detail', 'Noticeable improvement', 'Changes the result of the area or project'],
     confidence: ['Confidence', 'A hunch, no data', 'Some signal: feedback or a market example', 'Our own data or a previous test proves it'],
     ease: ['Ease', 'Takes a lot of time, money or several areas', 'Moderate effort', 'Fast, cheap and the team does it alone'],
+    reach: ['Reach', 'People reached per period (e.g. customers per month)'],
+    effort: ['Effort', 'Person-weeks to do it (e.g. 2 or 0.5)'],
   },
   req: {
-    problem: 'problem', impact: 'desired impact', area: 'area', idea_scored: 'an idea with an ICE score', choose_solution: 'use an idea (it becomes a subtask)',
+    problem: 'problem', impact: 'desired impact', area: 'area', idea_scored: 'an idea with a score', choose_solution: 'use an idea (it becomes a subtask)',
     solutions_owner_due: 'an owner and a due date for each subtask from an idea', owner: 'card owner', exec_area: 'executing area', kpi: 'KPI', goal: 'goal',
     measure_start: 'measurement start', measure_end: 'measurement end', finish_solutions: 'finish the subtasks from ideas', delivery: 'record the delivery',
     measure_over: 'reach the end of measurement, on {date}', result: 'actual result', hit: 'whether the goal was hit',
@@ -114,6 +125,8 @@ export const en: Messages = {
   quick: { scoreLater: 'You can save without scores and add them later, with the team.', evidence: 'Evidence for confidence', missing: 'Missing: {list}.', discard: 'Discard', saveIdea: 'Save idea', saveSolution: 'Save solution', saveFirst: 'Save or discard what is open to move on.', seeCard: 'See card' },
   help: {
     board: 'In the Idea stage, a problem gathers ideas: solutions not chosen yet.\nPicking one makes it the card\'s solution.\nPress ? to see the shortcuts.',
+    decideRice: 'Click an idea to score it.\nTop third of the project scores: start; middle: wait; bottom: skip.\nOwner and dates come in planning.',
+    decideMatrix: 'Click an idea to score it.\nQuick win: start; big bet and fill-in: wait; avoid: skip.\nOwner and dates come in planning.',
     decide: 'Click an idea to score it.\nStart from {start}, wait from {wait}.\nOwner and dates come in planning.',
     do: 'The number is the ICE score.\nThe red line marks today, {date}.',
     measure: 'Cards being measured and finished, with goal and result.\nThe indigo tick marks the goal.',
@@ -162,6 +175,7 @@ export const en: Messages = {
     comments: 'Comments', commentHint: 'Write a comment. Use @Name to notify someone.', send: 'Comment', noComments: 'No comments yet.', deleteComment: 'Delete comment',
   },
   log: {
+    project: { prioritization: 'Project prioritization' },
     metric: { linked: 'Metric linked', unlinked: 'Metric unlinked' },
     link: { created: 'Link created', removed: 'Link removed' },
     child: { created: 'Subtask created' },
@@ -177,14 +191,14 @@ export const en: Messages = {
     },
     idea: { created: 'Idea created', removed: 'Idea removed', restored: 'Idea restored', used: 'Idea became a subtask', returned: 'Idea back in the list' },
     solution: {
-      created: 'Solution created', removed: 'Solution removed', restored: 'Solution restored', title: 'Name', ice: 'ICE scores', evidence: 'Evidence', assignees: 'Owner', starts_on: 'Start', due_on: 'Due',
+      created: 'Solution created', removed: 'Solution removed', restored: 'Solution restored', title: 'Name', ice: 'ICE scores', rice: 'RICE scores', matrix: 'Impact × Effort', evidence: 'Evidence', assignees: 'Owner', starts_on: 'Start', due_on: 'Due',
       ready_criteria: 'Done when', fallback_plan: 'If it gets stuck', steps: 'Steps', usage: 'Usage', converted: 'Solution became a subtask',
       in_use: { on: 'Chosen to use', off: 'No longer in use' }, done: { on: 'Solution done', off: 'Solution reopened' }, blocked: { on: 'Subtask blocked by an impediment', off: 'Impediment cleared' },
     },
     step: { done: { on: 'Step done', off: 'Step reopened' }, created: 'Step created', removed: 'Step removed', title: 'Step renamed', starts_on: 'Step start', due_on: 'Step due date', assignee_ids: 'Step owner', to_subtask: 'Step turned into subtask', converted: 'Step became a subtask', folded: 'Step kept in the idea', assignees: 'Step owners' },
     usage: { in_use: 'in use', queued: 'queued' },
     empty: 'empty',
-    via: { mcp: 'MCP (AI)', ai: 'AI agent', board: 'Board', list: 'List', card: 'Card', quick: 'Quick view', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI', queue: 'To-dos', new_problem: 'New problem', mobile: 'Mobile', import: 'Import', strategy: 'Goals', api: 'API', team: 'Team', gantt: 'Schedule' },
+    via: { mcp: 'MCP (AI)', ai: 'AI agent', board: 'Board', list: 'List', card: 'Card', quick: 'Quick view', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI', queue: 'To-dos', new_problem: 'New problem', mobile: 'Mobile', import: 'Import', strategy: 'Goals', api: 'API', team: 'Team', gantt: 'Schedule', settings: 'Settings' },
     system: 'System',
   },
   emptyState: {

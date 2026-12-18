@@ -1,6 +1,6 @@
 # "Todos os projetos": um projeto virtual com os cards de todos os projetos em que a pessoa
 # é membro aceito, no formato do ProjectSnapshot, para reaproveitar as mesmas telas.
-# Cada card leva o projectId; modo ICE e permissões vêm do escopo do projeto dele
+# Cada card leva o projectId; priorização e permissões vêm do escopo do projeto dele
 # (`projects`), e no servidor cada ação continua passando pela Permission daquele projeto.
 class AllProjectsSnapshot
   # combined: só alguns projetos escolhidos; o nome da tela vira o deles.
@@ -19,8 +19,9 @@ class AllProjectsSnapshot
       name: @combined ? @projects.map(&:name).to_sentence : I18n.t("projects.all"),
       # Só um padrão: o cliente usa o modo do projeto de cada card.
       iceMode: Project.new.ice_mode,
-      # A tela mostra ICE se algum projeto usa; e vira lista de tarefas se todos forem tarefas.
-      iceEnabled: parts.any? { |h| h[:iceEnabled] },
+      # A tela mostra a nota se algum projeto prioriza; e vira lista de tarefas se todos forem tarefas.
+      prioritization: parts.find { |h| h[:prioritization] != "none" }&.dig(:prioritization) || "none",
+      prio: Project.new.prio_payload,
       flow: parts.all? { |h| h[:flow] == "tasks" } ? "tasks" : "problems",
       # Só um padrão: o cliente usa o modo de trava do projeto de cada card.
       lockMode: Project.new.lock_mode,

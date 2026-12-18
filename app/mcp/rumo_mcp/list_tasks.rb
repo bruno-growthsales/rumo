@@ -1,7 +1,7 @@
 module RumoMcp
   class ListTasks < MCP::Tool
     tool_name "list_tasks"
-    description "Search tasks (cards) across one or more projects. Returns stage, owner, parent_id, child tasks, start and due dates, lateness, progress, ICE score (when enabled) and what is missing to advance."
+    description "Search tasks (cards) across one or more projects. Returns stage, owner, parent_id, child tasks, start and due dates, lateness, progress, score and decision in the project's prioritization method (when on) and what is missing to advance."
     input_schema(
       properties: {
         project_ids: { type: "array", items: { type: "integer" }, description: "Projects to include; empty means all of the user's projects" },

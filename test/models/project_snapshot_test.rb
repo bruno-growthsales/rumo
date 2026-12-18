@@ -13,7 +13,7 @@ class ProjectSnapshotTest < ActiveSupport::TestCase
   test "subtarefa de ideia leva a ideia de origem e a nota; a ideia usada fica marcada" do
     sub = @card.children.first
     cards = payload
-    assert_equal [ @sol.id, [ 9, 8, 7 ] ], cards[sub.id].values_at(:solutionId, :ideaIce)
+    assert_equal [ @sol.id, { ice: [ 9, 8, 7 ], reach: nil, effort: nil } ], cards[sub.id].values_at(:solutionId, :idea)
     assert_equal [ true, sub.id ], cards[@card.id][:solutions].sole.values_at(:inUse, :subtaskId)
     assert_equal (Date.current + 5).iso8601, cards[@card.id][:dueOn], "prazo do card vem da subtarefa aberta"
     assert_not cards[@card.id].key?(:steps)

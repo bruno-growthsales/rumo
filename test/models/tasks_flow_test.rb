@@ -10,7 +10,7 @@ class TasksFlowTest < ActiveSupport::TestCase
   test "modelo Tarefas nasce sem travas e sem ICE" do
     project = Project.create_from_template!(name: "Agenda", template: "tasks", admin: users(:one))
     assert project.tasks?
-    assert_not project.ice_enabled
+    assert project.prioritized_by_none?
   end
 
   test "no modo tarefas o card anda livre até Finalizado" do
@@ -23,7 +23,7 @@ class TasksFlowTest < ActiveSupport::TestCase
   test "sem ICE a nota não é exigida na Ideia" do
     card = @project.cards.create!(title: "Atrasos", impact: "Nenhum", area: @project.areas.first)
     assert_includes card.missing.map { it[:key] }, "idea_scored"
-    @project.update!(ice_enabled: false)
+    @project.update!(prioritization: "none")
     assert_empty card.reload.missing
   end
 

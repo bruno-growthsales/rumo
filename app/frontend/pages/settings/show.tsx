@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Deferred, Form, Head, Link, router, usePage } from '@inertiajs/react'
 import { Camera, Download, Info, KeyRound, LogOut, Mail, ShieldAlert, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
-import type { Board, Color, Flow, IceMode, LockMode, LogEntry, Member, PendingInvitation, Permission, Role } from '@/types'
+import type { Board, Color, Flow, IceMode, LockMode, Prioritization, LogEntry, Member, PendingInvitation, Permission, Role } from '@/types'
 import { AppShell, PageHeading } from '@/layouts/app-shell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,7 +30,7 @@ type Smtp = {
 type Props = {
   tab: Tab
   permission: Permission
-  project: { id: number; name: string; iceMode: IceMode; iceEnabled: boolean; flow: Flow; lockMode: LockMode; staleDays: number; board: Board; requireRootCause: boolean; areas: { id: number; name: string; uses: number }[]; members: Member[]; invitations: PendingInvitation[] }
+  project: { id: number; name: string; iceMode: IceMode; prioritization: Prioritization; flow: Flow; lockMode: LockMode; staleDays: number; board: Board; requireRootCause: boolean; areas: { id: number; name: string; uses: number }[]; members: Member[]; invitations: PendingInvitation[] }
   roles: Role[]
   colors: Color[]
   stageColors: Color[]
@@ -45,6 +45,7 @@ type Props = {
   smtp?: Smtp
   flows: Flow[]
   lockModes: LockMode[]
+  prioritizations: Prioritization[]
   apiTokens: ApiToken[]
   mcpUrl: string
 }
@@ -592,7 +593,7 @@ function AreaRow({ projectId, area }: { projectId: number; area: { id: number; n
 
 // Nomes e cores das etapas e colunas da lista, por projeto.
 function BoardTab({ project, stageColors, listColumns }: Props) {
-  return <BoardEditor projectId={project.id} board={project.board} stageColors={stageColors} allColumns={listColumns} ice={project.iceEnabled} />
+  return <BoardEditor projectId={project.id} board={project.board} stageColors={stageColors} allColumns={listColumns} ice={project.prioritization} />
 }
 
 // Tokens pessoais do MCP. O token em texto só aparece logo depois de criado (flash).
@@ -664,12 +665,12 @@ function McpTokens({ tokens, url }: { tokens: ApiToken[]; url: string }) {
   )
 }
 
-function ProjectTab({ project, flows, lockModes }: Props) {
+function ProjectTab({ project, flows, lockModes, prioritizations }: Props) {
   const { t } = useI18n()
   const [confirm, setConfirm] = useState('')
   return (
     <div className="grid gap-6">
-      <Form action={`/projects/${project.id}`} method="patch" options={{ preserveScroll: true }} className="grid gap-4 rounded-xl border bg-paper-3 p-5">
+      <Form action={`/projects/${project.id}`} method="patch" headers={{ 'X-Rumo-Via': 'settings' }} options={{ preserveScroll: true }} className="grid gap-4 rounded-xl border bg-paper-3 p-5">
         {({ processing }) => (
           <>
             <div className="grid gap-1.5">
@@ -705,14 +706,14 @@ function ProjectTab({ project, flows, lockModes }: Props) {
               <Input id="pr-stale" name="status_stale_days" type="number" min={1} max={60} defaultValue={project.staleDays} aria-describedby="pr-stale-hint" className="max-w-[120px]" />
               <p id="pr-stale-hint" className="text-xs text-muted-foreground">{t('team.staleDaysHint')}</p>
             </div>
-            <div className="flex items-start gap-2">
-              {/* Desmarcado, o navegador não manda nada: o campo escondido manda o "0". */}
-              <input type="hidden" name="ice_enabled" value="0" />
-              <input id="pr-ice-on" type="checkbox" name="ice_enabled" value="1" defaultChecked={project.iceEnabled} className="mt-0.5 size-4 accent-brand" />
-              <div className="grid gap-0.5">
-                <Label htmlFor="pr-ice-on">{t('settings.project.iceEnabled')}</Label>
-                <p className="text-xs text-muted-foreground">{t('settings.project.iceEnabledHint')}</p>
-              </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="pr-prio">{t('prioritization.label')}</Label>
+              <select id="pr-prio" name="prioritization" defaultValue={project.prioritization} aria-describedby="pr-prio-hint" className="h-9 max-w-[560px] rounded-md border border-input bg-paper px-2 text-sm text-ink">
+                {prioritizations.map((m) => (
+                  <option key={m} value={m}>{t(`prioritization.methods.${m}`)}</option>
+                ))}
+              </select>
+              <p id="pr-prio-hint" className="text-xs text-muted-foreground">{t('prioritization.hint')}</p>
             </div>
             <div className="flex items-start gap-2">
               <input type="hidden" name="require_root_cause" value="0" />

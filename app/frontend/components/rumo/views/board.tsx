@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, CornerDownRight, ListTree, MessageSquare, MoveHorizontal, Plus } from 'lucide-react'
 import type { Card } from '@/types'
 import { api } from '@/lib/actions'
-import { COLORS, byCardRank, byRank, day, dueOf, iceScore, ideasOf, lateSub, nota, openSubs, progress, rootsOf, showsIdeas, solScore, used } from '@/lib/rumo'
+import { COLORS, bestOf, byCardRank, byRank, day, dueOf, ideasOf, lateSub, nota, openSubs, progress, rootsOf, score as scoreOf, showsIdeas, solScore, used } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -11,6 +11,7 @@ import { PeoplePicker } from '../person'
 import { HealthBadge } from '../status-updates'
 import { peopleOf, useProject } from '../context'
 import { BlockedBadge } from '../links'
+import { QuadrantTag } from '../ice'
 
 const LIMIT = 8
 export type Order = 'score' | 'manual'
@@ -32,7 +33,7 @@ export function Board({ cards: all, canceled, order, nested = false }: { cards: 
   const moving = useRef<{ id: number; stage: number } | null>(null)
   const [said, setSaid] = useState('')
   const manual = order === 'manual'
-  const rank = byCardRank(ctx.modeOf)
+  const rank = byCardRank(ctx.prioOf)
 
   // Sem nota (ICE desligado ou empate), vale o prazo mais próximo e depois a ordem manual.
   const byDue = (a: Card, b: Card) => (dueOf(a) ?? '9999').localeCompare(dueOf(b) ?? '9999')
@@ -157,16 +158,18 @@ export function Board({ cards: all, canceled, order, nested = false }: { cards: 
 function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMove: (col: number) => void; onShift?: (dir: -1 | 1) => void; first: boolean; last: boolean }) {
   const ctx = useProject()
   const { t, fmt, locale } = ctx.i18n
-  // Modo ICE, permissões e pessoas vêm do projeto do card (na visão "Todos os projetos" variam).
+  // Priorização, permissões e pessoas vêm do projeto do card (na visão "Todos os projetos" variam).
   const scope = ctx.scopeOf(c)
-  const mode = scope.iceMode
-  const ice = c.ice
+  const prio = scope.prio
+  const ice = c.scored
+  // Impacto × Esforço: o quadrante da melhor ideia aparece no card enquanto se decide.
+  const best = ice && prio.method === 'matrix' && showsIdeas(c) ? bestOf(c, prio) : null
   const task = scope.flow === 'tasks'
   // Subtarefas do card; sem elas, as ideias mais bem avaliadas (as que esperam decisão).
   // Nos problemas, até o Planejamento, as ideias; depois (e nas tarefas), as subtarefas.
   const items = (task || c.stage >= 2) && used(c).length
-    ? used(c).map((s) => ({ key: `k${s.id}`, title: s.title, done: s.done, score: s.ice ? iceScore(s.ice, mode) : null, open: () => ctx.openCard(s.id) }))
-    : (!showsIdeas(c) ? [] : [...ideasOf(c)].sort(byRank(mode))).map((s) => ({ key: `i${s.id}`, title: s.title, done: false, score: solScore(s, mode), open: () => ctx.editSolution(c, s) }))
+    ? used(c).map((s) => ({ key: `k${s.id}`, title: s.title, done: s.done, score: s.idea ? scoreOf(s.idea, prio) : null, open: () => ctx.openCard(s.id) }))
+    : (!showsIdeas(c) ? [] : [...ideasOf(c)].sort(byRank(prio))).map((s) => ({ key: `i${s.id}`, title: s.title, done: false, score: solScore(s, prio), open: () => ctx.editSolution(c, s) }))
   const sols = items.slice(0, 2)
   const more = items.length - sols.length
   const [done, total] = progress(c)
@@ -208,6 +211,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
       </button>
       {ctx.all && <p className="mt-0.5 truncate text-xs text-muted-foreground">{scope.name}</p>}
       <BlockedBadge card={c} className="mt-1.5" />
+      {best && <QuadrantTag value={best} prio={prio} className="mt-1.5" />}
       {parent && (
         <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
           <CornerDownRight className="size-3 shrink-0" aria-hidden="true" />
@@ -220,7 +224,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
             <li key={s.key}>
               <button type="button" onClick={s.open} className="flex w-full items-start gap-2 rounded-md py-1 text-left text-[13px] text-ink-3 hover:text-ink">
                 <span className={cn('line-clamp-2 flex-1', s.done && 'line-through decoration-muted-2')}>{s.title}</span>
-                {ice && s.score !== null && <span className="text-muted-foreground tabular-nums">{nota(s.score, mode, locale)}</span>}
+                {ice && s.score !== null && <span className="text-muted-foreground tabular-nums">{nota(s.score, prio, locale)}</span>}
               </button>
             </li>
           ))}

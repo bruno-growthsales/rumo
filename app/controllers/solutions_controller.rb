@@ -1,6 +1,6 @@
 # Ideias do card. "Usar" cria a subtarefa (Solution#use!), a mesma regra do MCP (use_idea).
 class SolutionsController < ApplicationController
-  FIELDS = [ :title, :impact, :confidence, :ease, :evidence, :starts_on, :due_on, :ready_criteria, :fallback_plan, { assignee_ids: [] } ].freeze
+  FIELDS = [ :title, :impact, :confidence, :ease, :reach, :effort, :evidence, :starts_on, :due_on, :ready_criteria, :fallback_plan, { assignee_ids: [] } ].freeze
 
   before_action :set_card, only: %i[create reorder]
   before_action :set_solution, except: %i[create reorder]

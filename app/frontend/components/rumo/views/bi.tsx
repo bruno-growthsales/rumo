@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Card, View } from '@/types'
 import type { Filter } from '@/components/rumo/filter-bar'
-import { DECISIONS, day, decision, doingSub, ideasOf, lateSub, nota, subScore } from '@/lib/rumo'
+import { DECISIONS, day, decide, doingSub, ideasOf, lateSub, nota, subScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { useProject } from '../context'
 import { TimeSection } from './time-section'
@@ -72,7 +72,7 @@ function Bars({ title, note, rows }: { title: string; note: ReactNode; rows: Row
 export function Bi({ cards, filters, onFilters, onDrill }: Props) {
   const ctx = useProject()
   const { t, locale, fmt } = ctx.i18n
-  const modeOf = ctx.modeOf
+  const prioOf = ctx.prioOf
   // Juntando projetos, áreas de mesmo nome se distinguem pelo projeto.
   const projectName = new Map((ctx.project.projects ?? []).map((p) => [p.id, p.name]))
   const areaLabel = (a: { name: string; projectId?: number }) => (ctx.all && a.projectId ? `${a.name} · ${projectName.get(a.projectId) ?? ''}` : a.name)
@@ -108,12 +108,12 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
     .map((a) => {
       const list = doing.filter(({ c }) => (areaOf(c) ?? 0) === a.id)
       const fin = done.filter((c) => (areaOf(c) ?? 0) === a.id)
-      const scores = list.map(({ c, s }) => subScore(s, modeOf(c))).filter(Boolean)
-      // Média só faz sentido num modo ICE; "Sem área" pode juntar projetos com modos diferentes.
-      const modes = [...new Set(list.map(({ c }) => modeOf(c)))]
+      const scores = list.map(({ c, s }) => subScore(s, prioOf(c))).filter(Boolean)
+      // Média só faz sentido num método; "Sem área" pode juntar projetos com métodos diferentes.
+      const prios = [...new Map(list.map(({ c }) => prioOf(c)).map((p) => [`${p.method}:${p.mode}`, p])).values()]
       return {
         ...a,
-        mode: modes.length === 1 ? modes[0] : null,
+        prio: prios.length === 1 ? prios[0] : null,
         ok: list.filter((x) => !isLate(x)).length,
         late: list.filter(isLate).length,
         ice: scores.length ? scores.reduce((x, y) => x + y, 0) / scores.length : 0,
@@ -140,7 +140,7 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
     .map(([id, r]) => ({ key: String(id), label: id ? (ctx.members.get(id)?.name ?? '?') : t('bi.unassigned'), ...r, onClick: () => (id ? drill('fazer', { t: 'pessoa', v: String(id) }) : drill('fazer', { t: 'sit', v: 'sem' })) }))
     .sort((a, b) => b.ok + b.late - (a.ok + a.late))
 
-  const byPrio: Row[] = DECISIONS.map((d) => ({ key: d, label: t(`decisions.${d}`), ok: doing.filter(({ c, s }) => decision(subScore(s, modeOf(c)), modeOf(c)) === d).length, late: 0, onClick: () => drill('fazer', { t: 'nota', v: d }, { t: 'sit', v: 'uso' }) }))
+  const byPrio: Row[] = DECISIONS.map((d) => ({ key: d, label: t(`decisions.${d}`), ok: doing.filter(({ c, s }) => (s.idea ? decide(s.idea, prioOf(c)) : 'none') === d).length, late: 0, onClick: () => drill('fazer', { t: 'nota', v: d }, { t: 'sit', v: 'uso' }) }))
 
   const measured = live.filter((c) => c.stage === 3 || c.stage === 4).sort((a, b) => a.stage - b.stage || (a.measureEnd || '').localeCompare(b.measureEnd || ''))
 
@@ -214,7 +214,7 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
                       <td className="pr-6"><Stack ok={a.ok} late={a.late} max={areaMax} /></td>
                       <td className="text-right tabular-nums">{a.ok + a.late}</td>
                       <td className={cn('text-right tabular-nums', a.late > 0 && 'text-danger-2')}>{a.late}</td>
-                      <td className="text-right tabular-nums">{a.mode ? nota(a.ice, a.mode, locale) : '–'}</td>
+                      <td className="text-right tabular-nums">{a.prio ? nota(a.ice, a.prio, locale) : '–'}</td>
                       <td className="text-right tabular-nums">{a.goals}</td>
                     </tr>
                   )

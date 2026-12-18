@@ -12,7 +12,7 @@ class TaskApi
   # Campos de cada item de create_many (ref e parent_ref ligam itens do mesmo lote).
   MANY_FIELDS = %i[project_id parent_id title description area_id owner_id starts_on due_date first_subtask stage ice_enabled].freeze
   MANY_LIMIT = 100
-  SOLUTION_FIELDS = %w[title impact confidence ease evidence starts_on due_on ready_criteria fallback_plan assignee_ids].freeze
+  SOLUTION_FIELDS = %w[title impact confidence ease reach effort evidence starts_on due_on ready_criteria fallback_plan assignee_ids].freeze
   # Campos aceitos pelos apelidos antigos de passo (add_step/update_step), em termos de subtarefa.
   STEP_FIELDS = %w[title starts_on due_on assignee_ids].freeze
   # Profundidade máxima da árvore de subtarefas devolvida por get_task.
@@ -77,7 +77,7 @@ class TaskApi
     {
       today: today.iso8601,
       total: stats(cards),
-      projects: projects.map { |p| { id: p.id, name: p.name, flow: p.flow, lock_mode: p.lock_mode, ice_enabled: p.ice_enabled }.merge(stats(cards.select { |c| c.project_id == p.id })) }
+      projects: projects.map { |p| { id: p.id, name: p.name, flow: p.flow, lock_mode: p.lock_mode, prioritization: p.prioritization }.merge(stats(cards.select { |c| c.project_id == p.id })) }
     }
   end
 
@@ -459,7 +459,7 @@ class TaskApi
     def project_info(p)
       perm = permission(p)
       {
-        id: p.id, name: p.name, flow: p.flow, lock_mode: p.lock_mode, ice_enabled: p.ice_enabled, ice_mode: p.ice_mode,
+        id: p.id, name: p.name, flow: p.flow, lock_mode: p.lock_mode, prioritization: p.prioritization, ice_mode: p.ice_mode,
         require_root_cause: p.require_root_cause,
         my_role: perm.role, can_create: perm.can_create?, can_move: perm.can_move?,
         stages: 6.times.map { |n| stage_info(p, n) },
@@ -479,9 +479,10 @@ class TaskApi
         due: c.due_on&.iso8601, late: late?(c), progress: { done:, total: },
         missing_to_advance: c.missing(today).map { |r| req_text(r) },
         blocked_by_ids: c.blocked_by.map(&:from_card_id),
-        ice_enabled: c.ice?, updated_at: c.updated_at.iso8601
+        ice_enabled: c.scored?, updated_at: c.updated_at.iso8601
       }
-      h.merge!(ice_score: c.score, ice_decision: Ice.decision(c.score, c.ice_mode)) if c.ice?
+      # Nota e decisão da melhor ideia, no método do projeto.
+      h.merge!(prioritization: c.project.scoring_method, score: c.score, decision: c.decision) if c.scored?
       h
     end
 
@@ -502,7 +503,7 @@ class TaskApi
     def child_info(k, depth = 1)
       done, total = k.progress
       h = subtask_item(k).merge(progress: { done:, total: }, from_idea_id: k.solution_id)
-      h[:idea_ice_score] = k.idea_score if k.source_idea && k.parent&.ice?
+      h[:idea_score] = k.idea_score if k.source_idea && k.parent&.scored?
       h.merge(subtasks: depth < TREE_DEPTH ? k.children.map { child_info(it, depth + 1) } : k.children.size)
     end
 
@@ -512,7 +513,10 @@ class TaskApi
         starts_on: s.starts_on&.iso8601, due_on: s.due_on&.iso8601,
         assignees: s.assignees.map { |u| { id: u.id, name: u.name } }
       }
-      h.merge!(ice: s.ice, ice_score: s.score, ice_decision: s.decision) if s.card.ice?
+      if s.card.scored?
+        h.merge!(impact: s.impact, confidence: s.confidence, ease: s.ease, reach: s.reach, effort: s.effort&.to_f, score: s.score, decision: s.decision)
+        h[:quadrant] = s.quadrant if s.card.project.scoring_method == "matrix"
+      end
       h
     end
 
@@ -536,7 +540,7 @@ class TaskApi
         unassigned_subtasks: doing.count { |_, k| k.owner_id.nil? || k.due_on.nil? },
         ready_to_advance: open.select { |c| c.stage_number < 4 && c.missing(today).empty? && !c.project.tasks? }.map { |c| brief(c) },
         stale: open.select { |c| c.updated_at < STALE_AFTER.ago }.sort_by(&:updated_at).first(15).map { |c| brief(c).merge(updated_at: c.updated_at.iso8601) },
-        unscored_ideas: open.count { |c| c.idea? && c.ice? && c.score.zero? },
+        unscored_ideas: open.count { |c| c.idea? && c.scored? && c.score.zero? },
         created_last_30_days: cards.count { |c| c.created_at >= recent },
         finished_last_30_days: finished.count { |c| c.updated_at >= recent },
         hit_rate: graded.any? ? (graded.count { |c| c.hit == "hit" } * 100.0 / graded.size).round : nil,

@@ -3,7 +3,7 @@ import { router } from '@inertiajs/react'
 import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import type { Card, Sub } from '@/types'
 import { api } from '@/lib/actions'
-import { ancestorsOf, childrenOf, day, decision, doingSub, dueOf, involves, lateSub, nota, openSubs, pc, rankOf, subScore } from '@/lib/rumo'
+import { ancestorsOf, childrenOf, day, decide, doingSub, dueOf, involves, lateSub, nota, openSubs, pc, rankOf, subScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -30,8 +30,8 @@ export function Execute({ cards }: { cards: Card[] }) {
   const [mine, setMine] = useState(false)
   const [open, setOpen] = useState<Record<number, boolean>>({})
   const [showPlanned, setShowPlanned] = useState(false)
-  // Nota no modo ICE do projeto de cada card ("Todos os projetos" junta modos diferentes).
-  const modeOf = ctx.modeOf
+  // Nota na priorização do projeto de cada card ("Todos os projetos" junta métodos diferentes).
+  const prioOf = ctx.prioOf
   const today = ctx.today
   // Subtarefas em andamento. A que já aparece como item mostra as filhas dentro dela
   // (não viram itens à parte).
@@ -39,7 +39,7 @@ export function Execute({ cards }: { cards: Card[] }) {
   const shownIds = new Set(candidates.map(({ s }) => s.id))
   const all = candidates.filter(({ c }) => !shownIds.has(c.id))
   const filtered = all.filter(({ s }) => !mine || involves(s, ctx.meId))
-  const rank = (a: Item, b: Item) => rankOf(subScore(b.s, modeOf(b.c)), modeOf(b.c)) - rankOf(subScore(a.s, modeOf(a.c)), modeOf(a.c)) || (a.s.dueOn || '9999').localeCompare(b.s.dueOn || '9999')
+  const rank = (a: Item, b: Item) => rankOf(subScore(b.s, prioOf(b.c)), prioOf(b.c)) - rankOf(subScore(a.s, prioOf(a.c)), prioOf(a.c)) || (a.s.dueOn || '9999').localeCompare(b.s.dueOn || '9999')
   const byDue = (a: Item, b: Item) => (a.s.dueOn || '9999').localeCompare(b.s.dueOn || '9999')
   // O card da subtarefa e as filhas dela (não canceladas).
   const cardOf = (s: Sub) => ctx.project.cards.find((x) => x.id === s.id)
@@ -69,7 +69,7 @@ export function Execute({ cards }: { cards: Card[] }) {
     .filter((c) => c.task && c.stage < 4 && !openSubs(c).length && !shownIds.has(c.id) && (!mine || c.ownerId === ctx.meId))
     .sort((a, b) => (dueOf(a) ?? '9999').localeCompare(dueOf(b) ?? '9999'))
   const looseToday = loose.filter((c) => !!c.dueDate && c.dueDate <= today)
-  const weak = filtered.filter(({ c, s }) => ctx.iceOf(c) && !!s.ice && decision(subScore(s, modeOf(c)), modeOf(c)) !== 'start')
+  const weak = filtered.filter(({ c, s }) => ctx.scoreOf(c) !== null && !!s.idea && decide(s.idea, prioOf(c)) !== 'start')
 
   // Hoje: o que já começou e não terminou, na ordem da nota.
   const agenda: Part[] = running
@@ -142,7 +142,7 @@ export function Execute({ cards }: { cards: Card[] }) {
     return (
       <section className={cn('border-b', s.blocked && 'bg-danger-50/40')}>
         <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_3rem_minmax(9rem,auto)_2rem]">
-          <span className="col-start-1 row-start-1 font-editorial text-2xl leading-none text-ink-3 tabular-nums sm:col-auto sm:row-auto">{ctx.iceOf(c) && s.ice ? nota(subScore(s, modeOf(c)), modeOf(c), locale) : ''}</span>
+          <span className="col-start-1 row-start-1 font-editorial text-2xl leading-none text-ink-3 tabular-nums sm:col-auto sm:row-auto">{ctx.scoreOf(c) !== null && s.idea ? nota(subScore(s, prioOf(c)), prioOf(c), locale) : ''}</span>
           {/* Nome da subtarefa abre a subtarefa; título do card abre o card. */}
           <div className="col-start-2 row-start-1 min-w-0 sm:col-auto sm:row-auto">
             <button type="button" onClick={() => ctx.openCard(s.id)} className="block max-w-full truncate text-left text-[15px] font-medium hover:underline">

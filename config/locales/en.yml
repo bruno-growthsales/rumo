@@ -17,7 +17,7 @@ en:
     problem: problem
     impact: desired impact
     area: area
-    idea_scored: an idea with an ICE score
+    idea_scored: an idea with a score
     choose_solution: use an idea (it becomes a subtask)
     solutions_owner_due: an owner and a due date for each subtask from an idea
     owner: card owner

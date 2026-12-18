@@ -1,7 +1,7 @@
 module RumoMcp
   class AddSolution < MCP::Tool
     tool_name "add_solution"
-    description "Add an idea to a task: an option not chosen yet, optionally with assignees, dates and ICE scores (1-10). Ideas show up in the idea and planning stages of the problems flow (in the tasks flow, only on tasks with ICE on). To choose one, call use_idea: it becomes a subtask. To break work into parts use add_subtask."
+    description "Add an idea to a task: an option not chosen yet, optionally with assignees, dates and scores for the project's prioritization method (ICE: impact, confidence, ease 1-10; RICE: also reach and effort; matrix: impact and ease). Ideas show up in the idea and planning stages of the problems flow (in the tasks flow, only on tasks with the score on). To choose one, call use_idea: it becomes a subtask. To break work into parts use add_subtask."
     input_schema(
       properties: {
         task_id: { type: "integer" },
@@ -9,6 +9,8 @@ module RumoMcp
         assignee_ids: { type: "array", items: { type: "integer" } },
         starts_on: { type: "string", description: "YYYY-MM-DD" }, due_on: { type: "string", description: "YYYY-MM-DD" },
         impact: { type: "integer", minimum: 0, maximum: 10 }, confidence: { type: "integer", minimum: 0, maximum: 10 }, ease: { type: "integer", minimum: 0, maximum: 10 },
+        reach: { type: "integer", minimum: 0, description: "RICE: people reached per period" },
+        effort: { type: "number", exclusiveMinimum: 0, description: "RICE: person-weeks" },
         evidence: { type: "string" }
       },
       required: %w[task_id title]

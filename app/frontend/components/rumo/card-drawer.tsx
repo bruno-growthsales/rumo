@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, History, MoreHorizontal, ShieldCheck, Trash2, X } from 'lucide-react'
-import type { Card, CardHistory, Requirement, Solution } from '@/types'
+import type { Card, CardHistory, Prio, ProjectScope, Requirement, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { ancestorsOf, childrenOf, progress, reqText, showsIdeas } from '@/lib/rumo'
+import { ancestorsOf, childrenOf, progress, reqText, score, showsIdeas } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
@@ -35,8 +35,8 @@ type Props = { card: Card | null; history: CardHistory; siblings: Card[]; onClos
 const LIST_REQS: Record<string, string> = { choose_solution: 'ideas', solutions_owner_due: 'subtasks', finish_solutions: 'subtasks' }
 
 // Item do "falta": leva ao campo (data-field), à lista que resolve ou abre a ideia sem nota.
-export function goToRequirement(r: Requirement, card: Card, editSolution: (card: Card, sol?: Solution | null) => void) {
-  if (r.key === 'idea_scored') return editSolution(card, card.solutions.find((s) => !s.inUse && s.ice.some((v) => !v)) ?? null)
+export function goToRequirement(r: Requirement, card: Card, editSolution: (card: Card, sol?: Solution | null) => void, prio: Prio) {
+  if (r.key === 'idea_scored') return editSolution(card, card.solutions.find((s) => !s.inUse && !score(s, prio)) ?? null)
   const list = LIST_REQS[r.key] && document.querySelector<HTMLElement>(`[data-testid="${LIST_REQS[r.key]}"]`)
   if (LIST_REQS[r.key]) {
     if (list) list.scrollIntoView({ block: 'center', behavior: 'smooth' })
@@ -301,7 +301,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   }
   const pickMissing = (r: Requirement) => {
     setReveal(true)
-    goToRequirement(r, c, ctx.editSolution)
+    goToRequirement(r, c, ctx.editSolution, ctx.prioOf(c))
   }
   const at = siblings.findIndex((x) => x.id === c.id)
   const go = (n: number) => siblings.length > 1 && ctx.openCard(siblings[(at + n + siblings.length) % siblings.length].id)
@@ -427,8 +427,8 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
               {!task && stage === 0 && (!c.parentId || c.whys.length > 0) && <RootCause card={c} missing={missField.has('root_cause')} />}
 
               {/* Lista única de subtarefas (em árvore) logo abaixo do título, com o "+" sempre à vista.
-                  Ideias: nos problemas até o Planejamento; nas tarefas, só com ICE no card. */}
-              {!task && showsIdeas(c) && (!c.parentId || c.solutions.length > 0) && <IdeaList card={c} extra={<IceToggle card={c} projectIce={scope.iceEnabled} />} />}
+                  Ideias: nos problemas até o Planejamento; nas tarefas, só com a nota ligada no card. */}
+              {!task && showsIdeas(c) && (!c.parentId || c.solutions.length > 0) && <IdeaList card={c} extra={<IceToggle card={c} scope={scope} />} />}
               <SubtaskTree card={c} />
               {task && showsIdeas(c) && <IdeaList card={c} />}
 
@@ -437,8 +437,8 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                   <TextField id="f-title" label={f('task')} field="title" value={c.title} card={c} />
                   <TextField id="f-impact" label={f('description')} field="impact" value={c.impact} card={c} multiline />
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium">{t('card.ice.label')}</span>
-                    <IceToggle card={c} projectIce={scope.iceEnabled} />
+                    <span className="text-sm font-medium">{t(`prioritization.short.${scope.prio.method}`)}</span>
+                    <IceToggle card={c} scope={scope} />
                   </div>
                 </Section>
               )}
@@ -561,12 +561,13 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   )
 }
 
-// ICE do card: segue o projeto, ligado ou desligado (vai pro histórico).
-function IceToggle({ card, projectIce }: { card: Card; projectIce: boolean }) {
+// Nota do card: segue o projeto, ligada ou desligada (vai pro histórico). O método vem do projeto.
+function IceToggle({ card, scope }: { card: Card; scope: ProjectScope }) {
   const ctx = useProject()
   const { t } = ctx.i18n
   const value = card.iceEnabled === null ? 'auto' : card.iceEnabled ? 'on' : 'off'
-  const label = t('card.ice.label')
+  const projectIce = scope.prioritization !== 'none'
+  const label = t(`prioritization.short.${scope.prio.method}`)
   return (
     <Select value={value} disabled={!card.canEdit} onValueChange={(v) => api.updateCard(card.id, { ice_enabled: v === 'auto' ? null : v === 'on' }, ctx.via)}>
       <SelectTrigger size="sm" className="bg-paper-3" aria-label={label}>

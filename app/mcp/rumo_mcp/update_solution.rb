@@ -1,7 +1,7 @@
 module RumoMcp
   class UpdateSolution < MCP::Tool
     tool_name "update_solution"
-    description "Change an idea: title, assignees, dates, ICE scores, evidence. in_use true is the same as use_idea (the idea becomes a subtask); in_use false cancels that subtask and the idea goes back to the list. done marks the idea's subtask (prefer set_subtask_done). Send only what changes."
+    description "Change an idea: title, assignees, dates, scores (impact, confidence, ease, reach, effort: the ones the project's method uses), evidence. in_use true is the same as use_idea (the idea becomes a subtask); in_use false cancels that subtask and the idea goes back to the list. done marks the idea's subtask (prefer set_subtask_done). Send only what changes."
     input_schema(
       properties: {
         id: { type: "integer" },
@@ -10,6 +10,8 @@ module RumoMcp
         assignee_ids: { type: "array", items: { type: "integer" } },
         starts_on: { type: "string" }, due_on: { type: "string" },
         impact: { type: "integer", minimum: 0, maximum: 10 }, confidence: { type: "integer", minimum: 0, maximum: 10 }, ease: { type: "integer", minimum: 0, maximum: 10 },
+        reach: { type: "integer", minimum: 0, description: "RICE: people reached per period" },
+        effort: { type: "number", exclusiveMinimum: 0, description: "RICE: person-weeks" },
         evidence: { type: "string" }
       },
       required: [ "id" ]

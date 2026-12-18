@@ -1,4 +1,4 @@
-# Ideia: uma opção para o card, com nota ICE. "Usar" a ideia cria uma subtarefa (card filho)
+# Ideia: uma opção para o card, com nota no método de priorização do projeto (Prioritization). "Usar" a ideia cria uma subtarefa (card filho)
 # com o título dela, ligada à ideia de origem (cards.solution_id, que leva a nota); a ideia
 # sai da lista de ideias. Cancelar essa subtarefa devolve a ideia para a lista.
 class Solution < ApplicationRecord
@@ -14,6 +14,9 @@ class Solution < ApplicationRecord
 
   validates :title, presence: true
   validates :impact, :confidence, :ease, numericality: { in: 0..10, only_integer: true }
+  # RICE: alcance (pessoas por período) e esforço (pessoas-semana).
+  validates :reach, numericality: { only_integer: true, in: 0..1_000_000_000 }, allow_nil: true
+  validates :effort, numericality: { greater_than: 0, less_than: 100_000_000 }, allow_nil: true
 
   scope :kept, -> { where(discarded_at: nil) }
   scope :discarded, -> { where.not(discarded_at: nil) }
@@ -38,8 +41,11 @@ class Solution < ApplicationRecord
   def noun = "idea"
 
   def ice = [ impact, confidence, ease ]
-  def score(mode = card.ice_mode) = Ice.score(ice, mode)
-  def decision(mode = card.ice_mode) = Ice.decision(score(mode), mode)
+  # Campos de todos os métodos: trocar o método não apaga nada.
+  def values = { impact:, confidence:, ease:, reach:, effort: }
+  def score = card.project.score_of(values)
+  def decision = card.project.decision_of(values)
+  def quadrant = Prioritization.quadrant(values)
 
   # Usar a ideia: vira subtarefa do card (título, primeiro responsável que é membro e datas).
   # Já usada, devolve a subtarefa que existe.
@@ -83,12 +89,15 @@ class Solution < ApplicationRecord
   end
 
   private
+    # Método que vale para a nota (a chave do histórico: solution.ice, solution.rice...).
+    def scoring_method = card.project.scoring_method
+
     def log!(what, from, to) = card.log!(kind: "acao", what:, from:, to:, solution: self)
 
     # Valores neutros que vão para o histórico quando a ideia muda.
     def log_snapshot
       {
-        "title" => title, "ice" => Ice.raw(ice), "evidence" => evidence.to_s,
+        "title" => title, scoring_method => Prioritization.raw(scoring_method, values), "evidence" => evidence.to_s,
         "assignees" => assignee_names, "starts_on" => starts_on&.iso8601.to_s, "due_on" => due_on&.iso8601.to_s,
         "ready_criteria" => ready_criteria.to_s, "fallback_plan" => fallback_plan.to_s
       }

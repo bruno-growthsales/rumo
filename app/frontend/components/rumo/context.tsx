@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Area, Card, IceMode, Member, Permission, Project, ProjectScope, Solution } from '@/types'
+import type { Area, Card, Member, Permission, Prio, Project, ProjectScope, Solution } from '@/types'
 import type { I18n } from '@/lib/i18n'
 import { stageName } from '@/lib/rumo'
 
@@ -20,11 +20,12 @@ export type Ctx = {
   via: string
   i18n: I18n
   stage: (n: number) => string
-  // Modo ICE, permissões, pessoas e áreas vêm sempre do projeto do card.
+  // Priorização, permissões, pessoas e áreas vêm sempre do projeto do card.
   scopeOf: (card: Card) => Scope
-  modeOf: (card: Card) => IceMode
-  // ICE ligado no card (o dele ou o do projeto); ice: em algum projeto da tela.
-  iceOf: (card: Card) => boolean
+  prioOf: (card: Card) => Prio
+  // Nota do card no método do projeto dele; null com a nota desligada no card.
+  scoreOf: (card: Card) => number | null
+  // ice: nota ligada em algum projeto ou card da tela.
   ice: boolean
   // Card de projeto em modo tarefas (sem travas, com prazo próprio).
   taskOf: (card: Card) => boolean
@@ -46,7 +47,7 @@ export function useProject() {
 
 // Escopos por projeto. Num projeto só, o escopo é ele mesmo com a permissão da página.
 export function makeScopes(project: Project, permission: Permission): Map<number, Scope> {
-  const list: ProjectScope[] = project.projects ?? [{ id: project.id, name: project.name, iceMode: project.iceMode, iceEnabled: project.iceEnabled, iceNames: project.board.iceNames, flow: project.flow, lockMode: project.lockMode, staleDays: project.staleDays, permission, memberIds: project.members.map((m) => m.id) }]
+  const list: ProjectScope[] = project.projects ?? [{ id: project.id, name: project.name, iceMode: project.iceMode, prioritization: project.prioritization, prio: project.prio, iceNames: project.board.iceNames, flow: project.flow, lockMode: project.lockMode, staleDays: project.staleDays, permission, memberIds: project.members.map((m) => m.id) }]
   return new Map(
     list.map((p) => {
       const ids = new Set(p.memberIds)

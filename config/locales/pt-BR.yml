@@ -17,7 +17,7 @@ pt-BR:
     problem: problema
     impact: impacto desejado
     area: área
-    idea_scored: uma ideia com nota ICE
+    idea_scored: uma ideia com nota
     choose_solution: usar uma ideia (ela vira subtarefa)
     solutions_owner_due: responsável e prazo em cada subtarefa vinda de ideia
     owner: responsável pelo card

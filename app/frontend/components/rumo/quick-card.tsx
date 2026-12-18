@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Info, Plus } from 'lucide-react'
-import type { Card } from '@/types'
+import type { Card, Scores } from '@/types'
 import { api } from '@/lib/actions'
-import { byRank, decision, iceText, ideasOf, nota, showsIdeas, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
+import { byRank, ideasOf, nota, scoreText, showsIdeas, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { IceSliders, type Ice } from './ice'
+import { ScoreFields, missingScores, verdict } from './ice'
 import { DateRange } from './bits'
 import { PeoplePicker } from './person'
 import { SubtaskTree, keepLocalEscape } from './card-parts'
@@ -19,7 +19,7 @@ import { MissingLinks, TextField, goToRequirement } from './card-drawer'
 import { useProject } from './context'
 import { Segmented } from './segmented'
 
-const EMPTY: { title: string; ice: Ice; evidence: string } = { title: '', ice: [0, 0, 0], evidence: '' }
+const EMPTY: Scores & { title: string; evidence: string } = { title: '', ice: [0, 0, 0], reach: null, effort: null, evidence: '' }
 const SECTIONS = ['problem', 'plan', 'execution', 'result'] as const
 
 // scope: fila "Minhas" (só o que a pessoa resolve) ou "Todas".
@@ -51,31 +51,31 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
   const c = card
   // Na fila, o histórico registra a origem "Pendências".
   const via = queue ? 'queue' : 'quick'
-  // Modo ICE e permissões do projeto do card.
+  // Priorização e permissões do projeto do card.
   const scope = ctx.scopeOf(c)
-  const mode = scope.iceMode
-  // Sem ICE, nada de notas; no modo tarefas, subtarefas sem escolha e sem campos de etapa.
-  const ice = c.ice
+  const prio = scope.prio
+  // Sem nota, nada de notas; no modo tarefas, subtarefas sem escolha e sem campos de etapa.
+  const ice = c.scored
   const task = scope.flow === 'tasks'
   const skips = task || scope.lockMode !== 'strict'
-  const dirty = !!draft.title.trim() || draft.ice.some(Boolean) || !!draft.evidence.trim()
+  const dirty = !!draft.title.trim() || draft.ice.some(Boolean) || !!draft.reach || !!draft.effort || !!draft.evidence.trim()
   // Ideia rápida salva só com o nome; as notas podem vir depois, com o time.
   const lacks = [!draft.title.trim() && t('sol.missingName')].filter(Boolean) as string[]
-  const noScores = ice && draft.title.trim() && draft.ice.some((v) => !v)
+  const noScores = ice && draft.title.trim() && missingScores(draft, prio)
   const miss = c.requirements.filter((r) => !r.ok)
   const missing = (field: string) => miss.some((r) => r.field === field)
   const next = ctx.stage(c.stage + 1)
-  const why = queue?.item ?? pendings([c], () => mode, ctx.today, () => ice)[0]
+  const why = queue?.item ?? pendings([c], () => prio, ctx.today, () => ice)[0]
   // Item do "falta": fecha o modal e leva ao campo no card ou abre a ideia/solução.
   const pick = (r: Card['requirements'][number]) => {
-    if (document.querySelector(`[data-field="${r.field}"]`)) return goToRequirement(r, c, ctx.editSolution)
+    if (document.querySelector(`[data-field="${r.field}"]`)) return goToRequirement(r, c, ctx.editSolution, prio)
     onClose()
     if (r.field) ctx.openCard(c.id)
-    else goToRequirement(r, c, ctx.editSolution)
+    else goToRequirement(r, c, ctx.editSolution, prio)
   }
-  // Ideias: nos problemas até o Planejamento; nas tarefas, só com ICE no card.
+  // Ideias: nos problemas até o Planejamento; nas tarefas, só com a nota ligada no card.
   const showIdeas = showsIdeas(c)
-  const sols = [...ideasOf(c)].sort(byRank(mode))
+  const sols = [...ideasOf(c)].sort(byRank(prio))
   const canAdd = c.canEdit && showIdeas
   const showForm = canAdd && (c.stage === 0 || adding)
   const f = (k: string) => t(`card.fields.${k}` as Key)
@@ -83,7 +83,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
 
   const save = () => {
     setSaving(true)
-    api.createSolution(c.id, { title: draft.title, impact: draft.ice[0], confidence: draft.ice[1], ease: draft.ice[2], evidence: draft.evidence }, via, () => {
+    api.createSolution(c.id, { title: draft.title, impact: draft.ice[0], confidence: draft.ice[1], ease: draft.ice[2], reach: draft.reach, effort: draft.effort, evidence: draft.evidence }, via, () => {
       setDraft(EMPTY)
       setShowEvidence(false)
     })
@@ -210,7 +210,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
                   <Label htmlFor="quick-title">{t('sol.newIdea')}</Label>
                   <Input id="quick-title" autoFocus={add || adding} placeholder={t('sol.titlePlaceholder')} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
                 </div>
-                {ice && <IceSliders value={draft.ice} onChange={(v) => setDraft({ ...draft, ice: v })} mode={mode} names={scope.iceNames} />}
+                {ice && <ScoreFields value={draft} onChange={(v) => setDraft({ ...draft, ice: v.ice, reach: v.reach, effort: v.effort })} prio={prio} names={scope.iceNames} />}
                 {!ice ? null : showEvidence ? (
                   <div className="grid gap-1.5">
                     <Label htmlFor="quick-ev">{t('sol.evidence')}</Label>
@@ -235,23 +235,22 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
 
             <ul className="divide-y">
               {sols.map((s) => {
-                const sc = solScore(s, mode)
-                const d = decision(sc, mode)
+                const sc = solScore(s, prio)
                 return (
                   <li key={s.id} className="flex items-center gap-4 py-3">
-                    {ice && <span className={cn('w-14 shrink-0 font-editorial text-[32px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, mode, locale)}</span>}
+                    {ice && <span className={cn('w-14 shrink-0 font-editorial text-[32px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, prio, locale)}</span>}
                     <button type="button" className="min-w-0 flex-1 text-left" onClick={() => ctx.editSolution(c, s)}>
                       <span className="block truncate text-[15px] font-medium">{s.title}</span>
-                      {ice && <span className="block truncate text-sm text-muted-foreground">{t(`decisions.${d}`)}</span>}
+                      {ice && <span className="block truncate text-sm text-muted-foreground">{verdict(ctx.i18n, s, prio)}</span>}
                     </button>
                     {ice && sc > 0 && (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <button type="button" className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground hover:text-ink" aria-label={iceText(s.ice, mode, locale)}>
+                          <button type="button" className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground hover:text-ink" aria-label={scoreText(s, prio, locale)}>
                             <Info className="size-4" aria-hidden="true" />
                           </button>
                         </TooltipTrigger>
-                        <TooltipContent>{iceText(s.ice, mode, locale)}{s.evidence ? ` · ${s.evidence}` : ''}</TooltipContent>
+                        <TooltipContent>{scoreText(s, prio, locale)}{s.evidence ? ` · ${s.evidence}` : ''}</TooltipContent>
                       </Tooltip>
                     )}
                     {c.canEdit && scope.permission.canCreate && (

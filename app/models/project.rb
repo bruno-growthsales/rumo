@@ -9,8 +9,9 @@ class Project < ApplicationRecord
   STAGE_COLORS = %w[cinza azul dourado verde terracota preto].freeze
   LIST_COLUMNS = %w[etapa ice decisao who due progresso area goal].freeze
   DEFAULT_LIST_COLUMNS = %w[etapa ice decisao who due progresso area].freeze
-  # Critérios do ICE: cada projeto pode dar o nome do que prioriza (vazio = tradução padrão).
-  ICE_KEYS = %w[impact confidence ease].freeze
+  # Critérios da priorização: cada projeto pode dar o nome do que prioriza (vazio = tradução padrão).
+  # reach e effort são do RICE.
+  ICE_KEYS = %w[impact confidence ease reach effort].freeze
 
   # Membros são só os que aceitaram; convites pendentes não aparecem nem recebem nada
   has_many :memberships, -> { accepted }, dependent: :destroy
@@ -22,11 +23,17 @@ class Project < ApplicationRecord
 
   validates :name, presence: true
   validates :ice_mode, inclusion: { in: ICE_MODES }
+  enum :prioritization, Prioritization::METHODS.index_by(&:itself), prefix: :prioritized_by, validate: true
   validates :flow, inclusion: { in: FLOWS }
   # Dias sem atividade em Executando até pedir atualização de status.
   validates :status_stale_days, numericality: { only_integer: true, in: 1..60 }
   enum :lock_mode, LOCK_MODES.index_by(&:itself), prefix: :lock, validate: true
   validate :board_shape
+
+  # ice_enabled sai numa migração seguinte; até lá acompanha o método (e quem ainda
+  # manda só ele liga o ICE ou desliga a priorização).
+  before_save :sync_ice_enabled
+  after_update :log_prioritization, if: :saved_change_to_prioritization?
 
   # Nome de coluna vazio volta para a tradução padrão: não fica guardado.
   normalizes :board, with: ->(b) { normalize_board(b) }
@@ -35,8 +42,8 @@ class Project < ApplicationRecord
   def self.create_from_template!(name:, template:, admin:)
     transaction do
       key = TEMPLATES.include?(template) ? template : "blank"
-      # O modelo "Tarefas" já começa sem travas e sem ICE.
-      project = key == "tasks" ? create!(name:, flow: "tasks", ice_enabled: false, lock_mode: "free") : create!(name:)
+      # O modelo "Tarefas" já começa sem travas e sem priorização.
+      project = key == "tasks" ? create!(name:, flow: "tasks", prioritization: "none", lock_mode: "free") : create!(name:)
       Array(I18n.t("templates.#{key}.areas")).each_with_index do |area, i|
         project.areas.create!(name: area, position: i)
       end
@@ -55,6 +62,29 @@ class Project < ApplicationRecord
   end
 
   def tasks? = flow == "tasks"
+
+  # Priorização ligada no projeto. Card com a nota ligada num projeto sem método usa o ICE.
+  def scored? = !prioritized_by_none?
+  def scoring_method = scored? ? prioritization : "ice"
+
+  # Nota e decisão de uma ideia (values: impact, confidence, ease, reach, effort) no método do projeto.
+  def score_of(values) = Prioritization.score(scoring_method, values, mode: ice_mode)
+  def decision_of(values) = Prioritization.decision(scoring_method, values, mode: ice_mode, cuts: rice_cuts)
+
+  # Cortes do RICE pelas notas das ideias dos cards abertos do projeto (guardados por instância).
+  def rice_cuts
+    return nil unless scoring_method == "rice"
+    @rice_cuts ||= Prioritization.rice_cuts(
+      Solution.kept.joins(:card).merge(Card.open).where(cards: { project_id: id })
+              .pluck(:reach, :impact, :confidence, :effort)
+              .map { |r, i, c, e| Prioritization.rice_score(reach: r, impact: i, confidence: c, effort: e) }
+    ) || []
+  end
+
+  # O que o cliente precisa para calcular nota e decisão como o servidor.
+  def prio_payload
+    { method: scoring_method, mode: ice_mode, cuts: rice_cuts.presence }
+  end
 
   # Card pode pular etapas e nascer em qualquer uma (fora do modo trava).
   def free_stages? = tasks? || !lock_strict?
@@ -104,7 +134,25 @@ class Project < ApplicationRecord
 
   def activity_head = activity_logs.reorder(seq: :desc).first
 
+  # Notas mudam quando as ideias mudam: os cortes do RICE são recalculados.
+  def reload(*)
+    @rice_cuts = nil
+    super
+  end
+
   private
+    def sync_ice_enabled
+      if prioritization_changed? then self.ice_enabled = scored?
+      elsif ice_enabled_changed? then self.prioritization = ice_enabled ? "ice" : "none"
+      end
+    end
+
+    # Troca de método entra no histórico do projeto (sem card), com as chaves dos métodos.
+    def log_prioritization
+      from, to = saved_change_to_prioritization
+      ActivityLog.record!(project: Project.find(id), kind: "campo", what: "project.prioritization", from:, to:)
+    end
+
     def board_shape
       stages = Array(board["stages"])
       errors.add(:board, :invalid) if stages.size > 5 || stages.any? { |s| !s.is_a?(Hash) || (s["color"].present? && !STAGE_COLORS.include?(s["color"])) || s["name"].to_s.size > 40 }

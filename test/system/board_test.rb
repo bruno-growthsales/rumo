@@ -76,10 +76,10 @@ class BoardTest < ApplicationSystemTestCase
     find("[role=menuitem]", text: "Mover para Planejamento").send_keys(:enter)
     within("[role=dialog]") do
       assert_selector "h2", text: "Orçamentos demoram"
-      assert_text "Para ir para Planejamento, falta: impacto desejado, uma ideia com nota ICE."
+      assert_text "Para ir para Planejamento, falta: impacto desejado, uma ideia com nota."
       fill_in "Impacto desejado", with: "Resposta no mesmo dia"
       find_field("Impacto desejado").send_keys(:tab)
-      assert_text "Para ir para Planejamento, falta: uma ideia com nota ICE."
+      assert_text "Para ir para Planejamento, falta: uma ideia com nota."
     end
     assert_no_text "Falta: impacto"
     assert idea.reload.idea?

@@ -17,8 +17,8 @@ class ActivityLog < ApplicationRecord
 
   def readonly? = persisted?
 
-  def self.record!(card:, kind:, what:, from: nil, to: nil, solution: nil, stage: nil, actor: Current.user, via: Current.via)
-    project = card.project
+  # Sem card, o registro é do projeto (ex.: troca do método de priorização).
+  def self.record!(kind:, what:, card: nil, project: card.project, from: nil, to: nil, solution: nil, stage: nil, actor: Current.user, via: Current.via)
     project.with_lock do
       last = project.activity_logs.reorder(seq: :desc).first
       log = new(

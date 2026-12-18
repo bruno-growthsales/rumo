@@ -74,16 +74,16 @@ class LockModeTest < ActiveSupport::TestCase
     assert @project.create_card!({ title: "Começa do início", stage: 2 }, creator: users(:one)).idea?
   end
 
-  test "ICE do card: nil segue o projeto, e a nota só é exigida com ICE" do
-    assert @card.ice?
+  test "nota do card: nil segue o projeto, e a nota só é exigida com ela ligada" do
+    assert @card.scored?
     assert_includes @card.missing.map { it[:key] }, "idea_scored"
     @card.update!(ice_enabled: false)
-    assert_not @card.ice?
+    assert_not @card.scored?
     assert_not_includes @card.missing.map { it[:key] }, "idea_scored"
 
-    @project.update!(ice_enabled: false)
+    @project.update!(prioritization: "none")
     other = @project.cards.create!(title: "Com ICE", area: @area, ice_enabled: true)
-    assert other.ice?
+    assert other.scored?
     assert_includes other.missing.map { it[:key] }, "idea_scored"
   end
 

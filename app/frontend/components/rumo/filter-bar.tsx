@@ -35,7 +35,7 @@ export function FilterBar({ filters, text, onChange }: Props) {
   // Quantos cards cada sugestão traz (como no design), contando os que não estão cancelados.
   const counts = useMemo(() => {
     const live = ctx.project.cards.filter((c) => c.stage !== 5)
-    const l = { areaName: (id: number | null) => (id ? ctx.areas.get(id)?.name ?? '' : ''), memberName: (id: number) => ctx.members.get(id)?.name ?? '', modeOf: ctx.modeOf, today: ctx.today }
+    const l = { areaName: (id: number | null) => (id ? ctx.areas.get(id)?.name ?? '' : ''), memberName: (id: number) => ctx.members.get(id)?.name ?? '', prioOf: ctx.prioOf, today: ctx.today }
     const out = new Map<string, number>()
     lists.forEach(([k, items]) => items.forEach((i) => out.set(`${k}:${i.v}`, live.filter((c) => passCard(c, [{ t: k, v: i.v }], '', l)).length)))
     return out

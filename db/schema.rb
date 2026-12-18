@@ -265,6 +265,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
     t.boolean "ice_enabled", default: true, null: false
     t.string "lock_mode", default: "warn", null: false
     t.integer "status_stale_days", default: 3, null: false
+    t.string "prioritization", default: "ice", null: false
     t.boolean "require_root_cause", default: false, null: false
   end
 
@@ -310,6 +311,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "discarded_at"
+    t.integer "reach"
+    t.decimal "effort", precision: 10, scale: 2
     t.index ["card_id"], name: "index_solutions_on_card_id"
     t.index ["discarded_at"], name: "index_solutions_on_discarded_at"
     t.index ["title"], name: "index_solutions_on_title_trgm", opclass: :gin_trgm_ops, using: :gin

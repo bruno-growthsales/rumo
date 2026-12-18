@@ -2,13 +2,14 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import type { Card, Color, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { COLORS, DECISION_COLOR, byCardRank, byRank, cardScore, childrenOf, columnName, decision, dueOf, ideasOf, lateSub, nota, openSubs, progress, rootsOf, showsIdeas, solScore } from '@/lib/rumo'
+import { COLORS, DECISION_COLOR, byCardRank, byRank, cardScore, childrenOf, columnName, decide, dueOf, ideasOf, lateSub, nota, openSubs, progress, rootsOf, showsIdeas, solScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Bar, DateRange, Pill } from '../bits'
 import { PeoplePicker } from '../person'
 import { areaName, useProject } from '../context'
 import { BlockedBadge } from '../links'
+import { verdict } from '../ice'
 
 const WIDTH: Record<string, string> = { etapa: '150px', ice: '56px', decisao: '100px', who: '96px', due: '160px', progresso: '130px', area: '150px', goal: '140px' }
 const VIA = 'list'
@@ -55,24 +56,24 @@ export function ListView({ cards }: { cards: Card[] }) {
   const { t, locale, fmt } = ctx.i18n
   const [closed, setClosed] = useState<Record<number, boolean>>({})
   const [all, setAll] = useState<Record<number, boolean>>({})
-  // Sem ICE em nenhum projeto da tela, as colunas de nota e decisão somem.
+  // Sem nota em nenhum projeto da tela, as colunas de nota e decisão somem.
   const cols = ctx.project.board.listColumns.filter((c) => ctx.ice || (c !== 'ice' && c !== 'decisao'))
   const grid = { gridTemplateColumns: `minmax(260px,1fr) ${cols.map((c) => WIDTH[c] ?? '120px').join(' ')}` }
   const stageColor = (i: number): Color => ctx.project.board.stages[i]?.color ?? 'cinza'
   const stages: [string, string][] = [0, 1, 2, 3, 4].map((i) => [String(i), ctx.stage(i)])
 
-  // Modo ICE, permissões, pessoas e áreas vêm do projeto do card ("Todos os projetos").
+  // Priorização, permissões, pessoas e áreas vêm do projeto do card ("Todos os projetos").
   const cardCells = (c: Card): Record<string, ReactNode> => {
     const scope = ctx.scopeOf(c)
-    const mode = scope.iceMode
+    const prio = scope.prio
     const [done, total] = progress(c)
-    const score = cardScore(c, mode)
+    const score = cardScore(c, prio)
     const due = dueOf(c)
     const task = scope.flow === 'tasks'
     const late = (c.stage === 2 && openSubs(c).some((s) => lateSub(c, s, ctx.today))) || (!!c.dueDate && c.stage < 4 && c.dueDate < ctx.today)
     return {
       etapa: <ColorSelect value={String(c.stage)} color={stageColor(c.stage)} options={stages} disabled={!c.canMove} label={t('list.stageOf', { title: c.title })} onChange={(v) => api.move(c.id, Number(v), VIA)} />,
-      ice: c.ice ? <span className="text-sm tabular-nums">{nota(score, mode, locale)}</span> : null,
+      ice: c.scored ? <span className="text-sm tabular-nums">{nota(score, prio, locale)}</span> : null,
       decisao: null,
       who: task || c.stage > 0 ? <PeoplePicker members={scope.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need={c.stage === 1 && !c.ownerId} disabled={!c.canEdit} label={t('card.fields.owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, VIA)} /> : null,
       due: late && due ? (
@@ -103,13 +104,14 @@ export function ListView({ cards }: { cards: Card[] }) {
   // Ideia (ainda não escolhida): "Usar" a transforma em subtarefa do card.
   const solCells = (c: Card, s: Solution): Record<string, ReactNode> => {
     const scope = ctx.scopeOf(c)
-    const mode = scope.iceMode
-    const sc = solScore(s, mode)
+    const prio = scope.prio
+    const sc = solScore(s, prio)
+    const d = decide(s, prio)
     const editable = c.canEdit && c.stage < 2
     return {
       etapa: <ColorSelect value="fila" color="cinza" plain options={[['uso', t('sol.use')], ['fila', t('sol.queued')]]} disabled={!editable || !scope.permission.canCreate} label={t('list.usageOf', { title: s.title })} onChange={(v) => v === 'uso' && api.useIdea(s.id, VIA)} />,
-      ice: c.ice ? <button type="button" className="text-sm tabular-nums hover:underline" onClick={() => ctx.editSolution(c, s)}>{nota(sc, mode, locale)}</button> : null,
-      decisao: !c.ice ? null : <Pill color={DECISION_COLOR[decision(sc, mode)]}>{t(`decisions.${decision(sc, mode)}`)}</Pill>,
+      ice: c.scored ? <button type="button" className="text-sm tabular-nums hover:underline" onClick={() => ctx.editSolution(c, s)}>{nota(sc, prio, locale)}</button> : null,
+      decisao: !c.scored ? null : <Pill color={DECISION_COLOR[d]}>{verdict(ctx.i18n, s, prio)}</Pill>,
       who: s.assigneeIds.length ? <PeoplePicker members={scope.members} value={s.assigneeIds} disabled={!c.canEdit} onChange={(ids) => api.updateSolution(s.id, { assignee_ids: ids }, VIA)} /> : null,
       due: s.dueOn ? <DateRange pill start={s.startsOn} end={s.dueOn} name={t('list.datesOf', { title: s.title })} onChange={c.canEdit ? (a, b) => api.updateSolution(s.id, { starts_on: a, due_on: b }, VIA) : undefined} /> : null,
       progresso: null,
@@ -122,8 +124,8 @@ export function ListView({ cards }: { cards: Card[] }) {
   const renderCard = (c: Card, depth: number): ReactNode => {
     const open = !closed[c.id]
     const cells = cardCells(c)
-    // Ideias só até o Planejamento (no fluxo de tarefas, só com ICE); as usadas já são subtarefas.
-    const sorted = showsIdeas(c) ? [...ideasOf(c)].sort(byRank(ctx.modeOf(c))) : []
+    // Ideias só até o Planejamento (no fluxo de tarefas, só com a nota ligada); as usadas já são subtarefas.
+    const sorted = showsIdeas(c) ? [...ideasOf(c)].sort(byRank(ctx.prioOf(c))) : []
     // No Planejamento, com alguma ideia já usada, as outras ficam em "N não escolhidas".
     const fold = c.stage > 0 && c.solutions.some((s) => s.inUse)
     // Subtarefas (cards filhos) logo abaixo das ideias, recuadas (recolhem junto com o pai).
@@ -186,7 +188,7 @@ export function ListView({ cards }: { cards: Card[] }) {
         </div>
         {/* Ordem do design: o que está andando primeiro. */}
         {[2, 1, 0, 3, 4].map((i) => {
-          const list = roots.filter((c) => c.stage === i).sort(byCardRank(ctx.modeOf))
+          const list = roots.filter((c) => c.stage === i).sort(byCardRank(ctx.prioOf))
           if (!list.length) return null
           const color = COLORS[stageColor(i)]
           return (
