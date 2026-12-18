@@ -37,7 +37,7 @@ class ProjectSnapshot
 
   private
     def cards
-      @project.cards.includes(:project, :owner, :comments, :children, solutions: [ :assignees, { steps: :assignees } ]).order(:stage, :position, :id)
+      @project.cards.includes(:project, :owner, :comments, :children, { outgoing_links: { to_card: :project }, incoming_links: { from_card: :project } }, solutions: [ :assignees, { steps: :assignees } ]).order(:stage, :position, :id)
     end
 
     # Uma consulta só para o projeto inteiro, em vez de uma por solução.
@@ -66,9 +66,23 @@ class ProjectSnapshot
         ice: c.ice?, iceEnabled: c.ice_enabled,
         # Estimado x real (horas lançadas).
         estimateHours: c.estimate_hours&.to_f, trackedHours: (tracked.fetch(c.id, 0) / 3600.0).round(2),
+        # Ligações com outros cards e as predecessoras que ainda impedem o próximo passo.
+        links: c.links.map { |l| link(c, l) }, blockedBy: c.blocked_by.map { |l| linked(l.from_card).merge(type: l.dependency) },
         solutions: c.solutions.map { |s| solution(s) }
       }
     end
+
+    def link(card, l)
+      { id: l.id, kind: l.kind, out: l.from_card_id == card.id, type: l.dependency, lag: l.lag_days, card: linked(l.other(card)) }
+    end
+
+    # Card de outro projeto em que a pessoa não entra aparece sem título.
+    def linked(other)
+      visible = other.project_id == @project.id || visible_project_ids.include?(other.project_id)
+      { id: other.id, projectId: other.project_id, title: visible ? other.title : nil, projectName: visible ? other.project.name : nil, stage: other.stage_number }
+    end
+
+    def visible_project_ids = @visible_project_ids ||= @user ? @user.projects.pluck(:id) : []
 
     def solution(s)
       {

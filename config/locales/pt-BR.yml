@@ -31,6 +31,8 @@ pt-BR:
     measure_over: "chegar ao fim da medição, em %{date}"
     result: resultado real
     hit: atingimento
+    blocked_by: terminar os cards que bloqueiam o início
+    blocked_finish: terminar os cards que bloqueiam o fim
   templates:
     company:
       areas: [Comercial, Marketing, Financeiro, Operações, Atendimento, RH, Administrativo]
@@ -155,6 +157,12 @@ pt-BR:
               before_start: não pode ser antes do início
             owner:
               not_member: não faz parte do projeto
+        card_link:
+          attributes:
+            to_card:
+              self: não pode ser o próprio card
+              taken: já está ligado a este card
+              cycle: criaria um ciclo de bloqueios
         membership:
           attributes:
             role:
@@ -179,6 +187,11 @@ pt-BR:
         starts_on: Início
         due_date: Prazo
         estimate_hours: Estimativa de horas
+      card_link:
+        to_card: Card ligado
+        lag_days: Folga em dias
+        dependency: Tipo de dependência
+        kind: Tipo de ligação
       pillar:
         name: Nome do pilar
       objective:

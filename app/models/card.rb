@@ -47,6 +47,9 @@ class Card < ApplicationRecord
   has_many :card_metrics, dependent: :destroy
   # Cronômetro e horas lançadas (opcional; o tempo por etapa vem do histórico).
   has_many :time_entries, dependent: :delete_all
+  # Ligações com outros cards (CardLink): saem deste card ou chegam nele.
+  has_many :outgoing_links, class_name: "CardLink", foreign_key: :from_card_id, inverse_of: :from_card, dependent: :delete_all
+  has_many :incoming_links, class_name: "CardLink", foreign_key: :to_card_id, inverse_of: :to_card, dependent: :delete_all
 
   inertia_broadcasts_to :project
 
@@ -123,9 +126,16 @@ class Card < ApplicationRecord
   # O texto vem das traduções (req.<key>), no servidor e no cliente.
   # at: a etapa conferida (para saber o que fica para trás ao pular etapas).
   def requirements(today = Date.current, at: stage)
-    # Tarefas andam livres entre as etapas.
-    return [] if project.tasks?
     req = ->(key, ok, field = nil, params = {}) { { key:, ok: !!ok, field:, params: } }
+    # Predecessoras abertas travam começar (Planejamento → Executando) e terminar
+    # (Em medição → Finalizado), em qualquer fluxo; quem decide a força é o lock_mode.
+    links = case at
+    when "planning" then [ req.("blocked_by", start_blockers.empty?) ]
+    when "measuring" then [ req.("blocked_finish", finish_blockers.empty?) ]
+    else []
+    end
+    # Tarefas andam livres entre as etapas.
+    return links if project.tasks?
     idea = [ req.("problem", title.present?, "title"), req.("impact", impact.present?, "impact"), req.("area", area_id.present?, "area_id") ]
     used = used_solutions
     case at
@@ -142,13 +152,13 @@ class Card < ApplicationRecord
         req.("goal", goal.present?, "goal"),
         req.("measure_start", measure_start.present?, "measure_start"),
         req.("measure_end", measure_end.present? && (measure_start.blank? || measure_end >= measure_start), "measure_end")
-      ]
+      ] + links
     when "executing"
       [ req.("finish_solutions", used.any? && used.all?(&:done)), req.("delivery", delivery.present?, "delivery") ]
     when "measuring"
       # Esperar o fim da medição só trava no modo trava; nos outros dá pra fechar antes.
       over = project.lock_strict? ? [ req.("measure_over", measure_end.present? && today >= measure_end, nil, { date: measure_end&.iso8601 }) ] : []
-      over + [ req.("result", result_real.present?, "result_real"), req.("hit", hit.present?, "hit") ]
+      over + [ req.("result", result_real.present?, "result_real"), req.("hit", hit.present?, "hit") ] + links
     else
       []
     end
@@ -222,6 +232,66 @@ class Card < ApplicationRecord
       sol.sync_done_from_steps!
       sol
     end
+  end
+
+  # Ligações
+
+  def links = outgoing_links.to_a + incoming_links.to_a
+
+  # Predecessoras que ainda impedem começar (fs, ss) ou terminar (ff, sf).
+  def start_blockers = incoming_links.select { it.start? && it.blocking? }
+  def finish_blockers = incoming_links.select { !it.start? && it.blocking? }
+
+  # O que impede o próximo passo: começar, antes de Executando; terminar, depois.
+  def blocked_by
+    return [] if finished? || canceled?
+    stage_number < 2 ? start_blockers : finish_blockers
+  end
+
+  def blocked? = blocked_by.any?
+
+  # kind: blocks (este bloqueia other), blocked_by (other bloqueia este), relates ou duplicates.
+  # Quem chama confere a permissão nos dois cards.
+  def link_to!(other, kind:, dependency: nil, lag_days: 0)
+    back = kind.to_s == "blocked_by"
+    from, to = back ? [ other, self ] : [ self, other ]
+    transaction do
+      link = CardLink.create!(from_card: from, to_card: to, kind: back ? "blocks" : kind.to_s, dependency:, lag_days:, creator: Current.user)
+      link.log!("link.created")
+      link
+    end
+  end
+
+  # Datas mais cedo pelas dependências (para o Gantt): só calcula, não muda nada.
+  # Usa as datas de cada predecessora (ou as mais cedo dela, o que for depois) e
+  # mantém a duração deste card. nil quando nenhuma dependência tem data.
+  # fs: começa no dia seguinte ao fim + folga; ss: no início + folga;
+  # ff/sf: termina no fim/início + folga.
+  def earliest_dates(memo = {})
+    return memo[id] if memo.key?(id)
+    memo[id] = nil
+    span = starts_on && due_date ? (due_date - starts_on).to_i : 0
+    limits = incoming_links.select(&:blocks?).filter_map do |l|
+      next if l.from_card.canceled?
+      ps, pf = l.from_card.planned_dates(memo)
+      case l.dependency
+      when "fs" then pf && pf + 1 + l.lag_days
+      when "ss" then ps && ps + l.lag_days
+      when "ff" then pf && pf + l.lag_days - span
+      when "sf" then ps && ps + l.lag_days - span
+      end
+    end
+    start = limits.max
+    memo[id] = start && { starts_on: start, due_date: start + span, conflict: !!starts_on && starts_on < start }
+  end
+
+  # Início e fim que valem para as sucessoras: o planejado ou o mais cedo, o que for depois.
+  # Só uma das datas: o card conta como um dia.
+  def planned_dates(memo = {})
+    early = earliest_dates(memo)
+    s = [ starts_on, early&.dig(:starts_on) ].compact.max
+    f = [ due_date, early&.dig(:due_date) ].compact.max
+    [ s || f, f || s ]
   end
 
   def log!(kind:, what:, from: nil, to: nil, solution: nil, stage: nil)

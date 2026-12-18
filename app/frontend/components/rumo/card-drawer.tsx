@@ -19,6 +19,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { logText, viaText } from './log-text'
 import { areaName, peopleOf, useProject } from './context'
 import { CardTime } from './time'
+import { CardLinks } from './links'
 
 // Clicar no aviso (ex.: "Desfazer") não fecha o painel.
 const keepForToast = (e: { target: EventTarget | null; preventDefault: () => void }) => {
@@ -507,6 +508,8 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
               </section>
 
               <ChildCards card={c} kids={kids} canAdd={scope.permission.canCreate && c.canEdit && !canceled && stage < 4} />
+
+              <CardLinks card={c} />
 
               {task && (
                 <Section title={t('card.sections.task')} current>

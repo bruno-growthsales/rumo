@@ -17,6 +17,12 @@ module RumoMcp
     the parent's progress counts its finished children. Every card has starts_on and due_date
     (measure_start/measure_end are only the measurement window of the problems flow).
     To lay out a plan, use create_many (refs link parents created in the same batch) and set_dates.
+    Tasks can depend on each other (link_tasks / unlink_tasks): "blocks" links have a type
+    (fs, ss, ff, sf) and lag_days, never form cycles and may cross projects you can edit;
+    "relates" and "duplicates" only connect. A task with open predecessors is blocked
+    (get_task: blocked_by): lock_mode strict keeps it from starting (or finishing, for ff/sf),
+    warn asks for a reason, free only flags it. get_task also returns links and the earliest
+    dates the dependencies allow (nothing moves by itself).
     Start with list_projects to learn ids, stages, areas and members.
     Every change is recorded in the project's tamper-evident history with origin "mcp" and
     respects the user's role in each project.
@@ -39,7 +45,7 @@ module RumoMcp
 
   TOOLS = [
     ListProjects, ListTasks, GetTask, Analyze,
-    CreateTask, CreateMany, UpdateTask, SetDates, MoveTask, CancelTask, ReopenTask, AddComment,
+    CreateTask, CreateMany, UpdateTask, SetDates, LinkTasks, UnlinkTasks, MoveTask, CancelTask, ReopenTask, AddComment,
     AddSubtask, UpdateSubtask, SetStepDone,
     ListObjectives, GetObjective, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
     AcceptProposed, UndoBatch,
