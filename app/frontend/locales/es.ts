@@ -40,6 +40,7 @@ export const es: Messages = {
     measureOver: 'Medición terminada, falta el resultado',
   },
   nav: {
+    work: 'Trabajo', myWork: 'Mi trabajo', panel: 'Panel', views: 'Pantallas de {section}', skip: 'Saltar al contenido',
     combine: 'Elegir proyectos…', combined: '{count} proyectos', combineTitle: 'Proyectos en el mismo tablero', combineHint: 'Marca los proyectos que aparecen juntos. La elección se guarda hasta que la cambies.', combineApply: 'Ver juntos', combineAll: 'Todos', combinePick: 'Marca al menos un proyecto', newTask: 'Nueva tarea',
     home: 'Rumo, inicio', goals: 'Metas', project: 'Proyecto', newProject: 'Nuevo proyecto…', allProjects: 'Todos los proyectos', screens: 'Pantallas', board: 'Tablero', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI',
     settings: 'Configuración', account: 'Cuenta de {name}', profile: 'Perfil', notifications: 'Notificaciones', signOut: 'Salir', newProblem: 'Nuevo problema',
@@ -176,7 +177,15 @@ export const es: Messages = {
     via: { mcp: 'MCP (IA)', ai: 'Agente de IA', board: 'Tablero', list: 'Lista', card: 'Tarjeta', quick: 'Vista rápida', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI', queue: 'Pendientes', new_problem: 'Nuevo problema', mobile: 'Celular', import: 'Importación', strategy: 'Metas', api: 'API', team: 'Equipo', gantt: 'Cronograma' },
     system: 'Sistema',
   },
+  emptyState: {
+    toBoard: 'Abrir el Tablero', toDo: 'Ver lo que está en curso',
+    decide: 'Las ideas nacen en los problemas del Tablero: abre una tarjeta y anota lo que podría resolverlo.',
+    measure: 'Una tarjeta llega aquí cuando la solución está lista y empieza la medición.',
+    team: 'Quien responde por una tarjeta, solución o paso aparece aquí con lo que está haciendo.',
+    gantt: 'Da inicio y plazo a una tarjeta para que entre en el cronograma.',
+  },
   team: {
+    person: 'Persona', free: 'Ninguna tarjeta abierta.', 
     tab: 'Equipo', q: '¿Cómo está el equipo?', a: '{doing} en curso, {late} atrasadas, {stale} detenidas.', empty: 'Nadie tiene tarjetas abiertas en esta pantalla.',
     help: 'Por persona: lo que está en Ejecución, lo atrasado y lo detenido.\nDetenida: tarjeta en Ejecución sin actividad durante los días del proyecto (Configuración › Proyecto).',
     doing: 'Haciendo ahora', late: 'Atrasadas', stale: 'Detenidas', nothing: 'Nada en curso.', load: { one: '1 tarjeta abierta', other: '{count} tarjetas abiertas' },
@@ -191,7 +200,7 @@ export const es: Messages = {
     tab: 'Cronograma', q: '¿Qué sostiene el plazo?', a: '{critical} en la ruta crítica, {conflicts} con conflicto de fechas. Fin previsto el {date}.', none: 'Ninguna tarjeta tiene fechas todavía.',
     help: 'Barras del inicio al plazo de cada tarjeta. Arrastra la barra para mover las fechas o los extremos para cambiar inicio y fin. Con el teclado: las flechas mueven un día; Shift + flechas cambian el plazo; Alt + flechas, el inicio.\nRuta crítica: tarjetas sin holgura hasta el final. Conflicto: empieza antes de lo que permiten las dependencias.',
     scale: 'Escala', day: 'Día', week: 'Semana', month: 'Mes', push: 'Empujar dependientes', pushHint: 'Al mover una tarjeta, las sucesoras que quedarían en conflicto van a las fechas más tempranas.',
-    today: 'Hoy', critical: 'Ruta crítica', late: 'Atrasada', conflict: 'Conflicto de fechas', earliest: 'Lo más temprano posible: {range}', done: 'Finalizada',
+    onTrack: 'Con holgura', today: 'Hoy', critical: 'Ruta crítica', late: 'Atrasada', conflict: 'Conflicto de fechas', earliest: 'Lo más temprano posible: {range}', done: 'Finalizada',
     undated: 'Sin fecha', undatedHint: 'Tarjetas sin inicio ni plazo. Defínelas para entrar en el cronograma.', define: 'Definir fechas', defineFor: 'Definir fechas de {title} (hoy)',
     bar: '{title}: {range}', barHint: 'Las flechas mueven; Shift cambia el plazo; Alt cambia el inicio; Enter abre la tarjeta', readOnly: '{title}: {range} (sin permiso para cambiar)',
     collapse: 'Contraer {title}', expand: 'Mostrar hijas de {title}', card: 'Tarjeta', timeline: 'Línea de tiempo',
@@ -236,10 +245,12 @@ export const es: Messages = {
     status: { on_track: 'En ritmo', at_risk: 'En riesgo', off_track: 'Fuera de ritmo', done: 'Concluido' },
     pillar: { add: 'Nuevo pilar', name: 'Nombre del pilar', none: 'Sin pilar', rename: 'Renombrar pilar {name}', remove: 'Eliminar pilar {name}', removeConfirm: '¿Eliminar el pilar {name}? Sus objetivos quedan, sin pilar.' },
     objective: {
+      progressHint: 'Cuenta desde el valor de partida hasta el objetivo: cuánto del camino ya se recorrió.', 
       add: 'Nuevo objetivo', titleLabel: 'Objetivo', titleHint: 'Ej.: 1.000 clientes de pago para dic/2027', owner: 'Responsable', noOwner: 'Sin responsable', due: 'Plazo', noDue: 'Sin plazo',
       status: 'Estado', pillar: 'Pilar', remove: 'Eliminar objetivo', removeConfirm: '¿Eliminar este objetivo y sus métricas?', back: 'Todas las metas', progress: '{pct}% del camino', noMetric: 'Todavía sin métrica',
     },
     metric: {
+      path: 'de {start} → {target}', 
       title: 'Métricas', add: 'Nueva métrica', addLever: 'Nueva palanca', name: 'Nombre', nameHint: 'Ej.: Clientes de pago', unit: 'Unidad', unitHint: 'clientes, %, $', start: 'Inicial', target: 'Meta', startOn: 'Desde', due: 'Plazo',
       direction: 'Dirección', up: 'Cuanto más, mejor', down: 'Cuanto menos, mejor', parent: 'Palanca de', main: 'Métrica principal del objetivo', remove: 'Eliminar métrica {name}', removeConfirm: '¿Eliminar la métrica {name}?',
       now: 'Ahora', of: 'de {target}', remaining: 'Falta', reached: 'Meta alcanzada', needPace: 'Ritmo necesario', currentPace: 'Ritmo actual', perWeek: '{value}/semana', projection: 'Llega el',

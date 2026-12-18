@@ -34,6 +34,7 @@ class AllProjectsScreenTest < ApplicationSystemTestCase
     assert_no_selector "[role=radio]", text: "Manual"
 
     # Decidir mostra a ideia do Produto na nota do modo produto (8 × 8 × 8 = 512).
+    click_on "Meu trabalho"
     click_on "Decidir"
     assert_current_path "/projects/todos/decidir"
     assert_text "Formulário curto"
@@ -41,7 +42,7 @@ class AllProjectsScreenTest < ApplicationSystemTestCase
     assert_text "Cadastro confuso · Produto"
 
     # Configurações pedem um projeto de verdade.
-    assert_selector "header nav a[href='/projects/#{@mine.id}/configuracoes']"
+    assert_selector "header a[aria-label='Configurações'][href='/projects/#{@mine.id}/configuracoes']"
 
     # Novo problema pede o projeto; só entram aqueles em que a pessoa pode criar.
     click_on "Novo problema"

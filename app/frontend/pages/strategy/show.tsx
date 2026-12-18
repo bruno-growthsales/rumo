@@ -40,7 +40,7 @@ export default function ObjectiveShow({ objective: o, journey, canEdit, pillars,
       </Link>
       <header className="mb-6 grid gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="min-w-0 flex-1 text-[26px] leading-tight font-bold tracking-[-0.03em] md:text-[32px]">
+          <h1 className="min-w-0 flex-1 text-[22px] leading-tight font-semibold tracking-[-0.02em] md:text-2xl">
             <InlineText value={o.title} label={t('strategy.objective.titleLabel')} editable={canEdit} onSave={(title) => save({ title })} className="w-full" />
           </h1>
           {o.proposed && (
@@ -90,14 +90,15 @@ export default function ObjectiveShow({ objective: o, journey, canEdit, pillars,
         {o.progress !== null && (
           <div className="flex max-w-xl items-center gap-3">
             <ProgressBar value={o.progress} label={t('strategy.objective.progress', { pct })} />
-            <span className="shrink-0 text-sm tabular-nums text-ink-3">{t('strategy.objective.progress', { pct })}</span>
+            <span className="shrink-0 text-sm tabular-nums text-ink-3" title={t('strategy.objective.progressHint')}>{t('strategy.objective.progress', { pct })}</span>
           </div>
         )}
       </header>
 
       {o.idleLevers.length > 0 && (
-        <aside className="mb-6 rounded-xl border border-danger-100 bg-danger-50 p-4" aria-labelledby="ociosas">
-          <h2 id="ociosas" className="flex items-center gap-1.5 text-sm font-semibold text-danger-2">
+        // Aviso, não erro: o vermelho fica para atraso. Tom de alerta da paleta.
+        <aside className="mb-6 rounded-xl bg-warn-50 px-4 py-3" aria-labelledby="ociosas">
+          <h2 id="ociosas" className="flex items-center gap-1.5 text-sm font-semibold text-warn-fg">
             <AlertTriangle className="size-4" aria-hidden="true" /> {t('strategy.idle.title')}
           </h2>
           <p className="mt-0.5 text-xs text-ink-3">{t('strategy.idle.hint')}</p>
@@ -158,7 +159,8 @@ function MetricBlock({ m, objectiveId, childrenOf, canEdit, canRecord, cards, le
   const [addingLever, setAddingLever] = useState(false)
   const levers = childrenOf(m.id)
   return (
-    <article id={`metrica-${m.id}`} aria-label={m.name} className={cn('grid gap-4 rounded-xl border border-line p-4', lever ? 'bg-paper' : 'bg-paper-3 md:p-5')}>
+    // Alavanca fica dentro da métrica mãe só com um fio em cima, sem caixa dentro de caixa.
+    <article id={`metrica-${m.id}`} aria-label={m.name} className={cn('grid gap-4', lever ? 'border-t border-line pt-4' : 'rounded-xl border border-line bg-paper-3 p-4 md:p-5')}>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className={cn('min-w-0 flex-1 font-semibold', lever ? 'text-sm' : 'text-base')}>{m.name}</h3>
         {m.proposed && (
@@ -180,12 +182,16 @@ function MetricBlock({ m, objectiveId, childrenOf, canEdit, canRecord, cards, le
       <p className="flex flex-wrap items-baseline gap-x-2">
         <span className={cn('font-bold tabular-nums', lever ? 'text-xl' : 'text-3xl tracking-tight')}>{num(m.currentValue, m.unit)}</span>
         <span className="text-sm text-ink-3">
-          {t('strategy.metric.of', { target: num(m.targetValue, m.unit) })}
+          {t('strategy.metric.path', { start: num(m.startValue), target: num(m.targetValue, m.unit) })}
           {m.dueOn && ` · ${t('strategy.metric.due')} ${fmtYear(i18n, m.dueOn)}`}
           {m.direction === 'down' && ` · ${t('strategy.metric.down')}`}
         </span>
       </p>
-      <ProgressBar value={m.progress} label={t('strategy.objective.progress', { pct: Math.round(m.progress * 100) })} className="max-w-xl" />
+      {/* O percentual conta da partida ao alvo: 410 partindo de 320 rumo a 1.000 é 13% do caminho. */}
+      <div className="flex max-w-xl items-center gap-3">
+        <ProgressBar value={m.progress} label={t('strategy.objective.progress', { pct: Math.round(m.progress * 100) })} />
+        <span className="shrink-0 text-xs tabular-nums text-ink-3">{t('strategy.objective.progress', { pct: Math.round(m.progress * 100) })}</span>
+      </div>
       <MetricNumbers m={m} compact={lever} />
       {!lever && <MetricChart m={m} />}
       {m.lastReadOn && <p className="text-xs text-ink-3">{t('strategy.reading.last', { date: fmtYear(i18n, m.lastReadOn) })}</p>}
@@ -246,7 +252,7 @@ function Initiatives({ m, canEdit, cards }: { m: MetricPanel; canEdit: boolean; 
   return (
     <div className="grid gap-2">
       <h4 className="text-xs font-semibold tracking-wide text-ink-3 uppercase">{t('strategy.initiative.title')}</h4>
-      {!m.initiatives.length && !m.hiddenInitiatives && <p className="text-sm text-danger-2">{t('strategy.initiative.none')}</p>}
+      {!m.initiatives.length && !m.hiddenInitiatives && <p className="text-sm text-warn-fg">{t('strategy.initiative.none')}</p>}
       <ul className="grid gap-1">
         {m.initiatives.map((i) => (
           <li key={i.linkId} className="flex flex-wrap items-center gap-2 text-sm">

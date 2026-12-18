@@ -4,7 +4,8 @@ import { enUS, es, ptBR } from 'react-day-picker/locale'
 import { Calendar } from '@/components/ui/calendar'
 import { Button } from '@/components/ui/button'
 import type { ReactNode } from 'react'
-import { CalendarDays } from 'lucide-react'
+import { ArrowRight, CalendarDays } from 'lucide-react'
+import { Link } from '@inertiajs/react'
 import type { Color } from '@/types'
 import { COLORS } from '@/lib/rumo'
 import { useI18n } from '@/lib/i18n'
@@ -106,6 +107,19 @@ export function DateRange({ start, end, onChange, name, late, need, single, pill
   )
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg border border-dashed border-line-3 p-6 text-center text-sm text-muted-foreground">{children}</p>
+// Estado vazio: o que falta, de onde isso vem (hint) e um atalho para a tela que resolve.
+export function Empty({ children, hint, action }: { children: ReactNode; hint?: ReactNode; action?: { label: string; href: string } }) {
+  return (
+    <div className="grid justify-items-center gap-1.5 rounded-xl border border-dashed border-line-3 px-6 py-10 text-center">
+      <p className="text-sm font-medium text-ink-2">{children}</p>
+      {hint && <p className="max-w-md text-sm text-ink-4">{hint}</p>}
+      {action && (
+        <Button asChild variant="outline" size="sm" className="mt-2 h-8">
+          <Link href={action.href}>
+            {action.label} <ArrowRight aria-hidden="true" />
+          </Link>
+        </Button>
+      )}
+    </div>
+  )
 }

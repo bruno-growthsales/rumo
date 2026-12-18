@@ -46,7 +46,7 @@ class TasksAndCombineTest < ApplicationSystemTestCase
     assert_no_text "Lâmpada queimada"
     assert_selector "[aria-label='Projeto: 2 projetos']"
     # A escolha fica guardada entre as telas.
-    click_on "Fazer"
+    click_on "Meu trabalho"
     assert_current_path "/projects/todos/fazer"
     assert_selector "[aria-label='Projeto: 2 projetos']"
   end

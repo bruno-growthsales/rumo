@@ -15,6 +15,7 @@ class TeamTest < ApplicationSystemTestCase
 
   test "mostra a equipe e atualiza o status pelo card" do
     sign_in users(:one)
+    click_on "Painel"
     click_on "Equipe"
     assert_current_path "/projects/#{@project.id}/equipe"
     assert_text "Como está a equipe?"

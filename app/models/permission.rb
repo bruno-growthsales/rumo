@@ -4,6 +4,8 @@ class Permission
 
   # Projetos em que a pessoa pode criar cards (a mesma regra de can_create?).
   def self.creatable_projects(user) = user.projects.where.not(memberships: { role: "leitor" })
+  # Projetos que a pessoa administra (a engrenagem das Configurações só aparece neles).
+  def self.admin_project_ids(user) = user.projects.where(memberships: { role: "admin" }).pluck(:id)
 
   def initialize(user, project)
     @user = user
