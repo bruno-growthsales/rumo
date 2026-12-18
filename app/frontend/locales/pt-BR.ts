@@ -41,6 +41,7 @@ export const ptBR = {
     measureOver: 'Medição encerrada, falta o resultado',
   },
   nav: {
+    work: 'Trabalho', myWork: 'Meu trabalho', panel: 'Painel', views: 'Telas de {section}', skip: 'Pular para o conteúdo',
     combine: 'Escolher projetos…', combined: '{count} projetos', combineTitle: 'Projetos no mesmo quadro', combineHint: 'Marque os projetos que aparecem juntos. A escolha fica guardada até você mudar.', combineApply: 'Ver juntos', combineAll: 'Todos', combinePick: 'Marque pelo menos um projeto', newTask: 'Nova tarefa',
     home: 'Rumo, início', goals: 'Metas', project: 'Projeto', newProject: 'Novo projeto…', allProjects: 'Todos os projetos', screens: 'Telas', board: 'Quadro', decide: 'Decidir', do: 'Fazer', measure: 'Medir', bi: 'BI',
     settings: 'Configurações', account: 'Conta de {name}', profile: 'Perfil', notifications: 'Notificações', signOut: 'Sair', newProblem: 'Novo problema',
@@ -179,7 +180,15 @@ export const ptBR = {
     system: 'Sistema',
   },
   // Aba Equipe e atualizações de status dos cards.
+  emptyState: {
+    toBoard: 'Abrir o Quadro', toDo: 'Ver o que está em andamento',
+    decide: 'As ideias nascem nos problemas do Quadro: abra um card e anote o que pode resolver.',
+    measure: 'Um card chega aqui quando a solução fica pronta e começa a medição.',
+    team: 'Quem responde por um card, solução ou passo aparece aqui com o que está fazendo.',
+    gantt: 'Dê início e prazo a um card para ele entrar no cronograma.',
+  },
   team: {
+    person: 'Pessoa', free: 'Nenhum card aberto.', 
     tab: 'Equipe', q: 'Como está a equipe?', a: '{doing} em andamento, {late} atrasados, {stale} parados.', empty: 'Ninguém com card aberto nesta tela.',
     help: 'Por pessoa: o que está em Executando, o que atrasou e o que está parado.\nParado: card em Executando sem atividade pelos dias do projeto (Configurações › Projeto).',
     doing: 'Fazendo agora', late: 'Atrasados', stale: 'Parados', nothing: 'Nada em andamento.', load: { one: '1 card aberto', other: '{count} cards abertos' },
@@ -194,7 +203,7 @@ export const ptBR = {
     tab: 'Cronograma', q: 'O que segura o prazo?', a: '{critical} no caminho crítico, {conflicts} com conflito de datas. Fim previsto em {date}.', none: 'Nenhum card com data ainda.',
     help: 'Barras do início ao prazo de cada card. Arraste a barra para mover as datas ou as pontas para mudar início e fim. Pelo teclado: setas movem um dia; Shift + setas mudam o prazo; Alt + setas, o início.\nCaminho crítico: cards sem folga até o fim. Conflito: começa antes do que as dependências permitem.',
     scale: 'Escala', day: 'Dia', week: 'Semana', month: 'Mês', push: 'Empurrar dependentes', pushHint: 'Ao mover um card, as sucessoras que ficariam em conflito vão para as datas mais cedo.',
-    today: 'Hoje', critical: 'Caminho crítico', late: 'Atrasado', conflict: 'Conflito de datas', earliest: 'Mais cedo possível: {range}', done: 'Finalizado',
+    onTrack: 'Com folga', today: 'Hoje', critical: 'Caminho crítico', late: 'Atrasado', conflict: 'Conflito de datas', earliest: 'Mais cedo possível: {range}', done: 'Finalizado',
     undated: 'Sem data', undatedHint: 'Cards sem início nem prazo. Defina para entrar no cronograma.', define: 'Definir datas', defineFor: 'Definir datas de {title} (hoje)',
     bar: '{title}: {range}', barHint: 'Setas movem; Shift muda o prazo; Alt muda o início; Enter abre o card', readOnly: '{title}: {range} (sem permissão para mudar)',
     collapse: 'Recolher {title}', expand: 'Mostrar subtarefas de {title}', card: 'Card', timeline: 'Linha do tempo',
@@ -239,10 +248,12 @@ export const ptBR = {
     status: { on_track: 'No ritmo', at_risk: 'Em risco', off_track: 'Fora do ritmo', done: 'Concluído' },
     pillar: { add: 'Novo pilar', name: 'Nome do pilar', none: 'Sem pilar', rename: 'Renomear pilar {name}', remove: 'Remover pilar {name}', removeConfirm: 'Remover o pilar {name}? Os objetivos dele ficam, sem pilar.' },
     objective: {
+      progressHint: 'Conta da partida ao alvo: quanto do caminho já foi andado.', 
       add: 'Novo objetivo', titleLabel: 'Objetivo', titleHint: 'Ex.: 1.000 clientes pagantes até dez/2027', owner: 'Dono', noOwner: 'Sem dono', due: 'Prazo', noDue: 'Sem prazo',
       status: 'Situação', pillar: 'Pilar', remove: 'Remover objetivo', removeConfirm: 'Remover este objetivo e as métricas dele?', back: 'Todas as metas', progress: '{pct}% do caminho', noMetric: 'Sem métrica ainda',
     },
     metric: {
+      path: 'de {start} → {target}', 
       title: 'Métricas', add: 'Nova métrica', addLever: 'Nova alavanca', name: 'Nome', nameHint: 'Ex.: Clientes pagantes', unit: 'Unidade', unitHint: 'clientes, %, R$', start: 'Partida', target: 'Alvo', startOn: 'Desde', due: 'Prazo',
       direction: 'Direção', up: 'Quanto maior, melhor', down: 'Quanto menor, melhor', parent: 'Alavanca de', main: 'Métrica principal do objetivo', remove: 'Remover métrica {name}', removeConfirm: 'Remover a métrica {name}?',
       now: 'Agora', of: 'de {target}', remaining: 'Falta', reached: 'Alvo atingido', needPace: 'Ritmo necessário', currentPace: 'Ritmo atual', perWeek: '{value}/semana', projection: 'Chega em',

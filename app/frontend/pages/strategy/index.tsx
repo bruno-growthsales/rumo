@@ -79,7 +79,7 @@ function ObjectiveRow({ o }: { o: ObjectiveBrief }) {
         <span>{o.dueOn ? fmtYear(i18n, o.dueOn) : t('strategy.objective.noDue')}</span>
         {main ? (
           <span className="tabular-nums">
-            {num(main.currentValue, main.unit)} {t('strategy.metric.of', { target: num(main.targetValue, main.unit) })} · {t('strategy.metric.remaining')} {num(main.remaining, main.unit)}
+            <span className="font-medium text-ink">{num(main.currentValue, main.unit)}</span> · {t('strategy.metric.path', { start: num(main.startValue), target: num(main.targetValue, main.unit) })} · {t('strategy.metric.remaining')} {num(main.remaining, main.unit)}
           </span>
         ) : (
           <span>{t('strategy.objective.noMetric')}</span>
@@ -88,7 +88,7 @@ function ObjectiveRow({ o }: { o: ObjectiveBrief }) {
       {o.progress !== null && (
         <div className="mt-3 flex items-center gap-3">
           <ProgressBar value={o.progress} label={t('strategy.objective.progress', { pct })} />
-          <span className="w-10 text-right text-xs tabular-nums text-ink-3">{pct}%</span>
+          <span className="shrink-0 text-right text-xs tabular-nums text-ink-3" title={t('strategy.objective.progressHint')}>{t('strategy.objective.progress', { pct })}</span>
         </div>
       )}
     </li>

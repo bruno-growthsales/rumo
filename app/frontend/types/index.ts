@@ -25,7 +25,7 @@ export type Role = 'admin' | 'gestor' | 'colaborador' | 'leitor'
 export type Decision = 'start' | 'wait' | 'skip' | 'none'
 export type NoticeKind = 'prazo' | 'falta' | 'resp' | 'etapa' | 'trava' | 'medicao' | 'mencao' | 'status'
 
-export type AuthUser = { id: number; name: string; email: string; initials: string; avatarInitials: string | null; autoInitials: string; avatarUrl: string | null; color: Color; job: string | null; locale: string | null }
+export type AuthUser = { id: number; name: string; email: string; initials: string; avatarInitials: string | null; autoInitials: string; avatarUrl: string | null; color: Color; job: string | null; locale: string | null; systemAdmin?: boolean }
 
 export type Notice = {
   kind: NoticeKind
@@ -47,7 +47,7 @@ export type SharedProps = {
   locale: 'pt-BR' | 'en' | 'es'
   locales: string[]
   auth?: { user: AuthUser }
-  projects?: { id: number; name: string }[]
+  projects?: { id: number; name: string; admin?: boolean }[]
   notifications?: Notice[]
   invitations?: Invitation[]
   // Cronômetro aberto de quem está logado (um por pessoa).

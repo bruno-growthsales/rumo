@@ -38,14 +38,14 @@ function List({ title, cards, empty, line, hot }: { title: string; cards: Card[]
   const ctx = useProject()
   return (
     <div className="min-w-0">
-      <h3 className="mb-1.5 text-xs font-medium text-muted-foreground">
+      <h3 className="mb-1 text-xs font-medium text-ink-4 md:sr-only">
         {title} <span className="tabular-nums">· {cards.length}</span>
       </h3>
-      {cards.length === 0 && empty && <p className="text-sm text-muted-foreground">{empty}</p>}
-      <ul className="grid gap-1">
+      {cards.length === 0 && <p className="px-2 py-1.5 text-sm text-ink-4">{empty ?? '—'}</p>}
+      <ul className="grid gap-0.5">
         {cards.map((c) => (
           <li key={c.id}>
-            <button type="button" onClick={() => ctx.openCard(c.id)} className="grid w-full gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-paper-2">
+            <button type="button" onClick={() => ctx.openCard(c.id)} className="grid w-full gap-0.5 rounded-md px-2 py-1 text-left hover:bg-paper-2">
               <span className="flex min-w-0 items-center gap-2 text-sm">
                 <span className="truncate">{c.title}</span>
                 {c.status && <HealthBadge health={c.status.health} className="ml-auto" />}
@@ -65,38 +65,49 @@ export function Team({ cards }: { cards: Card[] }) {
   const ctx = useProject()
   const { t, fmt } = ctx.i18n
   const rows = teamOf(cards, ctx)
-  if (!rows.some((r) => r.open.length)) return <Empty>{t('team.empty')}</Empty>
+  if (!rows.some((r) => r.open.length)) return <Empty hint={t('emptyState.team')} action={{ label: t('emptyState.toBoard'), href: ctx.base }}>{t('team.empty')}</Empty>
   const project = (c: Card) => (ctx.all ? ` · ${ctx.scopeOf(c).name}` : '')
+  // Uma linha por pessoa, com as três colunas alinhadas (como uma tabela): dá para ler
+  // a equipe de cima a baixo sem caixas em volta de cada um.
+  const cols = 'md:grid-cols-[minmax(12rem,16rem)_1fr_1fr_1fr]'
   return (
-    <div className="grid gap-4">
+    <div className="border-t border-line">
+      <div aria-hidden="true" className={cn('hidden gap-4 border-b border-line py-2 text-xs font-medium text-ink-4 md:grid', cols)}>
+        <span>{t('team.person')}</span>
+        <span className="px-2">{t('team.doing')}</span>
+        <span className="px-2">{t('team.late')}</span>
+        <span className="px-2">{t('team.stale')}</span>
+      </div>
       {rows.map(({ member, open, doing, late, stale, health }) => (
-        <section key={member.id} aria-labelledby={`team-${member.id}`} className={cn('rounded-xl border bg-paper-3 p-4', !open.length && 'opacity-70')}>
-          <header className="mb-3 flex flex-wrap items-center gap-3">
+        <section key={member.id} aria-labelledby={`team-${member.id}`} className={cn('grid gap-3 border-b border-line py-3 md:gap-4', cols)}>
+          <header className="flex items-start gap-3">
             <Avatar person={member} className="size-8 text-xs" />
             <div className="min-w-0">
-              <h2 id={`team-${member.id}`} className="font-semibold">{member.name}</h2>
-              <p className="text-xs text-muted-foreground">{t('team.load', { count: open.length })}</p>
-            </div>
-            <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-              {health ? (
-                <>
-                  <HealthBadge health={health.health} />
-                  <span>{fmt(health.at)}</span>
-                </>
-              ) : (
-                <span>{t('team.noStatus')}</span>
-              )}
+              <h2 id={`team-${member.id}`} className="text-sm font-semibold">{member.name}</h2>
+              <p className="text-xs text-ink-4">{t('team.load', { count: open.length })}</p>
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-4">
+                {health ? (
+                  <>
+                    <HealthBadge health={health.health} />
+                    <span>{fmt(health.at)}</span>
+                  </>
+                ) : (
+                  <span>{t('team.noStatus')}</span>
+                )}
+              </p>
             </div>
           </header>
-          {open.length > 0 && (
-            <div className="grid gap-4 md:grid-cols-3">
+          {open.length > 0 ? (
+            <>
               <List title={t('team.doing')} cards={doing} empty={t('team.nothing')} line={(c) => {
                 const due = dueFor(c, member.id)
                 return (due ? t('execute.until', { date: fmt(due) }) : t('execute.noDue')) + project(c)
               }} />
               <List title={t('team.late')} cards={late} hot line={(c) => t('team.lateSince', { date: fmt(dueFor(c, member.id)) }) + project(c)} />
               <List title={t('team.stale')} cards={stale} line={(c) => t('team.idle', { count: idleDays(c, ctx.today) }) + project(c)} />
-            </div>
+            </>
+          ) : (
+            <p className="px-2 py-1.5 text-sm text-ink-4 md:col-span-3">{t('team.free')}</p>
           )}
         </section>
       ))}

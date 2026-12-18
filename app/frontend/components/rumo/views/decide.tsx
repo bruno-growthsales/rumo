@@ -21,7 +21,7 @@ export function Decide({ cards }: { cards: Card[] }) {
   const top = ideas.filter(({ c, s }) => decision(solScore(s, modeOf(c)), modeOf(c)) !== 'skip')
   const low = ideas.filter((x) => !top.includes(x))
 
-  if (!ideas.length) return <Empty>{t('decide.empty')}</Empty>
+  if (!ideas.length) return <Empty hint={t('emptyState.decide')} action={{ label: t('emptyState.toBoard'), href: ctx.base }}>{t('decide.empty')}</Empty>
 
   const Row = ({ c, s, pos }: { c: Card; s: Solution; pos: number }) => {
     const mode = modeOf(c)

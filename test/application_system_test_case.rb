@@ -25,6 +25,6 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     fill_in "password", with: password
     click_on I18n.t("auth.login", default: "Entrar")
     assert_no_current_path new_session_path
-    assert_selector "header nav a[aria-current=page]"
+    assert_selector "header nav a[aria-current]"
   end
 end

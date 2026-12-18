@@ -40,6 +40,7 @@ export const en: Messages = {
     measureOver: 'Measurement over, result missing',
   },
   nav: {
+    work: 'Work', myWork: 'My work', panel: 'Dashboard', views: '{section} screens', skip: 'Skip to content',
     combine: 'Choose projects…', combined: '{count} projects', combineTitle: 'Projects on the same board', combineHint: 'Check the projects shown together. The choice is kept until you change it.', combineApply: 'Show together', combineAll: 'All', combinePick: 'Check at least one project', newTask: 'New task',
     home: 'Rumo, home', goals: 'Goals', project: 'Project', newProject: 'New project…', allProjects: 'All projects', screens: 'Screens', board: 'Board', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI',
     settings: 'Settings', account: "{name}'s account", profile: 'Profile', notifications: 'Notifications', signOut: 'Sign out', newProblem: 'New problem',
@@ -177,7 +178,15 @@ export const en: Messages = {
     via: { mcp: 'MCP (AI)', ai: 'AI agent', board: 'Board', list: 'List', card: 'Card', quick: 'Quick view', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI', queue: 'To-dos', new_problem: 'New problem', mobile: 'Mobile', import: 'Import', strategy: 'Goals', api: 'API', team: 'Team', gantt: 'Schedule' },
     system: 'System',
   },
+  emptyState: {
+    toBoard: 'Open the Board', toDo: 'See what is in progress',
+    decide: 'Ideas come from the problems on the Board: open a card and write down what could solve it.',
+    measure: 'A card lands here when its solution is ready and measuring starts.',
+    team: 'Whoever owns a card, solution or step shows up here with what they are doing.',
+    gantt: 'Give a card a start and a due date to place it on the timeline.',
+  },
   team: {
+    person: 'Person', free: 'No open cards.', 
     tab: 'Team', q: 'How is the team doing?', a: '{doing} in progress, {late} overdue, {stale} stale.', empty: 'No one has an open card on this screen.',
     help: 'Per person: what is in Executing, what is overdue and what is stale.\nStale: a card in Executing with no activity for the project\'s days (Settings › Project).',
     doing: 'Doing now', late: 'Overdue', stale: 'Stale', nothing: 'Nothing in progress.', load: { one: '1 open card', other: '{count} open cards' },
@@ -192,7 +201,7 @@ export const en: Messages = {
     tab: 'Schedule', q: 'What holds the deadline?', a: '{critical} on the critical path, {conflicts} with date conflicts. Expected end on {date}.', none: 'No card has dates yet.',
     help: 'Bars run from each card\'s start to its due date. Drag a bar to move its dates or its ends to change start and finish. With the keyboard: arrows move one day; Shift + arrows change the due date; Alt + arrows, the start.\nCritical path: cards with no slack until the end. Conflict: starts before its dependencies allow.',
     scale: 'Scale', day: 'Day', week: 'Week', month: 'Month', push: 'Push dependents', pushHint: 'When you move a card, successors that would conflict go to the earliest dates.',
-    today: 'Today', critical: 'Critical path', late: 'Late', conflict: 'Date conflict', earliest: 'Earliest possible: {range}', done: 'Finished',
+    onTrack: 'Has slack', today: 'Today', critical: 'Critical path', late: 'Late', conflict: 'Date conflict', earliest: 'Earliest possible: {range}', done: 'Finished',
     undated: 'No dates', undatedHint: 'Cards without start or due date. Set them to enter the schedule.', define: 'Set dates', defineFor: 'Set dates of {title} (today)',
     bar: '{title}: {range}', barHint: 'Arrows move; Shift changes the due date; Alt changes the start; Enter opens the card', readOnly: '{title}: {range} (you cannot change it)',
     collapse: 'Collapse {title}', expand: 'Show subtasks of {title}', card: 'Card', timeline: 'Timeline',
@@ -237,10 +246,12 @@ export const en: Messages = {
     status: { on_track: 'On track', at_risk: 'At risk', off_track: 'Off track', done: 'Done' },
     pillar: { add: 'New pillar', name: 'Pillar name', none: 'No pillar', rename: 'Rename pillar {name}', remove: 'Remove pillar {name}', removeConfirm: 'Remove the pillar {name}? Its objectives stay, without a pillar.' },
     objective: {
+      progressHint: 'Counted from the starting value to the target: how much of the way is covered.', 
       add: 'New objective', titleLabel: 'Objective', titleHint: 'E.g. 1,000 paying customers by Dec 2027', owner: 'Owner', noOwner: 'No owner', due: 'Due', noDue: 'No due date',
       status: 'Status', pillar: 'Pillar', remove: 'Remove objective', removeConfirm: 'Remove this objective and its metrics?', back: 'All goals', progress: '{pct}% of the way', noMetric: 'No metric yet',
     },
     metric: {
+      path: 'from {start} → {target}', 
       title: 'Metrics', add: 'New metric', addLever: 'New lever', name: 'Name', nameHint: 'E.g. Paying customers', unit: 'Unit', unitHint: 'customers, %, $', start: 'Start', target: 'Target', startOn: 'Since', due: 'Due',
       direction: 'Direction', up: 'Higher is better', down: 'Lower is better', parent: 'Lever of', main: 'Main metric of the objective', remove: 'Remove metric {name}', removeConfirm: 'Remove the metric {name}?',
       now: 'Now', of: 'of {target}', remaining: 'To go', reached: 'Target reached', needPace: 'Required pace', currentPace: 'Current pace', perWeek: '{value}/week', projection: 'Gets there on',

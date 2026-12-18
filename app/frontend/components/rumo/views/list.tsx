@@ -137,7 +137,7 @@ export function ListView({ cards }: { cards: Card[] }) {
     const hidden = sorted.length - sols.length
     return (
       <div key={c.id} className={depth ? 'border-t border-line/60' : 'border-b'}>
-        <div className={cn('grid items-center gap-3 px-2 py-2.5 text-sm', depth ? 'bg-paper-2' : 'bg-paper-3')} style={grid}>
+        <div className={cn('grid items-center gap-3 px-2 py-1.5 text-sm', depth ? 'bg-paper-2' : 'bg-paper-3')} style={grid}>
           <div className="flex min-w-0 items-center gap-1" style={{ paddingLeft: `${depth * 1.5}rem` }}>
             <button type="button" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-paper-2" onClick={() => setClosed({ ...closed, [c.id]: open })} aria-expanded={open} aria-label={open ? t('list.collapse') : t('list.expand')}>
               {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
@@ -161,7 +161,7 @@ export function ListView({ cards }: { cards: Card[] }) {
             {sols.map((s) => {
               const sc = solCells(c, s)
               return (
-                <div key={s.id} className="grid items-center gap-3 border-t border-line/60 px-2 py-2 text-sm" style={grid}>
+                <div key={s.id} className="grid items-center gap-3 border-t border-line/60 px-2 py-1 text-sm" style={grid}>
                   <button type="button" onClick={() => ctx.editSolution(c, s)} style={{ paddingLeft: `${2.25 + depth * 1.5}rem` }} className={cn('truncate text-left hover:underline', s.done && 'text-muted-foreground', !s.inUse && 'text-muted-foreground')}>
                     {s.title}
                   </button>
@@ -170,7 +170,7 @@ export function ListView({ cards }: { cards: Card[] }) {
               )
             })}
             {hidden > 0 && (
-              <button type="button" className="block w-full border-t border-line/60 py-2 pl-11 text-left text-sm text-muted-foreground hover:text-ink" onClick={() => setAll({ ...all, [c.id]: true })}>
+              <button type="button" className="block w-full border-t border-line/60 py-1.5 pl-11 text-left text-sm text-muted-foreground hover:text-ink" onClick={() => setAll({ ...all, [c.id]: true })}>
                 {t('n.notChosen', { count: hidden })}
               </button>
             )}
@@ -197,7 +197,7 @@ export function ListView({ cards }: { cards: Card[] }) {
           return (
             <section key={i} aria-label={ctx.stage(i)}>
               {/* Grupo da etapa: etiqueta na cor dela e linha da mesma cor, como no design. */}
-              <div className="flex items-center gap-2 border-b-2 px-1 pt-6 pb-2" style={{ borderColor: color.dot }}>
+              <div className="flex items-center gap-2 border-b-2 px-1 pt-5 pb-2" style={{ borderColor: color.dot }}>
                 <h2 className="inline-flex h-7 items-center rounded-full px-3 text-[13px] font-semibold" style={{ background: color.bg, color: color.fg }}>{ctx.stage(i)}</h2>
                 <span className="font-mono text-xs text-muted-foreground">{list.length}</span>
               </div>

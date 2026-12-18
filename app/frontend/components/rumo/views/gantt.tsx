@@ -18,6 +18,10 @@ const ROW = 36
 const BAR = 20
 const HEAD = 40
 const HANDLE = 6
+// Espaço à direita do gráfico para o nome que fica fora da barra curta.
+const TAIL = 260
+// Largura aproximada do nome da barra (11px, peso médio), para decidir se cabe dentro.
+const textWidth = (s: string) => s.length * 6.4 + 16
 
 const iso = (n: number) => new Date(n * 864e5).toISOString().slice(0, 10)
 // Início e fim de um card; só uma das datas conta como um dia.
@@ -81,6 +85,13 @@ export function Gantt({ cards }: { cards: Card[] }) {
   const [pending, setPending] = useState<Map<number, [number, number]>>(new Map())
   useEffect(() => setPending(new Map()), [ctx.project])
   const scroller = useRef<HTMLDivElement>(null)
+  // Onde a rolagem está: o nome da barra fica preso no começo visível dela.
+  const [scrollLeft, setScrollLeft] = useState(0)
+  const frame = useRef(0)
+  const onScroll = () => {
+    cancelAnimationFrame(frame.current)
+    frame.current = requestAnimationFrame(() => setScrollLeft(scroller.current?.scrollLeft ?? 0))
+  }
 
   const px = PX[scale]
   const today = day(ctx.today)
@@ -106,19 +117,27 @@ export function Gantt({ cards }: { cards: Card[] }) {
   const all = cards.map(spanOf).filter((x): x is [number, number] => !!x)
   const from = Math.min(today, ...all.map((x) => x[0]), ...Object.values(conflicts).map((e) => day(e.startsOn))) - (scale === 'day' ? 3 : 7)
   const to = Math.max(today, ...all.map((x) => x[1]), ...Object.values(conflicts).map((e) => day(e.dueDate))) + (scale === 'month' ? 31 : 10)
-  const width = (to - from + 1) * px
+  const width = (to - from + 1) * px + TAIL
   const x = (d: number) => (d - from) * px
   const height = HEAD + rows.length * ROW
   const rowOf = new Map(rows.map((r, i) => [r.card.id, i]))
   const y = (i: number) => HEAD + i * ROW + (ROW - BAR) / 2
 
-  // Hoje à vista ao abrir e ao trocar de escala.
+  // Ao abrir e ao trocar de escala: o começo da barra mais cedo à vista. Se hoje ficaria
+  // fora da tela a partir dali (barras muito antigas), a rolagem para perto de hoje.
+  const earliest = rows.map((r) => spanOf(r.card)?.[0]).filter((d): d is number => d !== undefined)
+  const first = earliest.length ? Math.min(...earliest) : today
   useEffect(() => {
-    scroller.current?.scrollTo({ left: Math.max(0, x(today) - 160) })
+    const el = scroller.current
+    if (!el) return
+    const start = Math.max(0, x(first) - 24)
+    const left = x(today) - start > el.clientWidth - 80 ? Math.max(0, x(today) - el.clientWidth / 3) : start
+    el.scrollTo({ left })
+    setScrollLeft(el.scrollLeft)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scale])
+  }, [scale, rows.length > 0])
 
-  if (!cards.length) return <Empty>{t('gantt.none')}</Empty>
+  if (!cards.length) return <Empty hint={t('emptyState.gantt')} action={{ label: t('emptyState.toBoard'), href: ctx.base }}>{t('gantt.none')}</Empty>
 
   const save = (c: Card, [s, f]: [number, number]) => {
     const old = spanOf(c)
@@ -210,8 +229,10 @@ export function Gantt({ cards }: { cards: Card[] }) {
           <Label htmlFor="gantt-push" className="text-sm">{t('gantt.push')}</Label>
         </div>
         <ul className="ml-auto flex flex-wrap items-center gap-3 text-xs text-ink-3" aria-label={t('gantt.help').split('\n')[0]}>
-          <li className="flex items-center gap-1.5"><span className="h-2.5 w-5 rounded-sm bg-brand ring-2 ring-ink" aria-hidden="true" />{t('gantt.critical')}</li>
+          <li className="flex items-center gap-1.5"><span className="h-2.5 w-5 rounded-sm bg-brand-100" aria-hidden="true" />{t('gantt.onTrack')}</li>
+          <li className="flex items-center gap-1.5"><span className="h-2.5 w-5 rounded-sm bg-brand" aria-hidden="true" />{t('gantt.critical')}</li>
           <li className="flex items-center gap-1.5"><span className="h-2.5 w-5 rounded-sm bg-danger" aria-hidden="true" />{t('gantt.late')}</li>
+          <li className="flex items-center gap-1.5"><span className="h-2.5 w-5 rounded-sm bg-paper-4" aria-hidden="true" />{t('gantt.done')}</li>
           <li className="flex items-center gap-1.5"><span className="h-2.5 w-5 rounded-sm border border-dashed border-danger" aria-hidden="true" />{t('gantt.conflict')}</li>
           <li className="flex items-center gap-1.5"><span className="h-3 w-px bg-ink" aria-hidden="true" />{t('gantt.today')}</li>
         </ul>
@@ -243,7 +264,7 @@ export function Gantt({ cards }: { cards: Card[] }) {
               </li>
             ))}
           </ul>
-          <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto">
+          <div ref={scroller} onScroll={onScroll} className="min-w-0 flex-1 overflow-x-auto">
             <svg width={width} height={height} role="group" aria-label={t('gantt.timeline')} className="block select-none">
               <defs>
                 <marker id="gantt-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -268,6 +289,10 @@ export function Gantt({ cards }: { cards: Card[] }) {
                 <line key={i} x1={0} x2={width} y1={HEAD + (i + 1) * ROW} y2={HEAD + (i + 1) * ROW} className="stroke-line/60" />
               ))}
 
+              {/* Hoje, por baixo das barras: o nome dentro delas fica legível. */}
+              <line x1={x(today)} x2={x(today)} y1={HEAD - 14} y2={height} className="stroke-ink" strokeWidth={1.5} />
+              <text x={x(today) + 3} y={HEAD - 18} className="fill-ink text-[10px] font-semibold">{t('gantt.today')}</text>
+
               {arrows.map((a) => (
                 <path key={a.key} d={a.d} fill="none" className={a.hot ? 'stroke-ink' : 'stroke-ink-3'} strokeWidth={a.hot ? 1.5 : 1} markerEnd={`url(#${a.hot ? 'gantt-arrow-hot' : 'gantt-arrow'})`} />
               ))}
@@ -283,6 +308,11 @@ export function Gantt({ cards }: { cards: Card[] }) {
                 const late = card.stage < 4 && !!card.dueDate && card.dueDate < ctx.today
                 const hot = critical.has(card.id)
                 const w = (span[1] - span[0] + 1) * px
+                const done = card.stage === 4
+                // Nome sempre inteiro: dentro da barra, preso no começo visível dela, ou logo depois dela.
+                const shift = Math.max(0, scrollLeft - x(span[0]))
+                const inside = textWidth(card.title) <= w - shift
+                const solid = !done && (late || hot)
                 return (
                   <g key={card.id}>
                     {early && (
@@ -310,8 +340,11 @@ export function Gantt({ cards }: { cards: Card[] }) {
                         width={Math.max(w, 4)}
                         height={BAR}
                         rx={4}
-                        className={cn(card.stage === 4 ? 'fill-ink-4' : late ? 'fill-danger' : 'fill-brand', hot ? 'stroke-ink' : 'stroke-transparent', early && 'stroke-danger')}
-                        strokeWidth={hot || early ? 2 : 3}
+                        className={cn(
+                          done ? 'fill-paper-4' : late ? 'fill-danger' : hot ? 'fill-brand' : 'fill-brand-100',
+                          early ? 'stroke-danger' : late && hot ? 'stroke-ink' : 'stroke-transparent',
+                        )}
+                        strokeWidth={2}
                       />
                       {/* Pontas: arrastar muda o início ou o fim. */}
                       {card.canEdit && (
@@ -320,19 +353,18 @@ export function Gantt({ cards }: { cards: Card[] }) {
                           <rect x={Math.max(w, 4) - HANDLE} width={HANDLE} height={BAR} className="cursor-ew-resize fill-transparent" />
                         </>
                       )}
-                      {w > 60 && (
-                        <text x={8} y={BAR / 2 + 4} className="pointer-events-none fill-paper text-[11px] font-medium">
-                          {card.title.length > w / 7 ? card.title.slice(0, Math.max(1, Math.floor(w / 7) - 1)) + '…' : card.title}
-                        </text>
-                      )}
+                      <text
+                        x={inside ? shift + 8 : Math.max(w, 4) + 6}
+                        y={BAR / 2 + 4}
+                        className={cn('pointer-events-none text-[11px] font-medium', !inside ? 'fill-ink-2' : solid ? 'fill-paper' : done ? 'fill-ink-4' : 'fill-brand-2')}
+                      >
+                        {card.title}
+                      </text>
                     </g>
                   </g>
                 )
               })}
 
-              {/* Hoje */}
-              <line x1={x(today)} x2={x(today)} y1={HEAD - 14} y2={height} className="stroke-ink" strokeWidth={1.5} />
-              <text x={x(today) + 3} y={HEAD - 18} className="fill-ink text-[10px] font-semibold">{t('gantt.today')}</text>
             </svg>
           </div>
         </div>
