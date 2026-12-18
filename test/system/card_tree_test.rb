@@ -15,6 +15,8 @@ class CardTreeTest < ApplicationSystemTestCase
   def shot(name) = SHOTS && sleep(0.6) && page.save_screenshot(File.join(SHOTS, "#{name}.png"))
 
   def item(title) = find("[data-testid=subtask][data-title='#{title}']", match: :first)
+  # Filhos de um item, procurados de novo a cada tentativa (o item pode ser redesenhado na CI).
+  def inside(title) = "[data-testid=subtask][data-title='#{title}'] [data-testid=subtask]"
 
   # Menu do item (fora do painel, no portal) → "Nova subtarefa dentro".
   def add_inside(title)
@@ -40,16 +42,16 @@ class CardTreeTest < ApplicationSystemTestCase
     add_inside("Publicar na loja")
     within("[role=dialog]") do
       find("input[aria-label='Nova subtarefa dentro']").fill_in(with: "Escrever descrição\n")
-      within(item("Publicar na loja")) { assert_selector "[data-testid=subtask]", text: "Escrever descrição" }
+      assert_selector inside("Publicar na loja"), text: "Escrever descrição"
       find("input[aria-label='Nova subtarefa dentro']").fill_in(with: "Gravar vídeo\n")
-      within(item("Publicar na loja")) { assert_selector "[data-testid=subtask]", count: 2 }
+      assert_selector inside("Publicar na loja"), count: 2
     end
 
     # Terceiro nível: a sub da sub.
     add_inside("Gravar vídeo")
     within("[role=dialog]") do
       find("input[aria-label='Nova subtarefa dentro']").fill_in(with: "Roteiro de 30s\n")
-      within(item("Gravar vídeo")) { assert_selector "[data-testid=subtask]", text: "Roteiro de 30s" }
+      assert_selector inside("Gravar vídeo"), text: "Roteiro de 30s"
       find("input[aria-label='Nova subtarefa dentro']").send_keys(:escape)
       assert_no_selector "input[aria-label='Nova subtarefa dentro']"
     end
@@ -101,7 +103,7 @@ class CardTreeTest < ApplicationSystemTestCase
       find("input[aria-label='Nova subtarefa']").fill_in(with: "Textos")
       find("input[aria-label='Nova subtarefa']").send_keys(:tab)
       find("input[aria-label='Nova subtarefa dentro']", wait: 3).send_keys(:enter)
-      within(item("Site")) { assert_selector "[data-testid=subtask]", text: "Textos" }
+      assert_selector inside("Site"), text: "Textos"
     end
     assert_equal [ "Textos" ], @card.children.sole.children.map(&:title)
   end
