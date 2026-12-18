@@ -27,7 +27,7 @@ import { api } from '@/lib/actions'
 import { passCard } from '@/lib/filtering'
 import { useI18n } from '@/lib/i18n'
 import { modKey, type Shortcut } from '@/lib/shortcuts'
-import { QUEUE_EVENT, byRankAcross, doingSol, lateSol, nota, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
+import { QUEUE_EVENT, byRankAcross, doingSub, ideasOf, lateSub, nota, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
 
 type Props = {
   view: View
@@ -215,10 +215,11 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   }
   const queueItem = queue && quick?.id === queue.items[queue.i]?.id ? queue.items[queue.i] : null
 
-  const doing = live.flatMap((c) => c.solutions.filter((s) => doingSol(c, s)).map((s) => ({ c, s })))
-  const ideas = live.filter((c) => c.stage < 3).flatMap((c) => c.solutions.filter((s) => !s.inUse && !s.done).map((s) => ({ c, s }))).sort(byRankAcross(modeOf))
-  const next = doing.filter((x) => x.s.effectiveDue).sort((a, b) => a.s.effectiveDue!.localeCompare(b.s.effectiveDue!))[0]
-  const lates = doing.filter((x) => lateSol(x.c, x.s, today))
+  // Em andamento: subtarefas abertas; ideias: as que esperam decisão (até o Planejamento).
+  const doing = live.flatMap((c) => c.subtasks.filter((s) => doingSub(c, s)).map((s) => ({ c, s })))
+  const ideas = live.filter((c) => c.stage < 2).flatMap((c) => ideasOf(c).map((s) => ({ c, s }))).sort(byRankAcross(modeOf))
+  const next = doing.filter((x) => x.s.dueOn).sort((a, b) => a.s.dueOn!.localeCompare(b.s.dueOn!))[0]
+  const lates = doing.filter((x) => lateSub(x.c, x.s, today))
   const done = live.filter((c) => c.stage === 4)
   const hits = done.filter((c) => c.hit === 'hit').length
   const open = live.filter((c) => c.stage < 4)
@@ -242,7 +243,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   const screens: Record<View, [string, string]> = {
     quadro: [t('screens.quadro.q'), open.length ? t('screens.quadro.a', { open: t('n.openProblems', { count: open.length }), doing: t('n.solutions', { count: doing.length }) }) : t('screens.quadro.empty')],
     decidir: [t('screens.decidir.q'), ideas.length ? (solScore(ideas[0].s, modeOf(ideas[0].c)) ? t('screens.decidir.a', { title: ideas[0].s.title }) : t('screens.decidir.noScore')) : t('screens.decidir.empty')],
-    fazer: [t('screens.fazer.q'), next ? t('screens.fazer.a', { title: next.s.title, date: fmt(next.s.effectiveDue) }) : t('screens.fazer.empty')],
+    fazer: [t('screens.fazer.q'), next ? t('screens.fazer.a', { title: next.s.title, date: fmt(next.s.dueOn) }) : t('screens.fazer.empty')],
     medir: [t('screens.medir.q'), done.length ? t('screens.medir.a', { hits, done: t('n.goalsHit', { count: done.length }) }) : t('screens.medir.empty')],
     equipe: teamAnswer(),
     cronograma: [t('gantt.q'), view === 'cronograma' ? ganttAnswer(shown, project.gantt, ctx) : ''],

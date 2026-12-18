@@ -9,16 +9,21 @@ module RumoMcp
     and a lock_mode: "strict" (a card only advances when its requirements are met; move_task reports
     what is missing), "warn" (a card may skip stages, but skipping requirements needs a reason) or
     "free" (cards move freely). Outside strict, create_task can start a card in any stage.
-    Projects with ice_enabled prioritize ideas/solutions with ICE (impact, confidence, ease from 1 to 10);
+    Projects with ice_enabled prioritize ideas with ICE (impact, confidence, ease from 1 to 10);
     each task may turn ICE on or off for itself (ice_enabled).
-    Work breaks down as Task > Subtasks > Steps. A subtask is a child task (parent_id): a full card
-    of the same project (own stage, owner, area, dates, steps, comments, history), at any depth
-    (add_subtask or create_task with parent_id). Steps are a task's checklist (add_step, update_step,
-    set_step_done); they do not nest: step_to_subtask turns a step into a subtask to go deeper.
-    Cards may also have ideas (idea stage) and solutions (afterwards), mainly in the problems flow,
-    with assignees, dates, ICE and their own steps (add_solution, update_solution).
-    A task's progress counts its own steps, its subtasks (done when finished; canceled ones are left
-    out) and its solutions in use (their steps or, without steps, the solution itself). Every card has starts_on and due_date
+    Work breaks down as a single list of subtasks, at any depth. A subtask is a child task (parent_id):
+    a full card of the same project (own stage, owner, area, dates, comments, history). In the app it
+    is a checklist item: ticking it (set_subtask_done) finishes it in any flow, without the stage
+    requirements; unticking sends it back to the stage it had. Create them with add_subtask (any
+    depth: pass the subtask as task_id) or create_task with parent_id. Steps no longer exist: they
+    became subtasks, and the old step tools were removed (old step ids are not card ids).
+    Ideas are options for a problem (add_solution), scored with ICE, shown in the idea and planning
+    stages of the problems flow (in the tasks flow only on tasks with ICE on). use_idea chooses one:
+    it becomes a subtask (same title, keeps the ICE score) and leaves the list of ideas; canceling that
+    subtask returns the idea. In the problems flow, planning asks for at least one subtask from an
+    idea with owner and due date, and executing asks for all of them finished.
+    A task's progress counts its subtasks (done when finished; canceled ones are left out).
+    Every card has starts_on and due_date
     (measure_start/measure_end are only the measurement window of the problems flow).
     To lay out a plan, use create_many (refs link parents created in the same batch) and set_dates.
     Tasks can depend on each other (link_tasks / unlink_tasks): "blocks" links have a type
@@ -58,7 +63,7 @@ module RumoMcp
   TOOLS = [
     ListProjects, ListTasks, GetTask, Analyze,
     CreateTask, CreateMany, UpdateTask, SetDates, GetGantt, LinkTasks, UnlinkTasks, MoveTask, CancelTask, ReopenTask, AddComment,
-    AddSubtask, AddStep, UpdateStep, StepToSubtask, SetStepDone, AddSolution, UpdateSolution, GetTeamStatus, PostStatusUpdate,
+    AddSubtask, SetSubtaskDone, AddSolution, UseIdea, UpdateSolution, GetTeamStatus, PostStatusUpdate,
     ListObjectives, GetObjective, GetJourney, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
     AcceptProposed, UndoBatch,
     StartTimer, StopTimer, GetTimeReport

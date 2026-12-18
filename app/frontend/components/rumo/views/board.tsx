@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, CornerDownRight, ListTree, MessageSquare, MoveHorizontal, Plus } from 'lucide-react'
 import type { Card } from '@/types'
 import { api } from '@/lib/actions'
-import { COLORS, byCardRank, byRank, day, dueOf, lateSol, nota, openSols, progress, rootsOf, solScore, used } from '@/lib/rumo'
+import { COLORS, byCardRank, byRank, day, dueOf, iceScore, ideasOf, lateSub, nota, openSubs, progress, rootsOf, showsIdeas, solScore, used } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -162,11 +162,16 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
   const mode = scope.iceMode
   const ice = c.ice
   const task = scope.flow === 'tasks'
-  const sols = (used(c).length ? used(c) : [...c.solutions].sort(byRank(mode))).slice(0, 2)
-  const more = (used(c).length ? used(c).length : c.solutions.length) - sols.length
+  // Subtarefas do card; sem elas, as ideias mais bem avaliadas (as que esperam decisão).
+  // Nos problemas, até o Planejamento, as ideias; depois (e nas tarefas), as subtarefas.
+  const items = (task || c.stage >= 2) && used(c).length
+    ? used(c).map((s) => ({ key: `k${s.id}`, title: s.title, done: s.done, score: s.ice ? iceScore(s.ice, mode) : null, open: () => ctx.openCard(s.id) }))
+    : (!showsIdeas(c) ? [] : [...ideasOf(c)].sort(byRank(mode))).map((s) => ({ key: `i${s.id}`, title: s.title, done: false, score: solScore(s, mode), open: () => ctx.editSolution(c, s) }))
+  const sols = items.slice(0, 2)
+  const more = items.length - sols.length
   const [done, total] = progress(c)
   const due = dueOf(c)
-  const late = (c.stage === 2 && openSols(c).some((s) => lateSol(c, s, ctx.today))) || (!!c.dueDate && c.stage < 4 && c.dueDate < ctx.today)
+  const late = (c.stage === 2 && openSubs(c).some((s) => lateSub(c, s, ctx.today))) || (!!c.dueDate && c.stage < 4 && c.dueDate < ctx.today)
   const owner = peopleOf(ctx, c.ownerId ? [c.ownerId] : [])
   const parent = c.parentId ? ctx.project.cards.find((x) => x.id === c.parentId) : undefined
   // Rodapé por etapa, como no protótipo: plano (requisitos), andamento, medição, resultado.
@@ -179,7 +184,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
   const footer = task && c.stage < 4
     ? taskFooter
     : c.stage === 0
-      ? c.solutions.length ? t('n.ideas', { count: c.solutions.length }) : t('board.noIdeas')
+      ? ideasOf(c).length ? t('n.ideas', { count: ideasOf(c).length }) : t('board.noIdeas')
       : c.stage === 1
         ? `${reqs.filter((r) => r.ok).length}/${reqs.length}`
         : c.stage === 2
@@ -212,10 +217,10 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
       {sols.length > 0 && (
         <ul className="mt-2 space-y-1">
           {sols.map((s) => (
-            <li key={s.id}>
-              <button type="button" onClick={() => ctx.editSolution(c, s)} className="flex w-full items-start gap-2 rounded-md py-1 text-left text-[13px] text-ink-3 hover:text-ink">
+            <li key={s.key}>
+              <button type="button" onClick={s.open} className="flex w-full items-start gap-2 rounded-md py-1 text-left text-[13px] text-ink-3 hover:text-ink">
                 <span className={cn('line-clamp-2 flex-1', s.done && 'line-through decoration-muted-2')}>{s.title}</span>
-                {ice && <span className="text-muted-foreground tabular-nums">{nota(solScore(s, mode), mode, locale)}</span>}
+                {ice && s.score !== null && <span className="text-muted-foreground tabular-nums">{nota(s.score, mode, locale)}</span>}
               </button>
             </li>
           ))}
@@ -274,12 +279,12 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {c.canEdit && c.stage < (task ? 4 : 3) && (
+        {c.canEdit && c.stage < 4 && (
           <button
             type="button"
             onClick={() => ctx.quickCard(c.id, true)}
             className="inline-flex size-7 items-center justify-center rounded-md text-brand hover:bg-brand-50"
-            aria-label={task ? t('board.newSubtaskIn', { title: c.title }) : c.stage === 0 ? t('board.newIdeaIn', { title: c.title }) : t('board.newSolutionIn', { title: c.title })}
+            aria-label={showsIdeas(c) ? t('board.newIdeaIn', { title: c.title }) : t('board.newSubtaskIn', { title: c.title })}
           >
             <Plus className="size-4" aria-hidden="true" />
           </button>

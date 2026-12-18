@@ -83,6 +83,20 @@ class CardsController < ApplicationController
     redirect_back_or_to project_path(@card.project), notice:
   end
 
+  # Caixinha da subtarefa: marcada vai para Finalizado; desmarcada volta para a etapa de antes.
+  def check
+    return deny! unless permission.can_check?(@card)
+    @card.check!(ActiveModel::Type::Boolean.new.cast(params.fetch(:done, !@card.finished?)))
+    redirect_back_or_to project_path(@card.project)
+  end
+
+  # Ordem das subtarefas de um card (irmãs), com os ids na nova ordem.
+  def reorder_children
+    return deny! unless permission.can_edit?(@card)
+    @card.reorder_children!(params[:ids])
+    redirect_back_or_to project_path(@card.project)
+  end
+
   # Ordem manual dentro de uma coluna: recebe os ids na nova ordem.
   def reorder
     project = Current.user.projects.find(params[:project_id])

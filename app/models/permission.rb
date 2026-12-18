@@ -42,6 +42,9 @@ class Permission
     role == "colaborador" && (card.idea? || card.participant?(user))
   end
 
+  # Caixinha da subtarefa: quem edita a subtarefa ou o card de cima.
+  def can_check?(card) = can_edit?(card) || (!!card.parent && can_edit?(card.parent))
+
   def to_h
     { role:, admin: admin?, manager: manager?, canCreate: can_create?, canMove: can_move?, canCancel: can_cancel? }
   end

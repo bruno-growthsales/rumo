@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Info, Plus } from 'lucide-react'
 import type { Card } from '@/types'
 import { api } from '@/lib/actions'
-import { byRank, decision, iceText, nota, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
+import { byRank, decision, iceText, ideasOf, nota, showsIdeas, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { IceSliders, type Ice } from './ice'
 import { DateRange } from './bits'
 import { PeoplePicker } from './person'
-import { SubtaskList, StepList } from './card-parts'
+import { SubtaskTree, keepLocalEscape } from './card-parts'
 import { MissingLinks, TextField, goToRequirement } from './card-drawer'
 import { useProject } from './context'
 import { Segmented } from './segmented'
@@ -73,10 +73,10 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
     if (r.field) ctx.openCard(c.id)
     else goToRequirement(r, c, ctx.editSolution)
   }
-  const sols = [...c.solutions].sort((a, b) => Number(b.inUse) - Number(a.inUse) || byRank(mode)(a, b))
-  const canAdd = c.canEdit && c.stage < 3
-  // Tarefa sem ideias/soluções: o modal mostra Subtarefas e Passos no lugar delas.
-  const partsOnly = task && !sols.length
+  // Ideias: nos problemas até o Planejamento; nas tarefas, só com ICE no card.
+  const showIdeas = showsIdeas(c)
+  const sols = [...ideasOf(c)].sort(byRank(mode))
+  const canAdd = c.canEdit && showIdeas
   const showForm = canAdd && (c.stage === 0 || adding)
   const f = (k: string) => t(`card.fields.${k}` as Key)
   const context = [queue && t('queue.pos', { pos: queue.pos, total: queue.total }), why ? t(`queue.why.${why.key}` as Key, { date: fmt(why.date) }) : ctx.stage(c.stage)].filter(Boolean).join(' · ')
@@ -175,7 +175,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto bg-paper p-0 sm:max-w-[720px]">
+      <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto bg-paper p-0 sm:max-w-[720px]" onEscapeKeyDown={keepLocalEscape}>
         <div className="px-4 pt-6 pb-4 sm:px-6">
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2 pr-8">
             <p className={cn('text-sm', why ? 'text-brand' : 'text-muted-foreground')} role={queue ? 'status' : undefined}>
@@ -187,28 +187,27 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
           <DialogDescription className="sr-only">{ctx.stage(c.stage)}</DialogDescription>
         </div>
 
-        {/* Nas tarefas sem soluções, o "+" abre direto Subtarefas e Passos. */}
-        {partsOnly && (
+        {/* Subtarefas (a ideia usada vira uma): nas tarefas sempre; nos problemas, a partir do Planejamento. */}
+        {(task || c.stage >= 1) && (
           <section className="grid gap-6 px-4 pb-2 sm:px-6">
-            <SubtaskList card={c} via={via} autoFocus={add} />
-            <StepList card={c} via={via} />
+            <SubtaskTree card={c} via={via} autoFocus={add && !showIdeas} />
           </section>
         )}
 
-        {!partsOnly && c.stage < 3 && (
+        {showIdeas && (
           <section className="px-4 sm:px-6">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold">{c.stage === 0 && !task ? t('card.ideas') : t('card.solutions')}</h3>
+              <h3 className="text-base font-semibold">{t('card.ideas')}</h3>
               {canAdd && !showForm && (
                 <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-                  <Plus /> {t('sol.newSolution')}
+                  <Plus /> {t('sol.newIdea')}
                 </Button>
               )}
             </div>
             {showForm && (
               <div className="grid gap-4 rounded-xl border bg-paper-3 p-4 sm:p-5">
                 <div className="grid gap-1.5">
-                  <Label htmlFor="quick-title">{c.stage === 0 && !task ? t('sol.newIdea') : t('sol.newSolution')}</Label>
+                  <Label htmlFor="quick-title">{t('sol.newIdea')}</Label>
                   <Input id="quick-title" autoFocus={add || adding} placeholder={t('sol.titlePlaceholder')} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
                 </div>
                 {ice && <IceSliders value={draft.ice} onChange={(v) => setDraft({ ...draft, ice: v })} mode={mode} names={scope.iceNames} />}
@@ -228,7 +227,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
                     {t('quick.discard')}
                   </Button>
                   <Button disabled={lacks.length > 0 || saving} onClick={save}>
-                    {task ? t('common.save') : c.stage === 0 ? t('quick.saveIdea') : t('quick.saveSolution')}
+                    {t('quick.saveIdea')}
                   </Button>
                 </div>
               </div>
@@ -242,8 +241,8 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
                   <li key={s.id} className="flex items-center gap-4 py-3">
                     {ice && <span className={cn('w-14 shrink-0 font-editorial text-[32px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, mode, locale)}</span>}
                     <button type="button" className="min-w-0 flex-1 text-left" onClick={() => ctx.editSolution(c, s)}>
-                      <span className={cn('block truncate text-[15px] font-medium', s.done && 'line-through decoration-muted-2')}>{s.title}</span>
-                      <span className="block truncate text-sm text-muted-foreground">{s.inUse ? (s.done ? t('sol.done') : t('sol.inUse')) : ice ? t(`decisions.${d}`) : ''}</span>
+                      <span className="block truncate text-[15px] font-medium">{s.title}</span>
+                      {ice && <span className="block truncate text-sm text-muted-foreground">{t(`decisions.${d}`)}</span>}
                     </button>
                     {ice && sc > 0 && (
                       <Tooltip>
@@ -255,9 +254,9 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
                         <TooltipContent>{iceText(s.ice, mode, locale)}{s.evidence ? ` · ${s.evidence}` : ''}</TooltipContent>
                       </Tooltip>
                     )}
-                    {c.canEdit && !s.done && !task && (
-                      <Button variant={s.inUse ? 'secondary' : 'outline'} size="sm" aria-pressed={s.inUse} onClick={() => api.toggle(s.id, 'in_use', via)}>
-                        {s.inUse ? t('sol.inUse') : t('sol.use')}
+                    {c.canEdit && scope.permission.canCreate && (
+                      <Button variant="outline" size="sm" onClick={() => api.useIdea(s.id, via)} aria-label={t('sol.useNamed', { title: s.title })}>
+                        {t('sol.use')}
                       </Button>
                     )}
                   </li>

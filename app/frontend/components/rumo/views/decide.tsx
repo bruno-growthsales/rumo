@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import type { Card, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { byRankAcross, decision, iceText, nota, solScore } from '@/lib/rumo'
+import { byRankAcross, decision, iceText, ideasOf, nota, showsIdeas, solScore } from '@/lib/rumo'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { Empty } from '../bits'
 import { useProject } from '../context'
 
-// Ideias na fila, da maior para a menor nota ICE.
+// Ideias na fila, da maior para a menor nota ICE. Só até o Planejamento (depois a decisão já foi);
+// no fluxo de tarefas, só nos cards com ICE ligado. "Usar" cria a subtarefa e tira a ideia da fila.
 export function Decide({ cards }: { cards: Card[] }) {
   const ctx = useProject()
   const { t, locale } = ctx.i18n
@@ -15,8 +16,8 @@ export function Decide({ cards }: { cards: Card[] }) {
   // Cada ideia usa o modo ICE do projeto do card; juntando projetos, a ordem usa a nota de 0 a 1.
   const modeOf = ctx.modeOf
   const ideas = cards
-    .filter((c) => c.stage < 3)
-    .flatMap((c) => c.solutions.filter((s) => !s.inUse && !s.done).map((s) => ({ c, s })))
+    .filter(showsIdeas)
+    .flatMap((c) => ideasOf(c).map((s) => ({ c, s })))
     .sort(byRankAcross(modeOf))
   const top = ideas.filter(({ c, s }) => decision(solScore(s, modeOf(c)), modeOf(c)) !== 'skip')
   const low = ideas.filter((x) => !top.includes(x))
@@ -46,7 +47,7 @@ export function Decide({ cards }: { cards: Card[] }) {
           </span>
         </div>
         {c.canEdit && (
-          <Button variant="outline" size="sm" onClick={() => api.toggle(s.id, 'in_use', 'decide')}>
+          <Button variant="outline" size="sm" onClick={() => api.useIdea(s.id, 'decide')}>
             {t('sol.use')}
           </Button>
         )}

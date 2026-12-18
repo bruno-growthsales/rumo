@@ -1,8 +1,9 @@
 require "application_system_test_case"
 
-# Tarefa › Subtarefas › Passos no painel do card: criar, marcar, renomear,
-# passo que vira subtarefa e o caminho de volta para a tarefa de cima.
+# Lista única de subtarefas no painel do card: criar em qualquer nível (a sub da sub),
+# marcar, recolher, reordenar e o caminho de volta para o card de cima. Ideias nos problemas.
 class CardTreeTest < ApplicationSystemTestCase
+  # Fotos para conferir o visual (RUMO_SHOTS=pasta); espera a animação do painel.
   SHOTS = ENV["RUMO_SHOTS"]
 
   setup do
@@ -11,78 +12,124 @@ class CardTreeTest < ApplicationSystemTestCase
     @card = @project.cards.create!(title: "Lançar o app na loja", area: @project.areas.first, owner: users(:one), due_date: Date.current + 10)
   end
 
-  # Fotos do painel para conferir o visual (RUMO_SHOTS=pasta); espera a animação do painel.
   def shot(name) = SHOTS && sleep(0.6) && page.save_screenshot(File.join(SHOTS, "#{name}.png"))
 
-  test "cria subtarefa e passos, transforma passo em subtarefa e navega entre pai e filho" do
+  def item(title) = find("[data-testid=subtask][data-title='#{title}']", match: :first)
+  # Filhos de um item, procurados de novo a cada tentativa (o item pode ser redesenhado na CI).
+  def inside(title) = "[data-testid=subtask][data-title='#{title}'] [data-testid=subtask]"
+
+  # Menu do item (fora do painel, no portal) → "Nova subtarefa dentro".
+  def add_inside(title)
+    within("[role=dialog]") do
+      item(title).find(:xpath, "./div").hover
+      click_on "Ações de #{title}"
+    end
+    find("[role=menuitem]", text: "Nova subtarefa dentro").click
+  end
+
+  test "cria a sub da sub pela tela, marca, recolhe e volta ao card de cima" do
     sign_in users(:one)
     visit project_path(@project, card: @card.id)
     within("[role=dialog]") do
-      # Os dois "+" ficam à vista logo abaixo do título.
       within("section[aria-label='Subtarefas']") { click_on "Subtarefa" }
-      find("input[aria-label='Nova subtarefa']").fill_in(with: "Tela de login\n")
-      within("section[aria-label='Subtarefas']") { assert_text "Tela de login" }
+      find("input[aria-label='Nova subtarefa']").fill_in(with: "Publicar na loja\n")
       assert_field "Nova subtarefa", with: ""
-
-      within("section[aria-label='Passos']") { click_on "Passo" }
-      find("input[aria-label='Novo passo']").fill_in(with: "Escrever descrição da loja\n")
-      assert_selector "[data-testid=step-row]", text: "Escrever descrição da loja"
-      find("input[aria-label='Novo passo']").fill_in(with: "Gravar vídeo\n")
-      assert_selector "[data-testid=step-row]", count: 2
-      find("button[role=checkbox][aria-label='Concluir Escrever descrição da loja']").click
-      assert_selector "button[role=checkbox][aria-checked=true]"
-
-      # Renomear: clique no texto, Enter salva.
-      click_on "Renomear Gravar vídeo"
-      find("input[aria-label='Renomear Gravar vídeo']").fill_in(with: "Gravar vídeo de 30s\n")
-      assert_selector "[data-testid=step-row]", text: "Gravar vídeo de 30s"
+      find("input[aria-label='Nova subtarefa']").fill_in(with: "Tela de login\n")
+      assert_selector "[data-testid=subtask]", count: 2
     end
-    assert_equal [ [ "Escrever descrição da loja", true ], [ "Gravar vídeo de 30s", false ] ], @card.reload.steps.map { [ it.title, it.done ] }
-    shot "painel-tarefa"
 
-    # Aprofundar: o passo vira subtarefa.
+    # Segundo nível pelo menu do item; Enter cria e mantém o campo.
+    add_inside("Publicar na loja")
     within("[role=dialog]") do
-      find("[data-testid=step-row]", text: "Gravar vídeo de 30s").hover
-      click_on "Ações de Gravar vídeo de 30s"
+      find("input[aria-label='Nova subtarefa dentro']").fill_in(with: "Escrever descrição\n")
+      assert_selector inside("Publicar na loja"), text: "Escrever descrição"
+      find("input[aria-label='Nova subtarefa dentro']").fill_in(with: "Gravar vídeo\n")
+      assert_selector inside("Publicar na loja"), count: 2
     end
-    find("[role=menuitem]", text: "Transformar em subtarefa").click
-    within("[role=dialog] section[aria-label='Subtarefas']") { assert_text "Gravar vídeo de 30s" }
-    assert_no_selector "[data-testid=step-row]", text: "Gravar vídeo de 30s"
-    assert_equal [ "Tela de login", "Gravar vídeo de 30s" ], @card.reload.children.map(&:title)
-    assert_includes @card.activity_logs.pluck(:what), "step.to_subtask"
 
-    # Entrar na subtarefa: caminho "Tarefa › Subtarefa" e volta ao pai.
-    click_on "Abrir Tela de login"
+    # Terceiro nível: a sub da sub.
+    add_inside("Gravar vídeo")
     within("[role=dialog]") do
-      assert_selector "h2", text: "Tela de login"
-      within("nav[aria-label='Dentro de']") { assert_text "Lançar o app na loja" }
-      find("input[aria-label='Novo passo']").fill_in(with: "Validar senha\n")
-      assert_selector "[data-testid=step-row]", text: "Validar senha"
+      find("input[aria-label='Nova subtarefa dentro']").fill_in(with: "Roteiro de 30s\n")
+      assert_selector inside("Gravar vídeo"), text: "Roteiro de 30s"
+      find("input[aria-label='Nova subtarefa dentro']").send_keys(:escape)
+      assert_no_selector "input[aria-label='Nova subtarefa dentro']"
     end
-    shot "painel-subtarefa"
-    within("[role=dialog]") { click_on "Voltar para Lançar o app na loja" }
-    assert_selector "[role=dialog] h2", text: "Lançar o app na loja"
-    within("[role=dialog] section[aria-label='Subtarefas']") { assert_text "0 de 1 concluídos" }
+    pub = @card.children.find_by!(title: "Publicar na loja")
+    video = pub.children.find_by!(title: "Gravar vídeo")
+    assert_equal [ "Roteiro de 30s" ], video.children.map(&:title)
+
+    # Marcar a caixinha finaliza; o contador do item de cima acompanha.
+    within("[role=dialog]") do
+      find("button[role=checkbox][aria-label='Finalizar Escrever descrição']").click
+      assert_selector "button[role=checkbox][aria-label='Reabrir Escrever descrição'][aria-checked=true]"
+      assert_selector "[data-testid=subtask][data-title='Publicar na loja'] > div", text: "1/2"
+    end
+    assert pub.children.find_by!(title: "Escrever descrição").finished?
+    shot "subtarefas-arvore"
+
+    # Recolher esconde os níveis de baixo; expandir traz de volta.
+    within("[role=dialog]") do
+      click_on "Recolher Publicar na loja"
+      assert_no_text "Roteiro de 30s"
+      click_on "Expandir Publicar na loja"
+      assert_text "Gravar vídeo"
+      # Subir a subtarefa entre as irmãs.
+      item("Tela de login").find(:xpath, "./div").hover
+      click_on "Ações de Tela de login"
+    end
+    find("[role=menuitem]", text: "Subir").click
+    assert_selector "[role=dialog] [data-testid=subtask]", text: "Tela de login"
+    assert_selector "[role=dialog] [role=tree] > li:first-child", text: "Tela de login"
+    assert_equal [ "Tela de login", "Publicar na loja" ], @card.reload.children.map(&:title)
+
+    # Entrar na subtarefa e voltar pelo caminho.
+    within("[role=dialog]") { click_on "Abrir Gravar vídeo" }
+    within("[role=dialog]") do
+      assert_selector "h2", text: "Gravar vídeo"
+      within("nav[aria-label='Dentro de']") { assert_text "Publicar na loja" }
+      click_on "Voltar para Publicar na loja"
+      assert_selector "h2", text: "Publicar na loja"
+    end
     assert @project.activity_intact?
   end
 
-  test "nos problemas, soluções seguem no painel e as seções secundárias abrem e fecham" do
+  test "Tab entra no item de cima ao criar" do
+    sign_in users(:one)
+    visit project_path(@project, card: @card.id)
+    within("[role=dialog]") do
+      find("input[aria-label='Nova subtarefa']").fill_in(with: "Site\n")
+      assert_selector "[data-testid=subtask]", text: "Site"
+      find("input[aria-label='Nova subtarefa']").fill_in(with: "Textos")
+      find("input[aria-label='Nova subtarefa']").send_keys(:tab)
+      find("input[aria-label='Nova subtarefa dentro']", wait: 3).send_keys(:enter)
+      assert_selector inside("Site"), text: "Textos"
+    end
+    assert_equal [ "Textos" ], @card.children.sole.children.map(&:title)
+  end
+
+  test "nos problemas, ideias com nota e Usar vira subtarefa" do
     @project.update!(flow: "problems")
-    sol = @card.solutions.create!(title: "Landing com depoimentos", impact: 8, confidence: 7, ease: 6, in_use: true)
-    sol.steps.create!(title: "Coletar depoimentos")
-    @card.add_step!(title: "Revisar textos")
+    @card.update!(impact: "Mais downloads")
+    @card.add_solution!(title: "Landing com depoimentos", impact: 8, confidence: 7, ease: 6)
+    @card.add_solution!(title: "Vídeo curto na loja", impact: 6, confidence: 5, ease: 9)
     @card.comments.create!(user: users(:one), body: "Começando hoje")
     sign_in users(:one)
     visit project_path(@project, card: @card.id)
     within("[role=dialog]") do
+      within("section[aria-label='Ideias']") do
+        assert_text "Landing com depoimentos"
+        assert_text "Vídeo curto na loja"
+      end
       assert_selector "section[aria-label='Subtarefas']"
-      assert_selector "section[aria-label='Passos']", text: "Revisar textos"
-      assert_text "Landing com depoimentos"
-      assert_text "Começando hoje"
-      assert_no_text "Nenhuma ligação"
     end
-    shot "painel-problema"
-    within("[role=dialog]") { click_on "Dependências e ligações: Dependências" }
-    within("[data-slot=popover-content]") { assert_text "Nada ligado" }
+    shot "ideias-problemas"
+    within("[role=dialog]") { click_on "Usar Landing com depoimentos" }
+    within("[role=dialog]") do
+      within("section[aria-label='Subtarefas']") { assert_text "Landing com depoimentos" }
+      within("section[aria-label='Ideias']") { assert_no_text "Landing com depoimentos" }
+    end
+    sub = @card.children.sole
+    assert_equal @card.solutions.find_by!(title: "Landing com depoimentos").id, sub.solution_id
   end
 end

@@ -9,7 +9,8 @@ class NotificationsTest < ActiveSupport::TestCase
   end
 
   test "pendências vão para precisa de você e o resto para novidades" do
-    @card.solutions.first.update!(blocked: true)
+    # Predecessora aberta (fim-fim) trava o card em Executando.
+    @project.cards.create!(title: "Contrato", area: @project.areas.first).link_to!(@card, kind: "blocks", dependency: "ff")
     @card.comments.create!(user: users(:two), body: "@Ana Souza dá uma olhada")
     groups = Notifications.new(users(:one), [ @project ]).all.to_h { [ _1[:kind], _1[:group] ] }
     assert_equal "need", groups["trava"]

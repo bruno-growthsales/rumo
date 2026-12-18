@@ -38,8 +38,10 @@ class Card < ApplicationRecord
   # Subtarefas em níveis: o filho é um card completo, do mesmo projeto do pai.
   belongs_to :parent, class_name: "Card", optional: true, inverse_of: :children
   has_many :children, -> { order(:position, :id) }, class_name: "Card", foreign_key: :parent_id, inverse_of: :parent, dependent: :nullify
+  # Ideias (opções com ICE). A usada vira subtarefa, que guarda a ideia de origem (source_idea).
   has_many :solutions, -> { kept.order(:position, :id) }, dependent: :destroy
-  # Passos do próprio card (checklist), à parte dos passos das soluções.
+  belongs_to :source_idea, class_name: "Solution", foreign_key: :solution_id, optional: true, inverse_of: :subtask
+  # Passos antigos: viraram subtarefas (StepConversion). Sai junto com o modelo Step.
   has_many :steps, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :card
   # Removidas (ainda dá pra desfazer); saem junto quando o card é apagado.
   has_many :discarded_solutions, -> { discarded }, class_name: "Solution", dependent: :destroy
@@ -62,13 +64,16 @@ class Card < ApplicationRecord
   validate :references_belong_to_project
   validate :parent_without_cycle
   validate :due_after_start
+  validate :source_idea_from_parent
   validates :estimate_hours, numericality: { greater_than_or_equal_to: 0, less_than: 100_000 }, allow_nil: true
 
-  # Filho criado só com o pai (MCP) herda o projeto e a área dele.
+  # Filho criado só com o pai (MCP) herda o projeto e a área dele e entra no fim da lista
+  # de irmãos (a ordem dos filhos é a da lista de subtarefas).
   before_validation(on: :create) do
     next unless parent
     self.project_id ||= parent.project_id
     self.area_id ||= parent.area_id if parent.project_id == project_id
+    self.position = (parent.children.maximum(:position) || -1) + 1 if parent.persisted?
   end
 
   after_create :log_created
@@ -83,6 +88,13 @@ class Card < ApplicationRecord
   # ICE do card: nil segue o projeto.
   def ice? = ice_enabled.nil? ? project.ice_enabled? : ice_enabled
 
+  # Ideias ainda não escolhidas (a usada vira subtarefa e sai da lista).
+  def ideas = solutions.reject(&:in_use)
+  # Subtarefas: filhos não cancelados. As que vieram de ideias contam nas travas de etapa.
+  def live_children = children.reject(&:canceled?)
+  def open_children = live_children.reject(&:finished?)
+  def idea_subtasks = live_children.select(&:solution_id)
+
   # Estimativa digitada como tempo ("1h30", "45min", "1,5"); o que não dá pra ler
   # segue como texto e cai na validação de número.
   def estimate_hours=(value)
@@ -92,30 +104,19 @@ class Card < ApplicationRecord
   # Métricas das Metas que o card promete mover (propostas ainda não contam).
   def linked_metrics = card_metrics.reject(&:proposed?)
 
-  def used_solutions = solutions.select(&:in_use)
-  def open_solutions = used_solutions.reject(&:done)
-
-  # A nota do card é a da melhor ideia.
+  # A nota do card é a da melhor ideia (inclusive as já usadas).
   def score = solutions.map { |s| s.score(ice_mode) }.max || 0
+  # Nota da subtarefa: a da ideia de origem.
+  def idea_score = source_idea&.score(parent&.ice_mode || ice_mode)
 
-  # Prazo próprio do card (modo tarefas) ou o mais próximo das soluções em uso.
+  # Prazo próprio do card ou o mais próximo das subtarefas abertas (senão, das finalizadas).
   def due_on
     return due_date if due_date
-    list = open_solutions.presence || used_solutions
-    list.map(&:effective_due).compact.min
+    (open_children.presence || live_children).filter_map(&:due_date).min
   end
 
-  # Progresso: cada item pesa 1. Entram os passos do próprio card, as subtarefas
-  # (filhos não cancelados; contam como feitas ao finalizar) e as soluções em uso
-  # (os passos delas ou, sem passos, a própria solução).
-  def progress
-    parts = steps.map(&:done)
-    parts += used_solutions.flat_map { |s| s.steps.any? ? s.steps.to_a : [ s ] }.map(&:done)
-    parts += live_children.map(&:finished?)
-    [ parts.count(true), parts.size ]
-  end
-
-  def live_children = children.reject(&:canceled?)
+  # Progresso: cada subtarefa não cancelada pesa 1 e conta como feita ao finalizar.
+  def progress = [ live_children.count(&:finished?), live_children.size ]
 
   # Ids de todos os filhos, netos etc. (para barrar ciclos).
   def descendant_ids
@@ -151,7 +152,8 @@ class Card < ApplicationRecord
     # Tarefas andam livres entre as etapas.
     return links if project.tasks?
     idea = [ req.("problem", title.present?, "title"), req.("impact", impact.present?, "impact"), req.("area", area_id.present?, "area_id") ]
-    used = used_solutions
+    # Escolher a solução é usar uma ideia: ela vira subtarefa, com responsável e prazo próprios.
+    used = idea_subtasks
     case at
     when "idea"
       # Sem ICE no card, a nota não é exigida.
@@ -159,12 +161,12 @@ class Card < ApplicationRecord
     when "planning"
       [
         req.("choose_solution", used.any?),
-        req.("solutions_owner_due", used.any? && used.all? { |s| s.assignees.any? && s.effective_due }),
+        req.("solutions_owner_due", used.any? && used.all? { |s| s.owner_id && s.due_on }),
         req.("owner", owner_id.present?, "owner_id"),
         req.("exec_area", exec_area_id.present?, "exec_area_id")
       ] + outcome_requirements(req) + links
     when "executing"
-      [ req.("finish_solutions", used.any? && used.all?(&:done)), req.("delivery", delivery.present?, "delivery") ]
+      [ req.("finish_solutions", used.any? && used.all?(&:finished?)), req.("delivery", delivery.present?, "delivery") ]
     when "measuring"
       # Esperar o fim da medição só trava no modo trava; nos outros dá pra fechar antes.
       over = project.lock_strict? && root? ? [ req.("measure_over", measure_end.present? && today >= measure_end, nil, { date: measure_end&.iso8601 }) ] : []
@@ -224,18 +226,50 @@ class Card < ApplicationRecord
   end
 
   # with_children: cancela junto os filhos ainda abertos (e os filhos deles).
+  # Subtarefa que veio de uma ideia, ao ser cancelada, devolve a ideia para a lista.
   def cancel!(reason, with_children: false)
     transaction do
       children.open.each { it.cancel!(reason, with_children: true) } if with_children
       update!(cancel_reason: reason.to_s.strip.presence || "—")
       change_stage!(5)
+      reload_source_idea&.release!
     end
   end
 
   # Reabre como Ideia ou, no "Desfazer", na etapa de antes do cancelamento.
+  # Subtarefa de ideia reaberta volta a usar a ideia.
   def reopen!(to: 0)
     return unless canceled?
-    change_stage!(to.to_i.clamp(0, 4))
+    transaction do
+      change_stage!(to.to_i.clamp(0, 4))
+      reload_source_idea&.claim!
+    end
+  end
+
+  # Caixinha da subtarefa: marcar finaliza (vai para Finalizado sem passar pelas travas,
+  # em qualquer fluxo); desmarcar volta para a etapa de antes (a do histórico).
+  def check!(done = !finished?)
+    return self if canceled? || done == finished?
+    transaction { change_stage!(done ? 4 : stage_before_finish) }
+    self
+  end
+
+  # A etapa de antes da última ida para Finalizado (sem registro: Ideia).
+  def stage_before_finish
+    activity_logs.where(what: "stage", to_value: self.class.stages[:finished].to_s).reorder(seq: :desc).pick(:from_value).to_i
+  end
+
+  # Nova subtarefa, no fim da lista de filhos. Herda área (e projeto) do pai.
+  def add_subtask!(attrs = {}, creator: Current.user, **fields)
+    attrs = attrs.to_h.symbolize_keys.merge(fields).slice(:title, :impact, :owner_id, :starts_on, :due_date, :stage, :ice_enabled, :solution_id)
+    project.create_card!(attrs.merge(parent_id: id, area_id:).compact, creator:)
+  end
+
+  # Ordem manual das subtarefas (irmãs): recebe os ids na nova ordem.
+  def reorder_children!(ids)
+    ids = Array(ids).map(&:to_i)
+    transaction { children.where(id: ids).find_each { |k| k.update_columns(position: ids.index(k.id), updated_at: Time.current) } }
+    touch
   end
 
   # A etapa de antes vem do histórico (o último registro de ida para Cancelado).
@@ -243,37 +277,19 @@ class Card < ApplicationRecord
     activity_logs.where(what: "stage", to_value: self.class.stages[:canceled].to_s).reorder(seq: :desc).pick(:from_value).to_i
   end
 
-  # Quem criou, é responsável pelo card ou por alguma solução.
+  # Quem criou, é responsável pelo card, pelo card de cima ou por alguma subtarefa dele.
   def participant?(user)
-    owner_id == user.id || creator_id == user.id || solutions.any? { |s| s.involves?(user) } || steps.any? { |s| s.assigned_to?(user) }
-  end
-
-  # Novo passo no checklist do card, no fim da lista. Responsáveis só entre os membros.
-  def add_step!(attrs)
-    attrs = attrs.to_h.symbolize_keys.slice(:title, :starts_on, :due_on, :assignee_ids)
-    attrs[:assignee_ids] = member_ids_in(attrs[:assignee_ids]) if attrs.key?(:assignee_ids)
-    transaction do
-      step = steps.create!(attrs.merge(position: (steps.maximum(:position) || -1) + 1))
-      log!(kind: "acao", what: "step.created", to: step.title)
-      step
-    end
-  end
-
-  # Ordem manual dos passos: recebe os ids na nova ordem.
-  def reorder_steps!(ids)
-    ids = Array(ids).map(&:to_i)
-    transaction { steps.where(id: ids).find_each { |st| st.update_columns(position: ids.index(st.id)) } }
-    touch
+    owner_id == user.id || creator_id == user.id || parent&.owner_id == user.id || children.any? { it.owner_id == user.id } ||
+      solutions.any? { it.assigned_to?(user) }
   end
 
   def member_ids_in(ids) = Array(ids).map(&:to_i) & project.memberships.pluck(:user_id)
 
-  # Nova ideia ou solução, com o registro no histórico.
+  # Nova ideia, com o registro no histórico.
   def add_solution!(attrs)
     transaction do
       sol = solutions.create!(attrs.to_h.merge(position: solutions.size))
-      log!(kind: "acao", what: idea? ? "idea.created" : "solution.created", to: sol.title, solution: sol)
-      sol.sync_done_from_steps!
+      log!(kind: "acao", what: "idea.created", to: sol.title, solution: sol)
       sol
     end
   end
@@ -431,5 +447,10 @@ class Card < ApplicationRecord
 
     def due_after_start
       errors.add(:due_date, :before_start) if starts_on && due_date && due_date < starts_on
+    end
+
+    # A ideia de origem é uma ideia do card de cima.
+    def source_idea_from_parent
+      errors.add(:solution_id, :invalid) if solution_id && (source_idea.nil? || source_idea.card_id != parent_id)
     end
 end

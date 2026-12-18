@@ -34,17 +34,4 @@ class SubtasksTest < ApplicationSystemTestCase
     click_on "Recolher", match: :first
     assert_no_selector "button", text: "Tela de login"
   end
-
-  test "passo criado com Enter e marcado fora da execução" do
-    sol = @card.solutions.create!(title: "Página nova", in_use: true)
-    sign_in users(:one)
-    visit project_path(@project, card: @card.id)
-    within("[role=dialog]") do
-      click_on "Adicionar passo"
-      find("input[aria-label='Novo passo em Página nova']").fill_in(with: "Escrever textos\n")
-      assert_selector "[data-testid=step-row]", text: "Escrever textos"
-      find("button[role=checkbox][aria-label='Concluir Escrever textos']").click
-    end
-    assert_predicate sol.reload.steps.sole.reload, :done?
-  end
 end

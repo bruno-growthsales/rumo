@@ -16,20 +16,28 @@ class CardTest < ActiveSupport::TestCase
     assert_equal 1, card.reload.move_to!(1)
   end
 
-  test "planejamento exige responsável e prazo em cada solução em uso" do
+  test "planejamento exige responsável e prazo em cada subtarefa vinda de ideia" do
     card = planned_card(@project)
     assert_empty card.missing
 
-    card.solutions.first.update!(assignee_ids: [])
+    card.children.first.update!(owner: nil)
     assert_includes card.reload.missing.map { _1[:key] }, "solutions_owner_due"
   end
 
-  test "o prazo da solução pode vir dos passos" do
+  test "planejamento exige usar uma ideia; subtarefa comum não conta" do
     card = planned_card(@project)
-    sol = card.solutions.first
-    sol.update!(due_on: nil)
-    sol.steps.create!(title: "Mapear canais", due_on: Date.current + 3)
-    assert_equal Date.current + 3, sol.reload.effective_due
+    card.children.first.cancel!("Mudou o plano")
+    assert_not card.solutions.first.reload.in_use, "a ideia volta para a lista"
+    card.add_subtask!(title: "Outra coisa", owner_id: users(:one).id, due_date: Date.current + 2)
+    assert_includes card.reload.missing.map { _1[:key] }, "choose_solution"
+  end
+
+  test "o prazo da subtarefa de ideia pode vir das subtarefas dela" do
+    card = planned_card(@project)
+    sub = card.children.first
+    sub.update!(due_date: nil)
+    sub.add_subtask!(title: "Mapear canais", due_date: Date.current + 3)
+    assert_equal Date.current + 3, sub.reload.due_on
     assert_empty card.reload.missing
   end
 
@@ -48,7 +56,7 @@ class CardTest < ActiveSupport::TestCase
   test "medição só fecha depois do fim do período" do
     card = planned_card(@project)
     card.move_to!(2)
-    card.solutions.first.update!(done: true)
+    card.children.first.check!(true)
     card.update!(delivery: "Formulário no ar")
     assert_equal 3, card.reload.move_to!(3)
     card.update!(result_real: "1", hit: "hit")

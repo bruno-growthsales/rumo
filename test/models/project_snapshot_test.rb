@@ -8,19 +8,15 @@ class ProjectSnapshotTest < ActiveSupport::TestCase
     @sol = @card.solutions.first
   end
 
-  def solution_payload(id)
-    ProjectSnapshot.new(@project, users(:one)).to_h[:cards].flat_map { |c| c[:solutions] }.find { |s| s[:id] == id }
-  end
+  def payload = ProjectSnapshot.new(@project, users(:one)).to_h[:cards].index_by { it[:id] }
 
-  test "conta só as remarcações de prazo que tinham valor anterior" do
-    other = @card.solutions.create!(title: "Planilha", impact: 5, confidence: 5, ease: 5)
-    @card.log!(kind: "acao", what: "solution.due_on", from: "", to: "2026-12-10", solution: other)
-    @card.log!(kind: "acao", what: "solution.due_on", from: "2026-12-10", to: "2026-12-15", solution: @sol)
-    @card.log!(kind: "acao", what: "solution.due_on", from: "2026-12-15", to: "2026-12-20", solution: @sol)
-    @card.log!(kind: "acao", what: "solution.starts_on", from: "2026-12-01", to: "2026-12-02", solution: @sol)
-
-    assert_equal 2, solution_payload(@sol.id)[:dueMoved]
-    assert_equal 0, solution_payload(other.id)[:dueMoved]
+  test "subtarefa de ideia leva a ideia de origem e a nota; a ideia usada fica marcada" do
+    sub = @card.children.first
+    cards = payload
+    assert_equal [ @sol.id, [ 9, 8, 7 ] ], cards[sub.id].values_at(:solutionId, :ideaIce)
+    assert_equal [ true, sub.id ], cards[@card.id][:solutions].sole.values_at(:inUse, :subtaskId)
+    assert_equal (Date.current + 5).iso8601, cards[@card.id][:dueOn], "prazo do card vem da subtarefa aberta"
+    assert_not cards[@card.id].key?(:steps)
   end
 
   test "uma consulta só ao histórico para o projeto inteiro" do
@@ -28,7 +24,7 @@ class ProjectSnapshotTest < ActiveSupport::TestCase
     queries = []
     callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("activity_logs") }
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { ProjectSnapshot.new(@project, users(:one)).to_h }
-    # Remarcações de prazo e última atividade dos cards: uma consulta cada, não uma por solução.
-    assert_equal 2, queries.size
+    # Última atividade dos cards: uma consulta, não uma por card ou ideia.
+    assert_equal 1, queries.size
   end
 end

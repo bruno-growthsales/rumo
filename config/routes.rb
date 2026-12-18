@@ -52,12 +52,11 @@ Rails.application.routes.draw do
       patch :dates
       post :cancel
       post :reopen
+      # Caixinha da subtarefa (finaliza ou volta) e ordem das subtarefas irmãs.
+      post :check
+      post :reorder_children
     end
     resources :solutions, only: :create do
-      post :reorder, on: :collection
-    end
-    # Checklist do próprio card.
-    resources :steps, only: :create do
       post :reorder, on: :collection
     end
     resources :comments, only: :create
@@ -68,19 +67,12 @@ Rails.application.routes.draw do
     resources :links, only: :create, controller: :card_links
   end
   resources :comments, only: :destroy
-  resources :steps, only: %i[update destroy] do
-    member do
-      post :toggle
-      post :to_subtask
-    end
-  end
   resource :timer, only: :destroy
   resources :time_entries, only: %i[update destroy]
   resources :card_links, only: :destroy
   resources :solutions, only: %i[update destroy] do
     member do
-      post :toggle
-      post :toggle_step
+      post :use
       post :restore
     end
   end

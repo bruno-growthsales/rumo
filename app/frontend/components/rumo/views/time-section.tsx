@@ -82,7 +82,9 @@ export function TimeSection({ cards }: { cards: Card[] }) {
   const list = cards.map((c) => ({ c, r: byId.get(c.id) })).filter((x): x is { c: Card; r: TimeRow } => !!x.r)
   const d = (n: number | null) => (n == null ? '–' : t('time.days', { days: hoursText(locale, n) }))
 
-  const stageAvg = [0, 1, 2, 3].map((n) => avg(list.map(({ r }) => r.stageDays[n]).filter((v) => v > 0)) ?? 0)
+  // Etapas, lead e cycle: só os cards de cima (subtarefa é marcada direto, sem passar pelas etapas).
+  const tops = list.filter(({ c }) => !c.parentId)
+  const stageAvg = [0, 1, 2, 3].map((n) => avg(tops.map(({ r }) => r.stageDays[n]).filter((v) => v > 0)) ?? 0)
   const slowest = stageAvg.some((v) => v > 0) ? stageAvg.indexOf(Math.max(...stageAvg)) : -1
   const stageRows: Bar[] = stageAvg.map((v, n) => ({
     key: String(n),
@@ -92,8 +94,8 @@ export function TimeSection({ cards }: { cards: Card[] }) {
     strong: n === slowest,
   }))
 
-  const leads = list.map(({ r }) => r.leadDays).filter((v): v is number => v != null)
-  const cycles = list.map(({ r }) => r.cycleDays).filter((v): v is number => v != null)
+  const leads = tops.map(({ r }) => r.leadDays).filter((v): v is number => v != null)
+  const cycles = tops.map(({ r }) => r.cycleDays).filter((v): v is number => v != null)
   const tiles = [
     { k: t('time.lead'), hint: t('time.leadHint'), xs: leads },
     { k: t('time.cycle'), hint: t('time.cycleHint'), xs: cycles },

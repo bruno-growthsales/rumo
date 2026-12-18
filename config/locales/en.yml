@@ -18,15 +18,15 @@ en:
     impact: desired impact
     area: area
     idea_scored: an idea with an ICE score
-    choose_solution: choose the solution to use
-    solutions_owner_due: an owner and a due date for each solution in use
+    choose_solution: use an idea (it becomes a subtask)
+    solutions_owner_due: an owner and a due date for each subtask from an idea
     owner: card owner
     exec_area: executing area
     kpi: KPI
     goal: goal
     measure_start: measurement start
     measure_end: measurement end
-    finish_solutions: finish the solutions in use
+    finish_solutions: finish the subtasks from ideas
     delivery: record the delivery
     measure_over: "reach the end of measurement, on %{date}"
     result: actual result
@@ -73,15 +73,13 @@ en:
     project_created: Project created
     project_removed: Project removed
     card_created: Problem created
-    step_to_subtask: Step turned into a subtask
+    idea_used: The idea became a subtask
     card_canceled: Card canceled
     card_reopened: Card reopened as an Idea
     card_restored: "Card back in %{stage}"
     moved: "Moved to %{stage}"
     idea_removed: Idea removed
-    solution_removed: Solution removed
     idea_restored: Idea restored
-    solution_restored: Solution restored
     profile_saved: Profile saved
     avatar_saved: Photo saved
     avatar_removed: Photo removed

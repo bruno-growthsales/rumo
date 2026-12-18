@@ -28,6 +28,8 @@ export function logText(i18n: I18n, e: LogEntry, stage: (n: number) => string) {
     const keys = (e.from ?? '').split(',').filter(Boolean)
     return { label: t('log.skip'), from: keys.map((k) => t(`req.${k}` as Key)).join(', '), to: e.to ?? t('log.noReason') }
   }
+  // Passo/solução que virou subtarefa: o "de" guarda só o id antigo (não aparece); o título vai como digitado.
+  if (['step.converted', 'step.folded', 'solution.converted', 'step.assignees', 'idea.used', 'idea.returned'].includes(e.what)) return { label, from: '', to: e.to ?? '' }
   // Ligação: código neutro (blocks:fs:2, relates, duplicated_by...) e o título do outro card.
   if (e.what === 'link.created' || e.what === 'link.removed') return { label, from: linkCode(i18n, e.from ?? ''), to: e.to ?? '' }
   // ICE do card vazio: volta a seguir o projeto.

@@ -5,8 +5,8 @@ class UndoTest < ApplicationSystemTestCase
     @project = build_project(admin: users(:one), colaborador: users(:two))
     Current.session = users(:one).sessions.create!
     @card = planned_card(@project)
-    @solution = @card.solutions.first
-    @solution.steps.create!(title: "Configurar o canal", assignee_ids: [ users(:two).id ])
+    # Ideia ainda não usada, com responsável (a usada virou subtarefa).
+    @solution = @card.add_solution!(title: "Planilha compartilhada", impact: 5, confidence: 6, ease: 9, assignee_ids: [ users(:two).id ])
     Current.reset
   end
 
@@ -31,23 +31,23 @@ class UndoTest < ApplicationSystemTestCase
     assert @card.reload.planning?
   end
 
-  test "remove a solução e desfaz pelo aviso, com passos e responsáveis" do
+  test "remove a ideia e desfaz pelo aviso, com responsáveis" do
     sign_in users(:one)
     within("section[aria-label='Planejamento']") { click_on "Pedidos se perdem" }
     assert_text "Pronto para Executando."
-    within("[role=dialog]") { click_on "Canal único" }
-    within("[role=dialog]", text: "Editar solução") do
+    within("[role=dialog]") { find("button span", exact_text: "Planilha compartilhada").click }
+    within("[role=dialog]", text: "Editar ideia") do
       click_on "Remover"
       click_on "Confirmar remoção"
     end
-    assert_text "Solução removida"
+    assert_text "Ideia removida"
     assert @solution.reload.discarded?
 
     undo
-    assert_text "Solução restaurada"
+    assert_text "Ideia restaurada"
     assert_not @solution.reload.discarded?
-    assert_equal [ users(:two) ], @solution.steps.sole.assignees
-    assert_equal %w[solution.removed solution.restored], @card.activity_logs.order(:seq).last(2).map(&:what)
+    assert_equal [ users(:two) ], @solution.assignees
+    assert_equal %w[idea.removed idea.restored], @card.activity_logs.order(:seq).last(2).map(&:what)
   end
 
   private

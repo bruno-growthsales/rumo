@@ -113,13 +113,22 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Pedidos se perdem", @card.reload.title
   end
 
-  test "concluir todos os passos conclui a solução" do
+  test "caixinha da subtarefa finaliza e desmarcar volta para a etapa de antes" do
     sign_in_as users(:one)
-    sol = @card.solutions.first
-    step = sol.steps.create!(title: "Único passo")
-    post toggle_step_solution_path(sol), params: { step_id: step.id }
-    assert sol.reload.done
-    assert_equal "solution.done.on", @card.activity_logs.order(:seq).last.what
+    sub = @card.add_subtask!({ title: "Configurar" }, creator: users(:one))
+    post check_card_path(sub), params: { done: true }, headers: { "X-Rumo-Via" => "card" }
+    assert sub.reload.finished?
+    post check_card_path(sub), params: { done: false }, headers: { "X-Rumo-Via" => "card" }
+    assert sub.reload.idea?
+    assert_equal [ [ "0", "4" ], [ "4", "0" ] ], sub.activity_logs.where(what: "stage").order(:seq).map { [ it.from_value, it.to_value ] }
+    assert_equal %w[card], sub.activity_logs.where(what: "stage").pluck(:via).uniq
+  end
+
+  test "reordena as subtarefas irmãs" do
+    sign_in_as users(:one)
+    a, b, c = %w[A B C].map { @card.add_subtask!({ title: it }, creator: users(:one)) }
+    post reorder_children_card_path(@card), params: { ids: [ c.id, a.id, b.id ] }
+    assert_equal %w[C A B], @card.reload.children.map(&:title) - [ "Canal único" ]
   end
 
   test "página do projeto renderiza com Inertia" do

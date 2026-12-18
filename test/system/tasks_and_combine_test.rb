@@ -54,7 +54,7 @@ class TasksAndCombineTest < ApplicationSystemTestCase
   test "Fazer mostra tarefa sem subtarefas e concluir leva para Finalizado" do
     task = @tasks.cards.create!(title: "Pagar o aluguel", owner: users(:one), due_date: Date.current - 1)
     other = @tasks.cards.create!(title: "Revisar contrato", stage: :planning)
-    other.solutions.create!(title: "Ler cláusulas", assignee_ids: [ users(:one).id ], due_on: Date.current + 3)
+    other.add_subtask!({ title: "Ler cláusulas", owner_id: users(:one).id, due_date: Date.current + 3 }, creator: users(:one))
     sign_in users(:one)
     visit "/projects/#{@tasks.id}/fazer"
     assert_text "Pagar o aluguel"

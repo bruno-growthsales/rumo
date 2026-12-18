@@ -20,12 +20,14 @@ class TimeReportTest < ActiveSupport::TestCase
   def full_cycle
     card = at(0) { @project.cards.create!(title: "Pedidos se perdem", area: @area, owner: users(:one)) }
     sol = at(0) { card.add_solution!(title: "Canal único") }
-    at(1) { sol.update!(in_use: true, assignee_ids: [ users(:two).id ]) }
+    # Usar a ideia cria a subtarefa, com a pessoa da ideia como responsável.
+    at(1) { sol.update!(assignee_ids: [ users(:two).id ]) }
+    sub = at(1) { sol.use! }
     at(2) { card.move_to!(1) }
     at(5) { card.move_to!(2) }
     at(6) { card.move_to!(1) }
     at(7) { card.move_to!(2) }
-    at(9) { sol.toggle_logged!(:done) }
+    at(9) { sub.check!(true) }
     at(10) { card.move_to!(3) }
     at(12) { card.move_to!(4) }
     card
@@ -40,6 +42,7 @@ class TimeReportTest < ActiveSupport::TestCase
     assert_nil r[:idleDays], "card finalizado não fica parado"
 
     summary = report.summary
+    # Só o card de cima: a subtarefa que veio da ideia não entra nas médias.
     assert_equal 12.0, summary[:lead_time][:avg_days]
     assert_includes [ 1, 2 ], summary[:bottleneck][:stage]
   end
@@ -70,7 +73,7 @@ class TimeReportTest < ActiveSupport::TestCase
     assert_equal 4.0, people[users(:one).id]
     # Executando de 5 a 6 e de 7 até concluir a solução no dia 9.
     assert_equal 3.0, people[users(:two).id]
-    assert_equal [ card.id ], report(person_id: users(:two).id).rows.map { it[:card].id }
+    assert_equal [ card.id, card.children.sole.id ], report(person_id: users(:two).id).rows.map { it[:card].id }
   end
 
   test "parado: card aberto sem atividade há X dias" do

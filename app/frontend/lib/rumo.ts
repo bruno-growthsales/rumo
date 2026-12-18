@@ -1,6 +1,6 @@
 // Regras de domínio usadas nas telas. Espelham app/models (Ice, Card, Solution).
 // Funções devolvem chaves; o texto vem de useI18n().
-import type { Card, Color, Decision, IceMode, Member, Project, Solution } from '@/types'
+import type { Card, Color, Decision, IceMode, Member, Project, Solution, Sub } from '@/types'
 import type { I18n, Key } from './i18n'
 
 export const CANCELED = 5
@@ -38,20 +38,20 @@ export const byRankAcross = (modeOf: (c: Card) => IceMode) => (a: { c: Card; s: 
   rankOf(solScore(b.s, modeOf(b.c)), modeOf(b.c)) - rankOf(solScore(a.s, modeOf(a.c)), modeOf(a.c)) || b.s.ice[1] - a.s.ice[1]
 export const byCardRank = (modeOf: (c: Card) => IceMode) => (a: Card, b: Card) => rankOf(cardScore(b, modeOf(b)), modeOf(b)) - rankOf(cardScore(a, modeOf(a)), modeOf(a))
 
-export const used = (c: Card) => c.solutions.filter((s) => s.inUse)
-export const openSols = (c: Card) => used(c).filter((s) => !s.done)
-// Prazo do card: o próprio (modo tarefas) ou o mais próximo das soluções em uso.
-export const dueOf = (c: Card) => {
-  if (c.dueDate) return c.dueDate
-  const list = openSols(c).length ? openSols(c) : used(c)
-  return list.map((s) => s.effectiveDue).filter(Boolean).sort()[0] as string | undefined
-}
-// Mesma regra de Card#progress: passos do card, soluções em uso (os passos delas ou,
-// sem passos, a solução) e subtarefas não canceladas (feitas ao finalizar).
-export const progress = (c: Card): [number, number] => {
-  const parts = [...(c.steps ?? []), ...used(c).flatMap((s) => (s.steps.length ? s.steps : [s]))]
-  return [parts.filter((x) => x.done).length + c.childrenDone, parts.length + c.childrenTotal]
-}
+// Ideias ainda não escolhidas (a usada virou subtarefa).
+export const ideasOf = (c: Card) => c.solutions.filter((s) => !s.inUse)
+// Onde as ideias aparecem: nos problemas até o Planejamento (até decidir); nas tarefas, só com
+// ICE ligado no próprio card (ou se ele já tem ideias).
+export const showsIdeas = (c: Card) => (c.task ? c.iceEnabled === true || ideasOf(c).length > 0 : c.stage < 2)
+// Subtarefas diretas (não canceladas) e as que faltam fazer.
+export const used = (c: Card) => c.subtasks
+export const openSubs = (c: Card) => c.subtasks.filter((s) => !s.done)
+// Prazo que vale (Card#due_on): o do card ou o mais próximo das subtarefas abertas.
+export const dueOf = (c: Card) => c.dueOn ?? undefined
+// Mesma regra de Card#progress: subtarefas não canceladas, feitas ao finalizar.
+export const progress = (c: Card): [number, number] => [c.childrenDone, c.childrenTotal]
+// Nota da subtarefa (a da ideia de origem).
+export const subScore = (s: Sub, mode: IceMode) => (s.ice ? iceScore(s.ice, mode) : 0)
 // Filhos de um card, na ordem do quadro.
 export const childrenOf = (cards: Card[], id: number) => cards.filter((x) => x.parentId === id).sort((a, b) => a.position - b.position || a.id - b.id)
 // Raízes da tela: sem pai ou com o pai fora da lista (filtrado ou cancelado).
@@ -69,19 +69,21 @@ export const ancestorsOf = (cards: Card[], c: Card) => {
   }
   return list
 }
-// No modo tarefas (c.task), a subtarefa está em andamento em qualquer etapa antes de Finalizado.
-export const doingSol = (c: Card, s: Solution) => s.inUse && !s.done && (c.task ? c.stage < 4 : c.stage === 1 || c.stage === 2)
-export const lateSol = (c: Card, s: Solution, today: string) => (c.task || c.stage === 2) && doingSol(c, s) && !!s.effectiveDue && s.effectiveDue < today
+// Subtarefa em andamento: aberta, num card em Planejamento/Executando (tarefas: antes de Finalizado).
+export const doingSub = (c: Card, s: Sub) => !s.done && (c.task ? c.stage < 4 : c.stage === 1 || c.stage === 2)
+export const lateSub = (c: Card, s: Sub, today: string) => (c.task || c.stage === 2) && doingSub(c, s) && !!s.dueOn && s.dueOn < today
 export const missing = (c: Card) => c.requirements.filter((r) => !r.ok)
-export const involves = (s: Solution, id: number) => s.assigneeIds.includes(id) || s.steps.some((st) => st.assigneeIds.includes(id))
+export const involves = (s: Sub, id: number) => s.ownerId === id
 
 // Situações do filtro. Dentro do mesmo tipo vale qualquer um; tipos diferentes se somam.
-export const SITUATIONS: Record<'atrasado' | 'sem' | 'travado' | 'uso' | 'fila', (c: Card, s: Solution, today: string) => boolean> = {
-  atrasado: lateSol,
-  sem: (c, s) => doingSol(c, s) && (!s.assigneeIds.length || !s.effectiveDue),
-  travado: (c, s) => doingSol(c, s) && s.blocked,
-  uso: (c, s) => doingSol(c, s),
-  fila: (c, s) => !s.inUse && !s.done && c.stage < 3,
+// Valem para cada subtarefa (s); "fila" é do card: ideias esperando a decisão.
+export const inQueue = (c: Card) => c.stage < 2 && ideasOf(c).length > 0
+export const SITUATIONS: Record<'atrasado' | 'sem' | 'travado' | 'uso' | 'fila', (c: Card, s: Sub | null, today: string) => boolean> = {
+  atrasado: (c, s, today) => !!s && lateSub(c, s, today),
+  sem: (c, s) => !!s && doingSub(c, s) && (!s.ownerId || !s.dueOn),
+  travado: (c, s) => !!s && doingSub(c, s) && s.blocked,
+  uso: (c, s) => !!s && doingSub(c, s),
+  fila: (c) => inQueue(c),
 }
 
 // Nome da etapa: o personalizado do projeto ou a tradução padrão.
@@ -113,7 +115,7 @@ export type Pending = { id: number; key: 'late' | 'blocked' | 'loose' | 'measure
 // solução ou responsável pelo card); o resto pede mover, planejar ou dar nota,
 // que é de quem participa do card ou gere o projeto (o mesmo que Card#canMove).
 export const canAct = (c: Card, key: Pending['key'], me: number) =>
-  key === 'late' || key === 'blocked' ? c.ownerId === me || openSols(c).some((s) => involves(s, me)) : c.canMove
+  key === 'late' || key === 'blocked' ? c.ownerId === me || openSubs(c).some((s) => involves(s, me)) : c.canMove
 export type QueueScope = 'mine' | 'all'
 // me: só as pendências em que essa pessoa pode agir (fila "Minhas").
 export function pendings(cards: Card[], modeOf: (c: Card) => IceMode, today: string, iceOf: (c: Card) => boolean = () => true, me?: number): Pending[] {
@@ -121,9 +123,11 @@ export function pendings(cards: Card[], modeOf: (c: Card) => IceMode, today: str
   const why = (c: Card): [number, Pending['key'], string?] | null => {
     const mode = modeOf(c)
     const due = dueOf(c)
-    if (c.stage === 2 && due && openSols(c).length && due < today) return [0, 'late', due]
-    if (c.stage === 2 && openSols(c).some((x) => x.blocked)) return [0, 'blocked']
-    if (c.stage === 2 && openSols(c).some((x) => !x.assigneeIds.length || !x.effectiveDue)) return [1, 'loose']
+    // Subtarefa é item da lista do card de cima: só o atraso vira pendência.
+    if (c.parentId) return c.stage < 4 && c.dueDate && c.dueDate < today ? [0, 'late', c.dueDate] : null
+    if (c.stage === 2 && due && openSubs(c).length && due < today) return [0, 'late', due]
+    if (c.stage === 2 && openSubs(c).some((x) => x.blocked)) return [0, 'blocked']
+    if (c.stage === 2 && openSubs(c).some((x) => !x.ownerId || !x.dueOn)) return [1, 'loose']
     if (c.stage === 3 && c.measureEnd && c.measureEnd <= today) return [1, 'measureOver']
     if (c.stage === 2 && !missing(c)) return [2, 'readyMeasure']
     if (c.stage === 1) return missing(c) ? [3, 'planIncomplete'] : [2, 'planReady']

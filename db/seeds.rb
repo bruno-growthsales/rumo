@@ -40,29 +40,33 @@ idea.("Comercial", "Orçamentos demoram dias pra sair", "Fechar mais propostas",
 plan = idea.("Atendimento", "Cada pessoa atende de um jeito", "Atendimento com o mesmo padrão", [ [ "Criar roteiro de primeiro contato", [ 7, 9, 9 ] ] ])
 plan.move_to!(1)
 plan.update!(owner: people[:bia], exec_area: area.("Atendimento"), kpi: "Nota do atendimento, via pesquisa")
+# Usar a ideia cria a subtarefa; dentro dela, subtarefas menores (o antigo "passo").
 sol = plan.solutions.first
-sol.update!(in_use: true, assignee_ids: [ people[:bia].id ])
-sol.steps.create!(title: "Ouvir dez atendimentos", starts_on: d.(6), due_on: d.(10), assignee_ids: [ people[:bia].id ])
-sol.steps.create!(title: "Escrever o roteiro", starts_on: d.(11), due_on: d.(20), assignee_ids: [ people[:bia].id ])
+sol.update!(assignee_ids: [ people[:bia].id ])
+sub = sol.use!
+sub.add_subtask!(title: "Ouvir dez atendimentos", owner_id: people[:bia].id, starts_on: d.(6), due_date: d.(10))
+sub.add_subtask!(title: "Escrever o roteiro", owner_id: people[:bia].id, starts_on: d.(11), due_date: d.(20))
 
 # Executando, com um passo atrasado
 run = idea.("Operações", "Pedidos chegam por quatro canais e se perdem", "Nenhum pedido esquecido", [ [ "Centralizar pedidos em um só canal", [ 9, 9, 7 ] ], [ "Planilha compartilhada", [ 5, 6, 9 ] ] ])
 run.move_to!(1)
 run.update!(owner: people[:ana], exec_area: area.("Operações"), kpi: "Pedidos perdidos por mês, via planilha", goal: "2 ou menos", measure_start: d.(13), measure_end: d.(44))
 main = run.solutions.first
-main.update!(in_use: true, assignee_ids: [ people[:davi].id ], ready_criteria: "Todos os pedidos entram pelo formulário", fallback_plan: "Voltar ao e-mail único")
-main.steps.create!(title: "Mapear os canais atuais", done: true, starts_on: d.(-7), due_on: d.(-4), assignee_ids: [ people[:davi].id ])
-main.steps.create!(title: "Configurar o formulário único", starts_on: d.(-3), due_on: d.(-1), assignee_ids: [ people[:davi].id ])
-main.steps.create!(title: "Avisar os clientes", starts_on: d.(0), due_on: d.(3), assignee_ids: [ people[:ana].id ])
+main.update!(assignee_ids: [ people[:davi].id ], ready_criteria: "Todos os pedidos entram pelo formulário", fallback_plan: "Voltar ao e-mail único", due_on: d.(3))
+sub = main.use!
+sub.add_subtask!(title: "Mapear os canais atuais", owner_id: people[:davi].id, starts_on: d.(-7), due_date: d.(-4)).check!(true)
+sub.add_subtask!(title: "Configurar o formulário único", owner_id: people[:davi].id, starts_on: d.(-3), due_date: d.(-1))
+sub.add_subtask!(title: "Avisar os clientes", owner_id: people[:ana].id, starts_on: d.(0), due_date: d.(3))
 run.reload.move_to!(2)
 
 # Em medição
 meas = idea.("Administrativo", "Cada contrato é escrito do zero", "Contrato pronto mais rápido", [ [ "Adotar um modelo único de contrato", [ 7, 10, 9 ] ] ])
 meas.move_to!(1)
 meas.update!(owner: people[:caio], exec_area: area.("Administrativo"), kpi: "Dias até a assinatura, via contratos", goal: "3 dias ou menos", measure_start: d.(-31), measure_end: d.(-1))
-meas.solutions.first.update!(in_use: true, assignee_ids: [ people[:caio].id ], due_on: d.(-33))
+meas.solutions.first.update!(assignee_ids: [ people[:caio].id ], due_on: d.(-33))
+meas_sub = meas.solutions.first.use!
 meas.reload.move_to!(2)
-meas.solutions.first.update!(done: true)
+meas_sub.check!(true)
 meas.update!(delivery: "Modelo publicado na pasta do time")
 meas.reload.move_to!(3)
 
@@ -70,9 +74,10 @@ meas.reload.move_to!(3)
 fin = idea.("Comercial", "30% dos clientes faltam às reuniões comerciais", "Aumentar a presença e as vendas", [ [ "Enviar lembrete por WhatsApp 24h antes", [ 8, 7, 9 ] ] ])
 fin.move_to!(1)
 fin.update!(owner: people[:caio], exec_area: area.("Comercial"), kpi: "% de presença nas reuniões, via agenda", goal: "85% ou mais", measure_start: d.(-90), measure_end: d.(-60))
-fin.solutions.first.update!(in_use: true, assignee_ids: [ people[:caio].id ], due_on: d.(-92))
+fin.solutions.first.update!(assignee_ids: [ people[:caio].id ], due_on: d.(-92))
+fin_sub = fin.solutions.first.use!
 fin.reload.move_to!(2)
-fin.solutions.first.update!(done: true)
+fin_sub.check!(true)
 fin.update!(delivery: "Lembrete automático ativo")
 fin.reload.move_to!(3)
 fin.update!(result_real: "91%", hit: "hit", learned: "Manter o lembrete e testar um segundo envio 2h antes.")

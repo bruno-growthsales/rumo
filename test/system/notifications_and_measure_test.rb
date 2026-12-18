@@ -12,7 +12,8 @@ class NotificationsAndMeasureTest < ApplicationSystemTestCase
   test "sino separa pendências de novidades e marca como lida só a que foi aberta" do
     Current.session = users(:one).sessions.create!
     @card.move_to!(2)
-    @card.solutions.first.update!(blocked: true)
+    # Predecessora aberta (fim-fim) trava o card em Executando.
+    @project.cards.create!(title: "Contrato", area: @project.areas.first).link_to!(@card, kind: "blocks", dependency: "ff")
     Current.reset
     @card.comments.create!(user: users(:two), body: "@Ana Souza dá uma olhada")
 

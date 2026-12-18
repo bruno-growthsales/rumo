@@ -38,11 +38,8 @@ class ProjectSnapshot
 
   private
     def cards
-      @project.cards.includes(:project, :owner, :comments, :children, { steps: :assignees }, { card_metrics: { metric: :readings } }, { outgoing_links: { to_card: :project }, incoming_links: { from_card: :project } }, solutions: [ :assignees, { steps: :assignees } ]).order(:stage, :position, :id)
+      @project.cards.includes(:project, :owner, :comments, :parent, :source_idea, { children: [ :children, :source_idea, { incoming_links: :from_card } ] }, { card_metrics: { metric: :readings } }, { outgoing_links: { to_card: :project }, incoming_links: { from_card: :project } }, solutions: [ :assignees, :subtask ]).order(:stage, :position, :id)
     end
-
-    # Uma consulta só para o projeto inteiro, em vez de uma por solução.
-    def due_moves = @due_moves ||= @project.activity_logs.due_moves
 
     # Última atualização de status e última atividade de cada card (aba Equipe e selo de saúde).
     def card_ids = @card_ids ||= @project.cards.ids
@@ -62,6 +59,12 @@ class ProjectSnapshot
         measureStart: c.measure_start&.iso8601, measureEnd: c.measure_end&.iso8601, task: @project.tasks?,
         # Período do card (todos os projetos) e o card pai (subtarefas em níveis).
         startsOn: c.starts_on&.iso8601, dueDate: c.due_date&.iso8601, parentId: c.parent_id,
+        # Prazo que vale: o do card ou o mais próximo das subtarefas abertas.
+        dueOn: c.due_on&.iso8601,
+        # Subtarefa que veio de uma ideia: a ideia de origem e a nota dela.
+        solutionId: c.solution_id, ideaIce: c.source_idea&.ice,
+        # Subtarefas diretas (não canceladas), resumidas para as telas que leem só o card (Fazer, filtros, pendências).
+        subtasks: c.live_children.map { |k| subtask(k) },
         childrenDone: c.live_children.count(&:finished?), childrenTotal: c.live_children.size,
         impediments: c.impediments, delivery: c.delivery, evidenceData: c.evidence_data,
         resultReal: c.result_real, hit: c.hit, learned: c.learned, cancelReason: c.cancel_reason,
@@ -77,9 +80,8 @@ class ProjectSnapshot
         estimateHours: c.estimate_hours&.to_f, trackedHours: (tracked.fetch(c.id, 0) / 3600.0).round(2),
         # Ligações com outros cards e as predecessoras que ainda impedem o próximo passo.
         links: c.links.map { |l| link(c, l) }, blockedBy: c.blocked_by.map { |l| linked(l.from_card).merge(type: l.dependency) },
-        solutions: c.solutions.map { |s| solution(s) },
-        # Checklist do próprio card.
-        steps: c.steps.map { |st| step(st) }
+        # Ideias do card (as usadas também, para a nota; inUse marca as que viraram subtarefa).
+        solutions: c.solutions.map { |s| solution(s) }
       }
     end
 
@@ -95,17 +97,18 @@ class ProjectSnapshot
 
     def visible_project_ids = @visible_project_ids ||= @user ? @user.projects.pluck(:id) : []
 
+    def subtask(k)
+      { id: k.id, title: k.title, done: k.finished?, stage: k.stage_number, ownerId: k.owner_id, startsOn: k.starts_on&.iso8601,
+        dueOn: k.due_on&.iso8601, blocked: k.blocked?, ice: k.source_idea&.ice, position: k.position }
+    end
+
     def solution(s)
       {
         id: s.id, title: s.title, ice: s.ice, evidence: s.evidence, position: s.position,
-        inUse: s.in_use, done: s.done, blocked: s.blocked,
+        inUse: s.in_use, subtaskId: s.subtask&.id,
         startsOn: s.starts_on&.iso8601, dueOn: s.due_on&.iso8601,
-        effectiveStart: s.effective_start&.iso8601, effectiveDue: s.effective_due&.iso8601, dueMoved: due_moves.fetch(s.id, 0),
         readyCriteria: s.ready_criteria, fallbackPlan: s.fallback_plan,
-        assigneeIds: s.assignees.map(&:id),
-        steps: s.steps.map { |st| step(st) }
+        assigneeIds: s.assignees.map(&:id)
       }
     end
-
-    def step(st) = { id: st.id, title: st.title, done: st.done, startsOn: st.starts_on&.iso8601, dueOn: st.due_on&.iso8601, assigneeIds: st.assignees.map(&:id) }
 end

@@ -8,16 +8,16 @@
 # - Lead time: da criação até a última entrada em Finalizado (cards finalizados no período).
 # - Cycle time: da primeira entrada em Executando (ou Em medição, se pulou) até Finalizado.
 # - Parado: card aberto sem registro no histórico, comentário nem tempo lançado há X dias.
-# - Por pessoa: os trechos em Executando dos cards em que ela é responsável (pelo card, por
-#   solução em uso ou passo). Quem só responde por soluções para de contar quando todas as
-#   dela ficam concluídas (registro solution.done.on). Cards em paralelo somam.
+# - Por pessoa: os trechos em Executando dos cards em que ela é responsável (pelo card ou por
+#   uma subtarefa). Quem só responde por subtarefas para de contar quando todas as dela
+#   ficam finalizadas (registro de etapa para Finalizado na subtarefa). Cards em paralelo somam.
 # O cronômetro (TimeEntry) entra à parte, em horas lançadas, e serve para o estimado x real.
 class TimeReport
   STAGES = [ 0, 1, 2, 3 ].freeze
   EXECUTING = 2
   STALE_DAYS = 14
   DEFAULT_DAYS = 90
-  LOG_KINDS = %w[created stage solution.done.on solution.done.off].freeze
+  LOG_KINDS = %w[created stage].freeze
   DAY = 86_400.0
 
   attr_reader :from, :to, :now, :stale_days
@@ -53,10 +53,12 @@ class TimeReport
   end
 
   # Resumo para o MCP: médias por etapa (o gargalo é a maior), lead/cycle, parados,
-  # pessoas e estimado x real.
+  # pessoas e estimado x real. Etapas, lead e cycle contam só os cards de cima: subtarefa
+  # (item da lista, marcado direto) não passa pelas etapas e distorceria o gargalo.
   def summary
+    tops = rows.reject { it[:card].parent_id }
     stages = STAGES.map do |n|
-      vals = rows.map { it[:stages][n] }.select(&:positive?)
+      vals = tops.map { it[:stages][n] }.select(&:positive?)
       { stage: n, key: Card::STAGE_KEYS[n], avg_days: days(avg(vals)), median_days: days(median(vals)), cards: vals.size }
     end
     slowest = stages.select { it[:avg_days] }.max_by { it[:avg_days] }
@@ -64,8 +66,8 @@ class TimeReport
       period: { from: from.to_date.iso8601, to: to.to_date.iso8601 },
       stages:,
       bottleneck: slowest&.slice(:stage, :key, :avg_days),
-      lead_time: stat(rows.filter_map { it[:lead] }),
-      cycle_time: stat(rows.filter_map { it[:cycle] }),
+      lead_time: stat(tops.filter_map { it[:lead] }),
+      cycle_time: stat(tops.filter_map { it[:cycle] }),
       stale_after_days: stale_days,
       stale: stale.first(30),
       people: people,
@@ -109,7 +111,7 @@ class TimeReport
     def ids = @ids ||= @projects.map { it.is_a?(Project) ? it.id : it.to_i }
 
     def cards
-      @cards ||= Card.where(project_id: ids).includes(:project, solutions: [ :assignees, { steps: :assignees } ]).order(:id).to_a
+      @cards ||= Card.where(project_id: ids).includes(:project, :children).order(:id).to_a
     end
 
     # Uma consulta para os registros que contam tempo: [card, solução, what, de, para, quando].
@@ -193,17 +195,14 @@ class TimeReport
 
     # Responsáveis => até quando contam (nil = enquanto o card estiver em Executando).
     def responsible(c)
-      by_person = Hash.new { |h, k| h[k] = [] }
-      c.solutions.select(&:in_use).each do |s|
-        ([ s ] + s.steps.to_a).flat_map(&:assignees).uniq.each { by_person[it.id] << s }
-      end
-      list = by_person.to_h { |id, sols| [ id, sols.all?(&:done) ? sols.map { done_at(c, it) }.compact.max : nil ] }
+      by_person = c.live_children.select(&:owner_id).group_by(&:owner_id)
+      list = by_person.to_h { |id, kids| [ id, kids.all?(&:finished?) ? kids.map { finished_at(it) }.compact.max : nil ] }
       list[c.owner_id] = nil if c.owner_id
       list
     end
 
-    # Quando a solução foi concluída pela última vez (o registro mais recente de done.on).
-    def done_at(c, sol) = Array(logs[c.id]).reverse.find { it[1] == sol.id && it[2] == "solution.done.on" }&.last
+    # Quando a subtarefa foi finalizada pela última vez (registro de etapa para Finalizado).
+    def finished_at(card) = Array(logs[card.id]).reverse.find { it[2] == "stage" && it[4] == Card.stages[:finished].to_s }&.last
 
     def avg(vals) = vals.any? ? vals.sum / vals.size : nil
 
