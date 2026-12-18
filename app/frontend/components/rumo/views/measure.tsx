@@ -65,7 +65,7 @@ export function Measure({ cards }: { cards: Card[] }) {
   const ctx = useProject()
   const { t, fmt, range } = ctx.i18n
   const list = cards.filter((c) => c.stage === 3 || c.stage === 4).sort((a, b) => a.stage - b.stage || (a.measureEnd || '').localeCompare(b.measureEnd || ''))
-  if (!list.length) return <Empty>{t('measure.empty')}</Empty>
+  if (!list.length) return <Empty hint={t('emptyState.measure')} action={{ label: t('emptyState.toDo'), href: `${ctx.base}/fazer` }}>{t('measure.empty')}</Empty>
   const now = day(ctx.today)
 
   return (
