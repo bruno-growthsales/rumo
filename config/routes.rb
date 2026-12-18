@@ -66,6 +66,24 @@ Rails.application.routes.draw do
     end
   end
 
+  # Metas da empresa (acima dos projetos). As rotas mais específicas vêm antes de /metas/:id.
+  resources :pillars, path: "metas/pilares", only: %i[create update destroy]
+  resources :metrics, path: "metas/metricas", only: %i[create update destroy] do
+    resources :readings, only: :create, controller: :metric_readings, path: "leituras"
+  end
+  resources :card_metrics, path: "metas/iniciativas", only: %i[create destroy]
+  scope "metas/propostas", controller: :proposals, as: :proposals do
+    post "aceitar", action: :accept, as: :accept
+    post "descartar", action: :discard, as: :discard
+    post "desfazer", action: :undo, as: :undo
+  end
+  resources :objectives, path: "metas", only: %i[index show create update destroy]
+
+  # Leituras de métricas por integração (token pessoal, o mesmo do MCP)
+  namespace :api do
+    post "metrics/:metric_id/readings", to: "metric_readings#create", as: :metric_readings
+  end
+
   # MCP para assistentes de IA (token pessoal em Configurações › Perfil)
   match "mcp", to: "mcp#create", via: %i[get post delete]
   resources :api_tokens, only: %i[create destroy]

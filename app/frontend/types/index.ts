@@ -175,3 +175,55 @@ export type CommentEntry = { id: number; body: string; at: string; userId: numbe
 export type CardHistory = { logs: LogEntry[]; comments: CommentEntry[] }
 
 export type View = 'quadro' | 'decidir' | 'fazer' | 'medir' | 'bi'
+
+// Metas da empresa (/metas). Chaves e valores neutros; o cliente traduz.
+export type ObjectiveStatus = 'on_track' | 'at_risk' | 'off_track' | 'done'
+export type Proposal = { proposed: boolean; batchId: string | null }
+
+export type MetricStats = Proposal & {
+  id: number
+  name: string
+  unit: string | null
+  objectiveId: number | null
+  parentId: number | null
+  direction: 'up' | 'down'
+  startValue: number
+  targetValue: number
+  currentValue: number
+  startOn: string | null
+  dueOn: string | null
+  lastReadOn: string | null
+  progress: number
+  remaining: number
+  reached: boolean
+  requiredPace: number | null
+  currentPace: number | null
+  projection: string | null
+  onPace: boolean
+}
+
+export type Initiative = Proposal & { linkId: number; cardId: number; title: string; project: { id: number; name: string }; stage: number; stageName: string }
+
+export type MetricPanel = MetricStats & { series: { date: string; value: number }[]; initiatives: Initiative[]; hiddenInitiatives: number }
+
+export type ObjectiveBrief = Proposal & {
+  id: number
+  title: string
+  pillar: { id: number; name: string } | null
+  owner: { id: number; name: string } | null
+  dueOn: string | null
+  status: ObjectiveStatus
+  progress: number | null
+  keyResults: MetricStats[]
+}
+
+export type StrategyLogEntry = { seq: number; at: string; by: string; what: string; subject: string; label: string | null; from: string | null; to: string | null; via: string | null }
+
+export type ObjectivePanel = ObjectiveBrief & { metrics: MetricPanel[]; idleLevers: { id: number; name: string }[]; history: StrategyLogEntry[] }
+
+export type StrategyOverview = {
+  canEdit: boolean
+  pillars: { id: number; name: string; objectives: ObjectiveBrief[] }[]
+  withoutPillar: ObjectiveBrief[]
+  pendingBatches: { batchId: string | null; count: number; at: string }[]
+}

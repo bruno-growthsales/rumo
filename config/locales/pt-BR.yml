@@ -108,12 +108,36 @@ pt-BR:
     smtp_removed: "Configuração de e-mail removida: vale a das variáveis de ambiente, se houver"
     smtp_test_sent: "E-mail de teste enviado para %{email}"
     smtp_test_failed: "O e-mail de teste não foi enviado. Confira servidor, porta, usuário e senha. Erro: %{error}"
+    not_found: Não encontrado
+    objective_removed: Objetivo removido
+    pillar_removed: Pilar removido
+    metric_removed: Métrica removida
+    reading_recorded: Leitura registrada
+    proposal_accepted: Proposta aceita
+    proposal_discarded: Proposta descartada
+    batch_undone:
+      one: "Lote desfeito: 1 item removido"
+      other: "Lote desfeito: %{count} itens removidos"
   errors:
     api_token_name: Dê um nome ao token
     project_name: Dê um nome ao projeto
   activerecord:
     errors:
       models:
+        objective:
+          attributes:
+            base:
+              has_readings: Tem métrica com leituras; os números ficam no histórico
+            owner:
+              not_member: não faz parte de nenhum projeto
+        metric:
+          attributes:
+            base:
+              has_readings: Métrica com leituras não pode ser removida
+        metric_reading:
+          attributes:
+            read_on:
+              in_future: não pode ser no futuro
         card:
           attributes:
             base:
@@ -131,6 +155,22 @@ pt-BR:
             password_challenge:
               invalid: não confere
     attributes:
+      pillar:
+        name: Nome do pilar
+      objective:
+        title: Objetivo
+        owner: Dono
+        status: Situação
+      metric:
+        name: Nome da métrica
+        unit: Unidade
+        start_value: Valor de partida
+        target_value: Alvo
+        parent: Métrica-mãe
+        direction: Direção
+      metric_reading:
+        value: Valor
+        read_on: Data
       user:
         password_challenge: Senha atual
         avatar_initials: Iniciais do avatar

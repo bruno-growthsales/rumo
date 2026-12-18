@@ -40,7 +40,7 @@ export const en: Messages = {
   },
   nav: {
     combine: 'Choose projects…', combined: '{count} projects', combineTitle: 'Projects on the same board', combineHint: 'Check the projects shown together. The choice is kept until you change it.', combineApply: 'Show together', combineAll: 'All', combinePick: 'Check at least one project', newTask: 'New task',
-    home: 'Rumo, home', project: 'Project', newProject: 'New project…', allProjects: 'All projects', screens: 'Screens', board: 'Board', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI',
+    home: 'Rumo, home', goals: 'Goals', project: 'Project', newProject: 'New project…', allProjects: 'All projects', screens: 'Screens', board: 'Board', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI',
     settings: 'Settings', account: "{name}'s account", profile: 'Profile', notifications: 'Notifications', signOut: 'Sign out', newProblem: 'New problem',
     theme: 'Theme', light: 'Light', dark: 'Dark', system: 'System', language: 'Language', auto: 'Automatic',
   },
@@ -152,7 +152,7 @@ export const en: Messages = {
     step: { done: { on: 'Step done', off: 'Step reopened' } },
     usage: { in_use: 'in use', queued: 'queued' },
     empty: 'empty',
-    via: { mcp: 'MCP (AI)', board: 'Board', list: 'List', card: 'Card', quick: 'Quick view', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI', queue: 'To-dos', new_problem: 'New problem', mobile: 'Mobile', import: 'Import' },
+    via: { mcp: 'MCP (AI)', board: 'Board', list: 'List', card: 'Card', quick: 'Quick view', decide: 'Decide', do: 'Do', measure: 'Measure', bi: 'BI', queue: 'To-dos', new_problem: 'New problem', mobile: 'Mobile', import: 'Import', strategy: 'Goals', api: 'API' },
     system: 'System',
   },
   notices: {
@@ -182,6 +182,45 @@ export const en: Messages = {
   },
   invitations: { title: 'Invitations for you', hint: 'You only join the project if you accept.', from: '{inviter} invited you to {project}.', to: 'You were invited to {project}.', accept: 'Accept', decline: 'Decline', acceptIn: 'Accept invitation to {project}', declineIn: 'Decline invitation to {project}' },
   projectNew: { title: 'New project', subtitle: 'Pick a template to start with the right areas. You can change it later.', name: 'Project name', template: 'Template', create: 'Create project' },
+  strategy: {
+    title: 'Company goals', subtitle: 'Where the company wants to get and what is moving each number.', readOnly: 'Only the people in charge of strategy edit the goals.',
+    empty: 'No objectives yet.', emptyEdit: 'Create a pillar (e.g. Growth) and the company\'s first objective.',
+    status: { on_track: 'On track', at_risk: 'At risk', off_track: 'Off track', done: 'Done' },
+    pillar: { add: 'New pillar', name: 'Pillar name', none: 'No pillar', rename: 'Rename pillar {name}', remove: 'Remove pillar {name}', removeConfirm: 'Remove the pillar {name}? Its objectives stay, without a pillar.' },
+    objective: {
+      add: 'New objective', titleLabel: 'Objective', titleHint: 'E.g. 1,000 paying customers by Dec 2027', owner: 'Owner', noOwner: 'No owner', due: 'Due', noDue: 'No due date',
+      status: 'Status', pillar: 'Pillar', remove: 'Remove objective', removeConfirm: 'Remove this objective and its metrics?', back: 'All goals', progress: '{pct}% of the way', noMetric: 'No metric yet',
+    },
+    metric: {
+      title: 'Metrics', add: 'New metric', addLever: 'New lever', name: 'Name', nameHint: 'E.g. Paying customers', unit: 'Unit', unitHint: 'customers, %, $', start: 'Start', target: 'Target', startOn: 'Since', due: 'Due',
+      direction: 'Direction', up: 'Higher is better', down: 'Lower is better', parent: 'Lever of', main: 'Main metric of the objective', remove: 'Remove metric {name}', removeConfirm: 'Remove the metric {name}?',
+      now: 'Now', of: 'of {target}', remaining: 'To go', reached: 'Target reached', needPace: 'Required pace', currentPace: 'Current pace', perWeek: '{value}/week', projection: 'Gets there on',
+      never: 'Won\'t get there at this pace', fewReadings: 'Not enough readings', noDue: 'Set a due date', onPace: 'Gets there before the due date', offPace: 'Misses the due date', levers: 'Levers',
+      noReadings: 'No readings yet.', chart: '{name} over time: {first} to {last}', ideal: 'Path to the target', empty: 'This objective has no metric yet. Start with the number that shows it was reached.',
+      edit: 'Edit {name}',
+    },
+    reading: { record: 'Record reading', value: 'Value', date: 'Date', save: 'Record', hint: 'Readings are never edited: to fix one, record again for the same date.', last: 'Last reading on {date}' },
+    initiative: {
+      title: 'Initiatives', none: 'No initiative moves this lever.', link: 'Link card', pick: 'Search card…', unlink: 'Unlink {title}',
+      hidden: { one: '1 more initiative in a project you can\'t access', other: '{count} more initiatives in projects you can\'t access' },
+    },
+    idle: { title: 'Levers without initiatives', hint: 'No card promises to move these numbers.' },
+    proposal: {
+      badge: 'Proposed', accept: 'Accept', discard: 'Discard', title: 'AI proposals', hint: 'Items created by AI stay marked until someone accepts or discards them.',
+      batch: { one: 'Batch {id}: 1 item', other: 'Batch {id}: {count} items' }, noBatch: 'no batch', acceptAll: 'Accept batch', undo: 'Undo batch', undoConfirm: 'Remove the items of this batch that are still proposed?',
+    },
+    history: { title: 'History', empty: 'No changes yet.' },
+    log: {
+      objective: { created: 'Objective created', proposed: 'Objective proposed', accepted: 'Objective accepted', removed: 'Objective removed', field: { title: 'Objective', pillar_id: 'Pillar', owner_id: 'Owner', due_on: 'Due', status: 'Status' } },
+      metric: {
+        created: 'Metric created', proposed: 'Metric proposed', accepted: 'Metric accepted', removed: 'Metric removed',
+        field: { name: 'Name', unit: 'Unit', start_value: 'Start', target_value: 'Target', start_on: 'Since', due_on: 'Due', direction: 'Direction', parent_id: 'Lever of', objective_id: 'Objective' },
+      },
+      card_metric: { created: 'Initiative linked', proposed: 'Initiative proposed', accepted: 'Initiative accepted', removed: 'Initiative unlinked' },
+      pillar: { created: 'Pillar created', removed: 'Pillar removed', field: { name: 'Pillar name' } },
+      reading: { recorded: 'Reading recorded' },
+    },
+  },
   templates: { tasks: 'Tasks', company: 'Company', digital_product: 'Digital product', event: 'Event', campaign: 'Campaign', blank: 'Blank' },
   settings: {
     title: 'Settings', sections: 'Sections',
