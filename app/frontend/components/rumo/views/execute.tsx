@@ -13,6 +13,7 @@ import { Segmented } from '../segmented'
 import { Empty } from '../bits'
 import { Faces } from '../person'
 import { peopleOf, useProject } from '../context'
+import { RunningTimer, TimerButton } from '../time'
 
 type Item = { c: Card; s: Solution }
 type Order = 'prioridade' | 'prazo' | 'hoje'
@@ -98,7 +99,7 @@ export function Execute({ cards }: { cards: Card[] }) {
           <span className="hidden sm:block"><Faces people={peopleOf(ctx, c.ownerId ? [c.ownerId] : [])} need size="md" /></span>
           <span className="hidden sm:block" />
           <span className={cn('col-start-2 row-start-2 text-sm sm:col-auto sm:row-auto', late || !c.dueDate || !c.ownerId ? 'text-danger-2' : 'text-ink-3')}>{txt}</span>
-          <span className="hidden sm:block" />
+          <span className="col-start-3 row-start-1 sm:col-auto sm:row-auto"><TimerButton card={c} /></span>
         </div>
       </section>
     )
@@ -173,6 +174,7 @@ export function Execute({ cards }: { cards: Card[] }) {
               <Button variant="ghost" size="sm" onClick={() => ctx.openCard(c.id)}>
                 {t('execute.openCard')}
               </Button>
+              <TimerButton card={c} />
               {c.canEdit && (
                 <Button variant="ghost" size="sm" onClick={() => api.toggle(s.id, 'blocked', 'do')}>
                   {s.blocked ? <><LockOpen /> {t('execute.unblock')}</> : <><Lock /> {t('execute.blockedBtn')}</>}
@@ -202,6 +204,7 @@ export function Execute({ cards }: { cards: Card[] }) {
           options={[...(ctx.ice ? [['prioridade', t('execute.priority')] as [Order, string]] : []), ['prazo', t('execute.due')], ['hoje', `${t('execute.today')} ${agenda.length + looseToday.length}`]]}
           onChange={setOrder}
         />
+        <RunningTimer />
         <div className="flex items-center gap-2">
           <Switch id="so-minhas" checked={mine} onCheckedChange={setMine} />
           <Label htmlFor="so-minhas">{t('execute.mine')}</Label>

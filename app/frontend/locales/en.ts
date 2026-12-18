@@ -149,6 +149,7 @@ export const en: Messages = {
     field: {
       parent_id: 'Parent card', starts_on: 'Start',
       ice_enabled: 'Card ICE',
+      estimate_hours: 'Estimate (h)',
       due_date: 'Due date', title: 'Problem', impact: 'Desired impact', area_id: 'Area', owner_id: 'Card owner', exec_area_id: 'Executing area', measure_start: 'Measurement start',
       measure_end: 'Measurement end', kpi: 'KPI', goal: 'Goal', pivot: 'If we miss the goal', result_real: 'Actual result', hit: 'Goal hit?', impediments: 'Impediments',
       delivery: 'Delivery', evidence_data: 'Evidence', learned: 'Lesson learned', cancel_reason: 'Cancel reason',
@@ -280,5 +281,18 @@ export const en: Messages = {
   shortcuts: {
     title: 'Keyboard shortcuts', description: 'They work outside text fields.', page: 'On this screen', screens: 'Screens', general: 'General',
     help: 'Show shortcuts', goTo: 'Go to {screen}', search: 'Search and filter', newCard: 'New card', pending: 'Resolve pending items', command: 'Find a card, solution or screen',
+  },
+  time: {
+    start: 'Start timer on {title}', stop: 'Stop timer on {title}', running: 'Timer running', on: 'Timer on {title}',
+    tracked: '{hours} h logged', hours: '{hours} h', estimate: 'Estimate', estimateHours: 'Estimate in hours', ofEstimate: 'of {hours} h estimated',
+    log: 'Log time', entries: 'Logged time', date: 'Date', from: 'From', to: 'To', note: 'Note (optional)', save: 'Save time', update: 'Save change',
+    edit: 'Edit entry', remove: 'Remove entry', sources: { timer: 'timer', manual: 'manual' },
+    section: 'Time', sectionNote: 'Taken from the history, no timer needed', period: 'Time period', lastDays: '{count} days',
+    stageAvg: 'Average time per stage', stageNote: 'Days in each stage, going back included', bottleneck: 'bottleneck', days: '{days} d',
+    lead: 'Lead time', leadHint: 'From creation to Finished', cycle: 'Cycle time', cycleHint: 'From Executing to Finished', median: 'median {days} d',
+    finished: { one: '1 finished in the period', other: '{count} finished in the period' }, noFinished: 'None finished in the period',
+    stale: 'Stale', staleNote: 'Open with no activity for {days} days or more', noStale: 'No stale cards.',
+    people: 'Time per person', peopleNote: 'Days in Executing as the one responsible, and logged hours', execDays: '{days} d executing', noPeople: 'Nobody with time in the period.',
+    estimates: 'Estimated vs actual', estimatesNote: 'Estimated and logged hours per card', noEstimates: 'No card has an estimate.', estimated: 'Estimated', real: 'Logged',
   },
 }

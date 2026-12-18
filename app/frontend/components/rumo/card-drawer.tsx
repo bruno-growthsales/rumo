@@ -18,6 +18,7 @@ import { Faces, PeoplePicker } from './person'
 import { Checkbox } from '@/components/ui/checkbox'
 import { logText, viaText } from './log-text'
 import { areaName, peopleOf, useProject } from './context'
+import { CardTime } from './time'
 
 // Clicar no aviso (ex.: "Desfazer") não fecha o painel.
 const keepForToast = (e: { target: EventTarget | null; preventDefault: () => void }) => {
@@ -413,6 +414,8 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                   <DateRange pill name={f('period')} start={c.startsOn} end={c.dueDate} late={stage < 4 && !!c.dueDate && c.dueDate < ctx.today} onChange={c.canEdit && !canceled && !task ? (a, b) => api.updateCard(c.id, { starts_on: a, due_date: b }, ctx.via) : undefined} />
                 </span>}
               </div>
+              {/* Cronômetro, horas lançadas e estimativa. */}
+              <CardTime card={c} entries={history.timeEntries} />
 
               {canceled && <p className="rounded-xl border bg-paper-2 p-4 text-sm text-ink-3">{t('card.canceled', { reason: c.cancelReason })}</p>}
 

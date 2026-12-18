@@ -149,6 +149,7 @@ export const es: Messages = {
     field: {
       parent_id: 'Tarjeta padre', starts_on: 'Inicio',
       ice_enabled: 'ICE de la tarjeta',
+      estimate_hours: 'Estimación (h)',
       due_date: 'Plazo', title: 'Problema', impact: 'Impacto deseado', area_id: 'Área', owner_id: 'Responsable de la tarjeta', exec_area_id: 'Área que ejecuta', measure_start: 'Inicio de la medición',
       measure_end: 'Fin de la medición', kpi: 'KPI', goal: 'Meta', pivot: 'Si no se cumple la meta', result_real: 'Resultado real', hit: '¿Se cumplió?', impediments: 'Impedimentos',
       delivery: 'Entrega realizada', evidence_data: 'Evidencias', learned: 'Aprendizaje', cancel_reason: 'Motivo de cancelación',
@@ -280,5 +281,18 @@ export const es: Messages = {
   shortcuts: {
     title: 'Atajos de teclado', description: 'Funcionan fuera de los campos de texto.', page: 'En esta pantalla', screens: 'Pantallas', general: 'General',
     help: 'Mostrar los atajos', goTo: 'Ir a {screen}', search: 'Buscar y filtrar', newCard: 'Nueva tarjeta', pending: 'Resolver pendientes', command: 'Buscar tarjeta, solución o pantalla',
+  },
+  time: {
+    start: 'Iniciar cronómetro en {title}', stop: 'Detener cronómetro de {title}', running: 'Cronómetro en marcha', on: 'Cronómetro en {title}',
+    tracked: '{hours} h registradas', hours: '{hours} h', estimate: 'Estimación', estimateHours: 'Estimación en horas', ofEstimate: 'de {hours} h estimadas',
+    log: 'Registrar horas', entries: 'Horas registradas', date: 'Fecha', from: 'Desde', to: 'Hasta', note: 'Nota (opcional)', save: 'Guardar horas', update: 'Guardar cambio',
+    edit: 'Editar registro', remove: 'Eliminar registro', sources: { timer: 'cronómetro', manual: 'manual' },
+    section: 'Tiempo', sectionNote: 'Sacado del historial, sin necesidad de cronómetro', period: 'Período del tiempo', lastDays: '{count} días',
+    stageAvg: 'Tiempo medio por etapa', stageNote: 'Días en cada etapa, idas y vueltas incluidas', bottleneck: 'cuello de botella', days: '{days} d',
+    lead: 'Lead time', leadHint: 'De la creación a Finalizado', cycle: 'Cycle time', cycleHint: 'De Ejecutando a Finalizado', median: 'mediana {days} d',
+    finished: { one: '1 finalizada en el período', other: '{count} finalizadas en el período' }, noFinished: 'Ninguna finalizada en el período',
+    stale: 'Paradas', staleNote: 'Abiertas sin actividad hace {days} días o más', noStale: 'Ninguna tarjeta parada.',
+    people: 'Horas por persona', peopleNote: 'Días en Ejecutando como responsable y horas registradas', execDays: '{days} d en ejecución', noPeople: 'Nadie con tiempo en el período.',
+    estimates: 'Estimado vs real', estimatesNote: 'Horas estimadas y registradas por tarjeta', noEstimates: 'Ninguna tarjeta con estimación.', estimated: 'Estimado', real: 'Registrado',
   },
 }
