@@ -159,6 +159,7 @@ export const ptBR = {
     field: {
       parent_id: 'Card pai', starts_on: 'Início',
       ice_enabled: 'ICE do card',
+      estimate_hours: 'Estimativa (h)',
       due_date: 'Prazo', title: 'Problema', impact: 'Impacto desejado', area_id: 'Área', owner_id: 'Responsável pelo card', exec_area_id: 'Área que executa', measure_start: 'Início da medição',
       measure_end: 'Fim da medição', kpi: 'KPI', goal: 'Meta', pivot: 'Se não bater a meta', result_real: 'Resultado real', hit: 'Atingimento', impediments: 'Impedimentos',
       delivery: 'Entrega realizada', evidence_data: 'Evidências', learned: 'Aprendizado', cancel_reason: 'Motivo do cancelamento',
@@ -290,5 +291,18 @@ export const ptBR = {
   shortcuts: {
     title: 'Atalhos de teclado', description: 'Funcionam fora de campos de texto.', page: 'Nesta tela', screens: 'Telas', general: 'Geral',
     help: 'Mostrar os atalhos', goTo: 'Ir para {screen}', search: 'Buscar e filtrar', newCard: 'Novo card', pending: 'Resolver pendências', command: 'Buscar card, solução ou tela',
+  },
+  time: {
+    start: 'Ligar cronômetro em {title}', stop: 'Parar cronômetro de {title}', running: 'Cronômetro ligado', on: 'Cronômetro em {title}',
+    tracked: '{hours} h lançadas', hours: '{hours} h', estimate: 'Estimativa', estimateHours: 'Estimativa em horas', ofEstimate: 'de {hours} h estimadas',
+    log: 'Lançar horas', entries: 'Horas lançadas', date: 'Data', from: 'Das', to: 'Até', note: 'Nota (opcional)', save: 'Salvar horas', update: 'Salvar mudança',
+    edit: 'Editar registro', remove: 'Remover registro', sources: { timer: 'cronômetro', manual: 'manual' },
+    section: 'Tempo', sectionNote: 'Tirado do histórico, sem precisar de cronômetro', period: 'Período do tempo', lastDays: '{count} dias',
+    stageAvg: 'Tempo médio por etapa', stageNote: 'Dias em cada etapa, voltas incluídas', bottleneck: 'gargalo', days: '{days} d',
+    lead: 'Lead time', leadHint: 'Da criação ao Finalizado', cycle: 'Cycle time', cycleHint: 'Do Executando ao Finalizado', median: 'mediana {days} d',
+    finished: { one: '1 finalizado no período', other: '{count} finalizados no período' }, noFinished: 'Nenhum finalizado no período',
+    stale: 'Parados', staleNote: 'Abertos sem atividade há {days} dias ou mais', noStale: 'Nenhum card parado.',
+    people: 'Horas por pessoa', peopleNote: 'Dias em Executando como responsável e horas lançadas', execDays: '{days} d em execução', noPeople: 'Ninguém com tempo no período.',
+    estimates: 'Estimado x real', estimatesNote: 'Horas estimadas e lançadas por card', noEstimates: 'Nenhum card com estimativa.', estimated: 'Estimado', real: 'Lançado',
   },
 } as const

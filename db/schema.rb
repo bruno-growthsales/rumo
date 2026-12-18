@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -33,6 +33,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_150000) do
     t.index ["actor_id"], name: "index_activity_logs_on_actor_id"
     t.index ["card_id"], name: "index_activity_logs_on_card_id"
     t.index ["project_id", "seq"], name: "index_activity_logs_on_project_id_and_seq", unique: true
+    t.index ["project_id", "what"], name: "index_activity_logs_on_project_id_and_what"
     t.index ["project_id"], name: "index_activity_logs_on_project_id"
     t.index ["solution_id"], name: "index_activity_logs_on_solution_id"
   end
@@ -136,6 +137,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_150000) do
     t.boolean "ice_enabled"
     t.bigint "parent_id"
     t.date "starts_on"
+    t.decimal "estimate_hours", precision: 7, scale: 2
     t.index ["area_id"], name: "index_cards_on_area_id"
     t.index ["creator_id"], name: "index_cards_on_creator_id"
     t.index ["exec_area_id"], name: "index_cards_on_exec_area_id"
@@ -341,6 +343,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_150000) do
     t.index ["seq"], name: "index_strategy_logs_on_seq", unique: true
   end
 
+  create_table "time_entries", force: :cascade do |t|
+    t.bigint "card_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "started_at", null: false
+    t.datetime "ended_at"
+    t.string "source", default: "timer", null: false
+    t.string "via"
+    t.string "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["card_id", "started_at"], name: "index_time_entries_on_card_id_and_started_at"
+    t.index ["card_id"], name: "index_time_entries_on_card_id"
+    t.index ["user_id"], name: "index_time_entries_on_user_id"
+    t.index ["user_id"], name: "index_time_entries_one_running_per_user", unique: true, where: "(ended_at IS NULL)"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email_address", null: false
     t.string "password_digest", null: false
@@ -397,4 +415,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_150000) do
   add_foreign_key "smtp_settings", "users", column: "updated_by_id", on_delete: :nullify
   add_foreign_key "solutions", "cards"
   add_foreign_key "steps", "solutions"
+  add_foreign_key "time_entries", "cards"
+  add_foreign_key "time_entries", "users"
 end

@@ -4,6 +4,7 @@ import type { Filter } from '@/components/rumo/filter-bar'
 import { DECISIONS, day, decision, doingSol, lateSol, nota, solScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { useProject } from '../context'
+import { TimeSection } from './time-section'
 
 type Row = { key: string; label: string; ok: number; late: number; on?: boolean; onClick?: () => void }
 type Props = { cards: Card[]; filters: Filter[]; onFilters: (f: Filter[]) => void; onDrill: (f: Filter[], to: View) => void }
@@ -279,6 +280,8 @@ export function Bi({ cards, filters, onFilters, onDrill }: Props) {
         )}
       </section>
       </div>
+
+      <TimeSection cards={cards} />
     </div>
   )
 }

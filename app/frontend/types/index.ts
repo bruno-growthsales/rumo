@@ -50,7 +50,25 @@ export type SharedProps = {
   projects?: { id: number; name: string }[]
   notifications?: Notice[]
   invitations?: Invitation[]
+  // Cronômetro aberto de quem está logado (um por pessoa).
+  timer?: RunningTimer | null
 }
+
+export type RunningTimer = { id: number; cardId: number; cardTitle: string; projectId: number; startedAt: string }
+export type TimeEntry = { id: number; cardId: number; userId: number; startedAt: string; endedAt: string | null; source: 'timer' | 'manual'; via: string | null; note: string | null; seconds: number }
+// Tempo tirado do histórico (TimeReport): uma linha por card; o BI soma as que passam nos filtros.
+export type TimeRow = {
+  id: number
+  stageDays: number[]
+  leadDays: number | null
+  cycleDays: number | null
+  idleDays: number | null
+  trackedHours: number
+  totalHours: number
+  estimateHours: number | null
+  people: { id: number; execDays: number; trackedHours: number }[]
+}
+export type TimeReport = { from: string; to: string; days: number; staleDays: number; rows: TimeRow[] }
 
 // Convite pendente de quem está logado: só o projeto e quem convidou.
 export type Invitation = { id: number; projectName: string; inviterName: string | null }
@@ -132,6 +150,9 @@ export type Card = {
   // ICE que vale para o card; iceEnabled: a escolha do próprio card (null segue o projeto).
   ice: boolean
   iceEnabled: boolean | null
+  // Horas estimadas e lançadas (cronômetro e manuais).
+  estimateHours: number | null
+  trackedHours: number
   solutions: Solution[]
   // Ligações com outros cards e as predecessoras que ainda impedem o próximo passo.
   links: CardLink[]
@@ -188,7 +209,7 @@ export type LogEntry = {
 }
 
 export type CommentEntry = { id: number; body: string; at: string; userId: number; userName: string; mine: boolean }
-export type CardHistory = { logs: LogEntry[]; comments: CommentEntry[] }
+export type CardHistory = { logs: LogEntry[]; comments: CommentEntry[]; timeEntries?: TimeEntry[] }
 
 export type View = 'quadro' | 'decidir' | 'fazer' | 'medir' | 'bi'
 

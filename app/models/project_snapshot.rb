@@ -43,6 +43,9 @@ class ProjectSnapshot
     # Uma consulta só para o projeto inteiro, em vez de uma por solução.
     def due_moves = @due_moves ||= @project.activity_logs.due_moves
 
+    # Horas lançadas por card (cronômetro e manuais), numa consulta só.
+    def tracked = @tracked ||= TimeEntry.joins(:card).where(cards: { project_id: @project.id }).seconds_by_card
+
     def card(c)
       {
         id: c.id, projectId: c.project_id, stage: c.stage_number, position: c.position, title: c.title, impact: c.impact,
@@ -61,6 +64,8 @@ class ProjectSnapshot
         canMove: @permission.can_move?(c),
         # ice: vale para o card (o dele ou o do projeto); iceEnabled: a escolha do card (nil segue o projeto).
         ice: c.ice?, iceEnabled: c.ice_enabled,
+        # Estimado x real (horas lançadas).
+        estimateHours: c.estimate_hours&.to_f, trackedHours: (tracked.fetch(c.id, 0) / 3600.0).round(2),
         # Ligações com outros cards e as predecessoras que ainda impedem o próximo passo.
         links: c.links.map { |l| link(c, l) }, blockedBy: c.blocked_by.map { |l| linked(l.from_card).merge(type: l.dependency) },
         solutions: c.solutions.map { |s| solution(s) }

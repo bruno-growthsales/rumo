@@ -140,6 +140,8 @@ Para no dejar el token en el comando, usa un `.mcp.json` en el proyecto y export
 
 Herramientas: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`.
 
+Tiempo: `get_time_report` (días por etapa, lead y cycle time, tarjetas paradas y tiempo por persona, todo sacado del historial), `start_timer` y `stop_timer` (cronómetro opcional, uno abierto por persona).
+
 ## Configuración
 
 Todo se configura con variables de entorno, sin secretos en el repositorio (`config/credentials.yml.enc` y `*.key` se ignoran). Consulta [`.env.example`](.env.example): en producción necesitas como mínimo `SECRET_KEY_BASE` (`bin/rails secret`) y `DATABASE_URL`; `APP_HOST` y `SMTP_*` activan los correos. Deploy con Docker o [Kamal](https://kamal-deploy.org): consulta [docs/deploy.md](docs/deploy.md) (en inglés).

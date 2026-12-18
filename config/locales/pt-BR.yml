@@ -120,6 +120,10 @@ pt-BR:
     batch_undone:
       one: "Lote desfeito: 1 item removido"
       other: "Lote desfeito: %{count} itens removidos"
+    timer_started: Cronômetro ligado
+    timer_stopped: Cronômetro parado
+    time_saved: Tempo registrado
+    time_removed: Registro de tempo removido
   errors:
     api_token_name: Dê um nome ao token
     project_name: Dê um nome ao projeto
@@ -163,15 +167,26 @@ pt-BR:
           attributes:
             role:
               last_admin: precisa de pelo menos um administrador
+        time_entry:
+          attributes:
+            ended_at:
+              before_start: não pode ser antes do início
+            user:
+              not_member: não faz parte do projeto
         user:
           attributes:
             password_challenge:
               invalid: não confere
     attributes:
+      time_entry:
+        started_at: Início
+        ended_at: Fim
+        note: Nota
       card:
         parent: Card pai
         starts_on: Início
         due_date: Prazo
+        estimate_hours: Estimativa de horas
       card_link:
         to_card: Card ligado
         lag_days: Folga em dias

@@ -56,9 +56,14 @@ Rails.application.routes.draw do
       post :reorder, on: :collection
     end
     resources :comments, only: :create
+    # Cronômetro e horas lançadas no card.
+    resource :timer, only: :create
+    resources :time_entries, only: :create
     resources :links, only: :create, controller: :card_links
   end
   resources :comments, only: :destroy
+  resource :timer, only: :destroy
+  resources :time_entries, only: %i[update destroy]
   resources :card_links, only: :destroy
   resources :solutions, only: %i[update destroy] do
     member do
