@@ -101,10 +101,13 @@ export type Solution = {
   assigneeIds: number[]
 }
 
+// 5 Porquês: um por quê da cadeia (position 0-4); root marca a causa raiz.
+export type Why = { id: number; position: number; number: number; body: string; root: boolean }
+
 export type ReqKey =
   | 'problem' | 'impact' | 'area' | 'idea_scored' | 'choose_solution' | 'solutions_owner_due' | 'owner' | 'exec_area' | 'kpi' | 'goal'
   | 'measure_start' | 'measure_end' | 'finish_solutions' | 'delivery' | 'measure_over' | 'result' | 'hit'
-  | 'blocked_by' | 'blocked_finish'
+  | 'blocked_by' | 'blocked_finish' | 'root_cause'
 export type Requirement = { key: ReqKey; ok: boolean; field: string | null; params: { date?: string | null } }
 
 export type Card = {
@@ -155,6 +158,9 @@ export type Card = {
   trackedHours: number
   // Ideias do card (as usadas também, para a nota).
   solutions: Solution[]
+  // 5 Porquês e a causa raiz que vale (a marcada ou, sem marca, o último por quê).
+  whys: Why[]
+  rootWhyId: number | null
   // Prazo que vale: o do card ou o mais próximo das subtarefas abertas.
   dueOn: string | null
   // Subtarefas diretas não canceladas, resumidas (a árvore completa vem dos cards do projeto).

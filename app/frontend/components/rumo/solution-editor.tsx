@@ -10,6 +10,7 @@ import { DateRange } from './bits'
 import { PeoplePicker } from './person'
 import { useProject } from './context'
 import { IceSliders } from './ice'
+import { RootCauseNote } from './root-cause'
 
 type Draft = {
   title: string
@@ -89,6 +90,7 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
           <DialogTitle>{solution ? (editable ? t('sol.editIdea') : t('sol.idea')) : t('sol.newIdea')}</DialogTitle>
           <DialogDescription className="truncate">{card.title}</DialogDescription>
         </DialogHeader>
+        <RootCauseNote card={card} />
 
         <fieldset disabled={!editable} className="grid gap-5">
           <div className="grid gap-1.5">

@@ -59,6 +59,8 @@ Rails.application.routes.draw do
     resources :solutions, only: :create do
       post :reorder, on: :collection
     end
+    # 5 Porquês: a cadeia até a causa raiz.
+    resources :whys, only: :create
     resources :comments, only: :create
     resources :status_updates, only: :create
     # Cronômetro e horas lançadas no card.
@@ -67,6 +69,9 @@ Rails.application.routes.draw do
     resources :links, only: :create, controller: :card_links
   end
   resources :comments, only: :destroy
+  resources :whys, only: %i[update destroy] do
+    post :root, on: :member
+  end
   resource :timer, only: :destroy
   resources :time_entries, only: %i[update destroy]
   resources :card_links, only: :destroy

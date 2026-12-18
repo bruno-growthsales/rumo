@@ -22,6 +22,10 @@ module RumoMcp
     it becomes a subtask (same title, keeps the ICE score) and leaves the list of ideas; canceling that
     subtask returns the idea. In the problems flow, planning asks for at least one subtask from an
     idea with owner and due date, and executing asks for all of them finished.
+    Before ideas, a problem can look for its root cause with the 5 Whys (problems flow): add_why builds
+    a chain of up to 5 short "why?" answers, set_root_cause marks one as the root cause (unmarked, the
+    last why counts), update_why and remove_why change it. get_task returns whys and root_cause. Projects
+    with require_root_cause keep a problem in the idea stage until it has one (move_task reports it).
     A task's progress counts its subtasks (done when finished; canceled ones are left out).
     Every card has starts_on and due_date
     (measure_start/measure_end are only the measurement window of the problems flow).
@@ -63,7 +67,7 @@ module RumoMcp
   TOOLS = [
     ListProjects, ListTasks, GetTask, Analyze,
     CreateTask, CreateMany, UpdateTask, SetDates, GetGantt, LinkTasks, UnlinkTasks, MoveTask, CancelTask, ReopenTask, AddComment,
-    AddSubtask, SetSubtaskDone, AddSolution, UseIdea, UpdateSolution, GetTeamStatus, PostStatusUpdate,
+    AddSubtask, SetSubtaskDone, AddSolution, UseIdea, UpdateSolution, AddWhy, UpdateWhy, RemoveWhy, SetRootCause, GetTeamStatus, PostStatusUpdate,
     ListObjectives, GetObjective, GetJourney, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
     AcceptProposed, UndoBatch,
     StartTimer, StopTimer, GetTimeReport

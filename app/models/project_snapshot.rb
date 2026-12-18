@@ -38,7 +38,7 @@ class ProjectSnapshot
 
   private
     def cards
-      @project.cards.includes(:project, :owner, :comments, :parent, :source_idea, { children: [ :children, :source_idea, { incoming_links: :from_card } ] }, { card_metrics: { metric: :readings } }, { outgoing_links: { to_card: :project }, incoming_links: { from_card: :project } }, solutions: [ :assignees, :subtask ]).order(:stage, :position, :id)
+      @project.cards.includes(:project, :owner, :comments, :parent, :source_idea, { children: [ :children, :source_idea, { incoming_links: :from_card } ] }, { card_metrics: { metric: :readings } }, { outgoing_links: { to_card: :project }, incoming_links: { from_card: :project } }, solutions: [ :assignees, :subtask ], whys: []).order(:stage, :position, :id)
     end
 
     # Última atualização de status e última atividade de cada card (aba Equipe e selo de saúde).
@@ -81,7 +81,9 @@ class ProjectSnapshot
         # Ligações com outros cards e as predecessoras que ainda impedem o próximo passo.
         links: c.links.map { |l| link(c, l) }, blockedBy: c.blocked_by.map { |l| linked(l.from_card).merge(type: l.dependency) },
         # Ideias do card (as usadas também, para a nota; inUse marca as que viraram subtarefa).
-        solutions: c.solutions.map { |s| solution(s) }
+        solutions: c.solutions.map { |s| solution(s) },
+        # 5 Porquês e a causa raiz que vale (a marcada ou, sem marca, a última).
+        whys: c.whys.map(&:to_h), rootWhyId: c.root_why&.id
       }
     end
 

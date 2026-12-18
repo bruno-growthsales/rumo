@@ -28,6 +28,10 @@ export function logText(i18n: I18n, e: LogEntry, stage: (n: number) => string) {
     const keys = (e.from ?? '').split(',').filter(Boolean)
     return { label: t('log.skip'), from: keys.map((k) => t(`req.${k}` as Key)).join(', '), to: e.to ?? t('log.noReason') }
   }
+  // 5 Porquês: número do por quê e textos como digitados (sem virar data).
+  if (e.what === 'why.added' || e.what === 'why.removed') return { label: t(e.what === 'why.added' ? 'why.log.added' : 'why.log.removed', { n: e.from ?? '' }), from: '', to: e.to ?? '' }
+  if (e.what === 'why.changed') return { label: t('why.log.changed'), from: e.from ?? '', to: e.to || t('log.empty') }
+  if (e.what === 'field.root_cause') return { label: t('why.log.root'), from: e.from ?? '', to: e.to || t('log.empty') }
   // Passo/solução que virou subtarefa: o "de" guarda só o id antigo (não aparece); o título vai como digitado.
   if (['step.converted', 'step.folded', 'solution.converted', 'step.assignees', 'idea.used', 'idea.returned'].includes(e.what)) return { label, from: '', to: e.to ?? '' }
   // Ligação: código neutro (blocks:fs:2, relates, duplicated_by...) e o título do outro card.
