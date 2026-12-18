@@ -120,6 +120,9 @@ class CardLinkTest < ActiveSupport::TestCase
     x.link_to!(@a, kind: "blocks")
     assert @a.reload.blocked?
     assert other.activity_logs.exists?(what: "link.created", card: x)
+    # O título do card de outro projeto não vai para o histórico.
+    assert_equal "##{x.id}", @a.activity_logs.find_by!(what: "link.created").to_value
+    assert_equal "##{@a.id}", x.activity_logs.find_by!(what: "link.created").to_value
     assert @project.activity_intact? && other.activity_intact?
   end
 

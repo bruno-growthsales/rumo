@@ -67,8 +67,15 @@ class CardLink < ApplicationRecord
     end
   end
 
+  # O histórico de um projeto não guarda título de card de outro projeto:
+  # quem lê esse histórico pode não ter acesso ao outro lado. Fica só "#id".
   def log!(what)
-    [ from_card, to_card ].each { |c| c.log!(kind: "acao", what:, from: code_for(c), to: other(c).title) }
+    [ from_card, to_card ].each { |c| c.log!(kind: "acao", what:, from: code_for(c), to: logged_name(c)) }
+  end
+
+  def logged_name(card)
+    o = other(card)
+    o.project_id == card.project_id ? o.title : "##{o.id}"
   end
 
   private
