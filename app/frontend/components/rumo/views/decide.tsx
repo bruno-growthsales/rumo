@@ -52,6 +52,8 @@ export function Decide({ cards }: { cards: Card[] }) {
 
   return (
     <div>
+      {/* Primeira tela que fala só de ideias: deixa claro que ideia é a solução ainda não escolhida. */}
+      <p className="mb-3 text-sm text-muted-foreground">{t('decide.ideaHint')}</p>
       <div className="border-t">
         {top.length ? top.map((x, i) => <Row key={x.s.id} {...x} pos={i + 1} />) : <p className="py-4 text-sm text-muted-foreground">{t('decide.noTop')}</p>}
       </div>

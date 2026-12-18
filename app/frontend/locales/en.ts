@@ -35,7 +35,7 @@ export const en: Messages = {
   },
   todo: {
     noScore: 'No scored idea', readyIdea: 'Has an idea ready to start', planIncomplete: 'Plan incomplete', planReady: 'Plan ready to run',
-    blocked: 'Solution blocked', late: 'Solution late since {date}', unassigned: 'Solution in use without owner or due date', readyMeasure: 'All done, ready to measure',
+    blocked: 'Solution blocked by an impediment', late: 'Solution late since {date}', unassigned: 'Solution in use without owner or due date', readyMeasure: 'All done, ready to measure',
     measureOver: 'Measurement over, result missing',
   },
   nav: {
@@ -63,6 +63,7 @@ export const en: Messages = {
     openProblems: { one: '1 open problem', other: '{count} open problems' },
     solutions: { one: '1 solution', other: '{count} solutions' },
     ideas: { one: '1 idea', other: '{count} ideas' },
+    ideasHint: 'Ideas are solutions not chosen yet',
     goalsHit: { one: '1 goal hit', other: '{count} goals hit' },
     lateSolutions: { one: '1 late solution', other: '{count} late solutions' },
     blocked: { one: '1 blocked', other: '{count} blocked' },
@@ -75,7 +76,7 @@ export const en: Messages = {
   filter: {
     label: 'Filter', placeholder: 'Filter by text, status, area, person…', none: 'Nothing matches this filter.', remove: 'Remove filter {kind}: {value}',
     kinds: { exec: 'Executes', sit: 'Status', nota: 'Decision', area: 'Area', pessoa: 'Person', etapa: 'Stage' },
-    sit: { atrasado: 'Late', sem: 'No owner or due date', travado: 'Blocked', uso: 'In use', fila: 'Queued' },
+    sit: { atrasado: 'Late', sem: 'No owner or due date', travado: 'Impediment', uso: 'In use', fila: 'Queued' },
   },
   board: {
     showChildren: 'Show child cards', childrenOf: '{done}/{total} children', inParent: 'in {title}',
@@ -100,22 +101,23 @@ export const en: Messages = {
     missingName: 'name', missingOwner: 'owner', missingDue: 'due date', moveUp: 'Move up', moveDown: 'Move down',
   },
   people: { add: 'Add person…', pickMany: 'Pick one or more people', pickOne: 'Pick one person', nobody: 'No owner', owners: 'Owners' },
-  decide: { empty: 'No ideas in the queue. Create a problem and write down ideas to solve it.', noTop: 'No scored ideas to start or wait.', low: 'Show low-score ideas · {count}', hide: 'Hide', scoreTogether: 'score it with the team' },
+  decide: { empty: 'No ideas in the queue. Create a problem and write down ideas to solve it.', noTop: 'No scored ideas to start or wait.', ideaHint: 'An idea is a solution not chosen yet. Once used, it becomes the card\'s solution.', low: 'Show low-score ideas · {count}', hide: 'Hide', scoreTogether: 'score it with the team' },
   execute: {
     finishTask: 'Finish {title}', priority: 'Priority', due: 'Due date', today: 'Today', lateSince: 'late since {date}', until: 'until {date}', noDue: 'no due date', solutionDone: 'Solution done', noDate: 'No date', openCard: 'Open card', agendaNote: 'What is in progress or late, ordered by ICE score.', nothingToday: 'Nothing for today.', wasDue: 'Late, was due {date}', dueToday: 'Due today', note: 'The number is the ICE score. The red line marks today, {date}.', byDue: 'By due date', byScore: 'By score', mine: 'Only mine', empty: 'No solutions in use.', emptyMine: 'No solutions in use with you.', planned: 'Being planned · they start when the plan is closed',
-    noSteps: 'No steps.', readyWhen: 'Done when: {text}', blockedBtn: 'Stuck', unblock: 'Unblock', finish: 'Finish', seeSteps: 'Show steps', hideSteps: 'Hide steps',
+    noSteps: 'No steps.', readyWhen: 'Done when: {text}', blockedBtn: 'Report impediment', unblock: 'Clear impediment', finish: 'Finish', seeSteps: 'Show steps', hideSteps: 'Hide steps',
   },
   measure: { empty: 'No cards measuring or finished yet.', noKpi: 'KPI not set', goal: 'Goal: {value}', real: 'Actual: {value}', period: 'Measuring: {value}', define: 'set it', left: '{days} left', ended: 'Ended on {date}', noHit: 'Not evaluated', record: 'Record result', recordFor: 'Record result of {title}', save: 'Save result' },
   quick: { scoreLater: 'You can save without scores and add them later, with the team.', evidence: 'Evidence for confidence', missing: 'Missing: {list}.', discard: 'Discard', saveIdea: 'Save idea', saveSolution: 'Save solution', saveFirst: 'Save or discard what is open to move on.', seeCard: 'See card' },
   help: {
+    board: 'In the Idea stage, a problem gathers ideas: solutions not chosen yet.\nPicking one makes it the card\'s solution.\nPress ? to see the shortcuts.',
     decide: 'Click an idea to score it.\nStart from {start}, wait from {wait}.\nOwner and dates come in planning.',
     do: 'The number is the ICE score.\nThe red line marks today, {date}.',
     measure: 'Cards being measured and finished, with goal and result.\nThe indigo tick marks the goal.',
-    bi: 'Click a row to see it filtered on the right screen.\nShortcuts: / search, n new problem, p pending, 1 to 6 screens.',
+    bi: 'Click a row to see it filtered on the right screen.\nPress ? to see the shortcuts.',
   },
   queue: {
     open: 'Resolve pending items', none: 'Nothing pending right now', done: 'Pending items reviewed', pos: '{pos} of {total}', next: 'Next', finish: 'Finish',
-    why: { late: 'Solution late since {date}', blocked: 'Solution blocked', loose: 'Solution in use without owner or due date', measureOver: 'Measurement over, result missing', readyMeasure: 'All done, ready to measure', planReady: 'Plan ready to execute', planIncomplete: 'Plan incomplete', noScore: 'No scored idea', toStart: 'Has an idea to start' },
+    why: { late: 'Solution late since {date}', blocked: 'Solution blocked by an impediment', loose: 'Solution in use without owner or due date', measureOver: 'Measurement over, result missing', readyMeasure: 'All done, ready to measure', planReady: 'Plan ready to execute', planIncomplete: 'Plan incomplete', noScore: 'No scored idea', toStart: 'Has an idea to start' },
   },
   bi: {
     results: 'Goal and result', resultsNote: 'Cards being measured and finished', noResults: 'No cards being measured or finished.', until: 'Until {date}', loose: 'No owner or due date', amongInUse: 'among those in use', area: 'Area', colInUse: 'In use', avgIce: 'Avg. ICE', goals: 'Goals', allAreas: 'All areas', open: 'Open problems', inUse: 'Solutions in use', late: 'Late', hits: 'Goals hit', ofInUse: '{pct}% of what is in use', nothingInUse: 'nothing in use',
@@ -155,7 +157,7 @@ export const en: Messages = {
     solution: {
       created: 'Solution created', removed: 'Solution removed', restored: 'Solution restored', title: 'Name', ice: 'ICE scores', evidence: 'Evidence', assignees: 'Owner', starts_on: 'Start', due_on: 'Due',
       ready_criteria: 'Done when', fallback_plan: 'If it gets stuck', steps: 'Steps', usage: 'Usage',
-      in_use: { on: 'Chosen to use', off: 'No longer in use' }, done: { on: 'Solution done', off: 'Solution reopened' }, blocked: { on: 'Solution blocked', off: 'Solution unblocked' },
+      in_use: { on: 'Chosen to use', off: 'No longer in use' }, done: { on: 'Solution done', off: 'Solution reopened' }, blocked: { on: 'Solution blocked by an impediment', off: 'Impediment cleared' },
     },
     step: { done: { on: 'Step done', off: 'Step reopened' } },
     usage: { in_use: 'in use', queued: 'queued' },
@@ -165,14 +167,14 @@ export const en: Messages = {
   },
   notices: {
     adjust: 'Notification settings', title: 'Notifications', unread: 'Notifications, {count} new', markRead: 'Mark as read', needsYou: 'Needs you', news: 'Updates', read: 'Read', notRead: 'Unread', empty: "Nothing here. We'll let you know when something needs you.",
-    kinds: { prazo: 'Due date', falta: 'To-do', resp: 'Owner', etapa: 'Stage', trava: 'Blocked', medicao: 'Measurement', mencao: 'Mention' },
+    kinds: { prazo: 'Due date', falta: 'To-do', resp: 'Owner', etapa: 'Stage', trava: 'Impediment', medicao: 'Measurement', mencao: 'Mention' },
     dueToday: 'Due today', overdue: { one: '1 day overdue', other: '{count} days overdue' }, dueIn: { one: 'Due in 1 day', other: 'Due in {count} days' },
     blocked: 'Blocked', unassigned: { one: '1 solution in use without owner or due date', other: '{count} solutions in use without owner or due date' },
     measureOver: 'Measurement ended, record the result', newOwner: 'You were made an owner', mention: '{actor} mentioned you', stage: '{from} → {to}',
     prefs: {
       prazo: ['Due dates', 'Late or due within 3 days'], falta: ['To-dos on my cards', 'Solution in use without owner or due date'],
       resp: ['New owner', 'When someone adds you to a card, solution or step'], etapa: ['Stage change', 'On cards you take part in'],
-      trava: ['Blocked solution', 'On your solutions and cards'], medicao: ['Measurement end', 'Time to record the result'], mencao: ['Mentions', 'When someone writes @your name in a comment'],
+      trava: ['Solution with an impediment', 'On your solutions and cards'], medicao: ['Measurement end', 'Time to record the result'], mencao: ['Mentions', 'When someone writes @your name in a comment'],
     },
   },
   newProblem: {
@@ -274,5 +276,9 @@ export const en: Messages = {
       save: 'Save email', test: 'Send test email', testHint: 'Uses the saved settings and sends to {email}. Save before testing.',
       remove: 'Remove settings', removeConfirm: 'Remove the email settings?', removeHint: 'Rumo goes back to the SMTP_* environment variables, if there are any. The saved password is deleted.',
     },
+  },
+  shortcuts: {
+    title: 'Keyboard shortcuts', description: 'They work outside text fields.', page: 'On this screen', screens: 'Screens', general: 'General',
+    help: 'Show shortcuts', goTo: 'Go to {screen}', search: 'Search and filter', newCard: 'New card', pending: 'Resolve pending items', command: 'Find a card, solution or screen',
   },
 }

@@ -225,7 +225,8 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
         )}
         <span className={cn('flex min-w-0 flex-1 items-center gap-2 text-xs', tone)}>
           {bar && bar[1] > 0 && <Bar value={Math.max(0, Math.min(bar[0], bar[1]))} total={bar[1]} late={late} className="w-14" />}
-          <span className="truncate">{footer}</span>
+          {/* Na etapa Ideia, "ideia" é a solução ainda não escolhida: a dica explica no próprio card. */}
+          <span className="truncate" title={!task && c.stage === 0 ? t('n.ideasHint') : undefined}>{footer}</span>
         </span>
         {c.childrenTotal > 0 && (
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums" aria-label={`${t('n.children', { count: c.childrenTotal })}: ${t('card.kids.progress', { done: c.childrenDone, total: c.childrenTotal })}`}>

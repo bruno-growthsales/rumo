@@ -35,7 +35,7 @@ export const es: Messages = {
   },
   todo: {
     noScore: 'Sin idea con puntaje', readyIdea: 'Tiene una idea para iniciar', planIncomplete: 'Plan incompleto', planReady: 'Plan listo para ejecutar',
-    blocked: 'Solución trabada', late: 'Solución atrasada desde el {date}', unassigned: 'Solución en uso sin responsable o plazo', readyMeasure: 'Todo terminado, listo para medir',
+    blocked: 'Solución impedida', late: 'Solución atrasada desde el {date}', unassigned: 'Solución en uso sin responsable o plazo', readyMeasure: 'Todo terminado, listo para medir',
     measureOver: 'Medición terminada, falta el resultado',
   },
   nav: {
@@ -63,9 +63,10 @@ export const es: Messages = {
     openProblems: { one: '1 problema abierto', other: '{count} problemas abiertos' },
     solutions: { one: '1 solución', other: '{count} soluciones' },
     ideas: { one: '1 idea', other: '{count} ideas' },
+    ideasHint: 'Las ideas son soluciones aún no elegidas',
     goalsHit: { one: '1 meta cumplida', other: '{count} metas cumplidas' },
     lateSolutions: { one: '1 solución atrasada', other: '{count} soluciones atrasadas' },
-    blocked: { one: '1 trabada', other: '{count} trabadas' },
+    blocked: { one: '1 impedida', other: '{count} impedidas' },
     inIdea: { one: '1 en la etapa Idea', other: '{count} en la etapa Idea' },
     days: { one: '1 día', other: '{count} días' },
     uses: { one: '1 uso', other: '{count} usos' },
@@ -75,7 +76,7 @@ export const es: Messages = {
   filter: {
     label: 'Filtrar', placeholder: 'Filtrar por texto, situación, área, persona…', none: 'Nada con este filtro.', remove: 'Quitar filtro {kind}: {value}',
     kinds: { exec: 'Ejecuta', sit: 'Situación', nota: 'Decisión', area: 'Área', pessoa: 'Persona', etapa: 'Etapa' },
-    sit: { atrasado: 'Atrasado', sem: 'Sin responsable o plazo', travado: 'Trabado', uso: 'En uso', fila: 'En la fila' },
+    sit: { atrasado: 'Atrasado', sem: 'Sin responsable o plazo', travado: 'Con impedimento', uso: 'En uso', fila: 'En la fila' },
   },
   board: {
     showChildren: 'Mostrar tarjetas hijas', childrenOf: '{done}/{total} hijas', inParent: 'en {title}',
@@ -91,7 +92,7 @@ export const es: Messages = {
   sol: {
     stepHint: 'Nuevo paso, Enter para guardar', stepNew: 'Nuevo paso en {title}',
     markDone: 'Terminar', reopen: 'Reabrir', newSubtask: 'Nueva subtarea', 
-    missingScores: 'las tres notas', badRange: 'el plazo es antes del inicio', badStepRange: 'un paso termina antes de empezar', stepAfterDue: 'un paso pasa del plazo de la solución', stopUsing: 'Dejar de usar', inUse: 'En uso', queued: 'En la fila', done: 'Terminada', blocked: 'Trabada', use: 'Usar', until: 'hasta el {date}', stepsDone: '{done}/{count} pasos', dueMoved: { one: 'reprogramada 1 vez', other: 'reprogramada {count} veces' },
+    missingScores: 'las tres notas', badRange: 'el plazo es antes del inicio', badStepRange: 'un paso termina antes de empezar', stepAfterDue: 'un paso pasa del plazo de la solución', stopUsing: 'Dejar de usar', inUse: 'En uso', queued: 'En la fila', done: 'Terminada', blocked: 'Impedida', use: 'Usar', until: 'hasta el {date}', stepsDone: '{done}/{count} pasos', dueMoved: { one: 'reprogramada 1 vez', other: 'reprogramada {count} veces' },
     newIdea: 'Nueva idea', newSolution: 'Nueva solución', editIdea: 'Editar idea', editSolution: 'Editar solución', idea: 'Idea', solution: 'Solución',
     titlePlaceholder: 'Empieza con un verbo', iceScore: 'Puntaje ICE', noScore: 'Sin puntaje', useThis: 'Usar esta idea', useThisSolution: 'Usar esta solución',
     owners: 'Responsables', steps: 'Pasos', stepsHint: '(opcional: sin fechas propias, la solución usa el período de los pasos)', step: 'Paso', stepN: 'Paso {n}',
@@ -100,22 +101,23 @@ export const es: Messages = {
     missingName: 'nombre', missingOwner: 'responsable', missingDue: 'plazo', moveUp: 'Subir', moveDown: 'Bajar',
   },
   people: { add: 'Agregar persona…', pickMany: 'Marca una o más personas', pickOne: 'Elige una persona', nobody: 'Sin responsable', owners: 'Responsables' },
-  decide: { empty: 'Ninguna idea en la fila. Crea un problema y anota ideas para resolverlo.', noTop: 'Ninguna idea con puntaje para iniciar o esperar.', low: 'Mostrar ideas con puntaje bajo · {count}', hide: 'Ocultar', scoreTogether: 'pónganle puntaje en equipo' },
+  decide: { empty: 'Ninguna idea en la fila. Crea un problema y anota ideas para resolverlo.', noTop: 'Ninguna idea con puntaje para iniciar o esperar.', ideaHint: 'Una idea es una solución aún no elegida. Al usarla, pasa a ser la solución de la tarjeta.', low: 'Mostrar ideas con puntaje bajo · {count}', hide: 'Ocultar', scoreTogether: 'pónganle puntaje en equipo' },
   execute: {
     finishTask: 'Terminar {title}', priority: 'Prioridad', due: 'Plazo', today: 'Hoy', lateSince: 'atrasada desde {date}', until: 'hasta {date}', noDue: 'sin plazo', solutionDone: 'Solución terminada', noDate: 'Sin fecha', openCard: 'Abrir tarjeta', agendaNote: 'Lo que está en curso o atrasado, por nota ICE.', nothingToday: 'Nada para hoy.', wasDue: 'Atrasada, vencía {date}', dueToday: 'Vence hoy', note: 'El número es la nota ICE. La línea roja marca hoy, {date}.', byDue: 'Por plazo', byScore: 'Por puntaje', mine: 'Solo las mías', empty: 'Ninguna solución en uso.', emptyMine: 'Ninguna solución en uso contigo.', planned: 'En planificación · empiezan cuando se cierre el plan',
-    noSteps: 'Sin pasos.', readyWhen: 'Listo cuando: {text}', blockedBtn: 'Se trabó', unblock: 'Destrabar', finish: 'Terminar', seeSteps: 'Ver pasos', hideSteps: 'Ocultar pasos',
+    noSteps: 'Sin pasos.', readyWhen: 'Listo cuando: {text}', blockedBtn: 'Tiene impedimento', unblock: 'Liberar', finish: 'Terminar', seeSteps: 'Ver pasos', hideSteps: 'Ocultar pasos',
   },
   measure: { empty: 'Ninguna tarjeta en medición o finalizada todavía.', noKpi: 'KPI no definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medición: {value}', define: 'definir', left: 'Faltan {days}', ended: 'Terminó el {date}', noHit: 'Sin evaluar', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Guardar resultado' },
   quick: { scoreLater: 'Puedes guardar sin las notas y darlas después, con el equipo.', evidence: 'Evidencia de la confianza', missing: 'Falta: {list}.', discard: 'Descartar', saveIdea: 'Guardar idea', saveSolution: 'Guardar solución', saveFirst: 'Guarda o descarta lo que está abierto para avanzar.', seeCard: 'Ver tarjeta' },
   help: {
+    board: 'En la etapa Idea, el problema reúne ideas: soluciones aún no elegidas.\nAl elegir una, pasa a ser la solución de la tarjeta.\nPulsa ? para ver los atajos.',
     decide: 'Haz clic en la idea para darle notas.\nIniciar desde {start}, esperar desde {wait}.\nResponsable y fechas entran en la planificación.',
     do: 'El número es la nota ICE.\nLa línea roja marca hoy, {date}.',
     measure: 'Tarjetas en medición y finalizadas, con meta y resultado.\nLa marca añil indica la meta.',
-    bi: 'Haz clic en una fila para verla filtrada en la pantalla correcta.\nAtajos: / buscar, n nuevo problema, p pendientes, 1 a 6 pantallas.',
+    bi: 'Haz clic en una fila para verla filtrada en la pantalla correcta.\nPulsa ? para ver los atajos.',
   },
   queue: {
     open: 'Resolver pendientes', none: 'Nada pendiente ahora', done: 'Pendientes revisados', pos: '{pos} de {total}', next: 'Siguiente', finish: 'Terminar',
-    why: { late: 'Solución atrasada desde {date}', blocked: 'Solución trabada', loose: 'Solución en uso sin responsable o plazo', measureOver: 'Medición terminada, falta el resultado', readyMeasure: 'Todo listo, para medir', planReady: 'Plan listo para ejecutar', planIncomplete: 'Plan incompleto', noScore: 'Sin idea con puntaje', toStart: 'Tiene idea para iniciar' },
+    why: { late: 'Solución atrasada desde {date}', blocked: 'Solución impedida', loose: 'Solución en uso sin responsable o plazo', measureOver: 'Medición terminada, falta el resultado', readyMeasure: 'Todo listo, para medir', planReady: 'Plan listo para ejecutar', planIncomplete: 'Plan incompleto', noScore: 'Sin idea con puntaje', toStart: 'Tiene idea para iniciar' },
   },
   bi: {
     results: 'Meta y resultado', resultsNote: 'Tarjetas en medición y finalizadas', noResults: 'Ninguna tarjeta en medición o finalizada.', until: 'Hasta {date}', loose: 'Sin responsable o plazo', amongInUse: 'entre las en uso', area: 'Área', colInUse: 'En uso', avgIce: 'ICE medio', goals: 'Metas', allAreas: 'Todas las áreas', open: 'Problemas abiertos', inUse: 'Soluciones en uso', late: 'Atrasadas', hits: 'Metas cumplidas', ofInUse: '{pct}% de lo que está en uso', nothingInUse: 'nada en uso',
@@ -155,7 +157,7 @@ export const es: Messages = {
     solution: {
       created: 'Solución creada', removed: 'Solución eliminada', restored: 'Solución restaurada', title: 'Nombre', ice: 'Puntajes ICE', evidence: 'Evidencia', assignees: 'Responsable', starts_on: 'Inicio', due_on: 'Plazo',
       ready_criteria: 'Listo cuando', fallback_plan: 'Si se traba', steps: 'Pasos', usage: 'Uso',
-      in_use: { on: 'Elegida para usar', off: 'Dejó de usarse' }, done: { on: 'Solución terminada', off: 'Solución reabierta' }, blocked: { on: 'Solución trabada', off: 'Solución destrabada' },
+      in_use: { on: 'Elegida para usar', off: 'Dejó de usarse' }, done: { on: 'Solución terminada', off: 'Solución reabierta' }, blocked: { on: 'Solución impedida', off: 'Solución liberada' },
     },
     step: { done: { on: 'Paso terminado', off: 'Paso reabierto' } },
     usage: { in_use: 'en uso', queued: 'en la fila' },
@@ -165,14 +167,14 @@ export const es: Messages = {
   },
   notices: {
     adjust: 'Ajustar avisos', title: 'Notificaciones', unread: 'Notificaciones, {count} nuevas', markRead: 'Marcar como leídas', needsYou: 'Necesita tu atención', news: 'Novedades', read: 'Leída', notRead: 'No leída', empty: 'Nada por aquí. Te avisamos cuando algo necesite tu atención.',
-    kinds: { prazo: 'Plazo', falta: 'Pendiente', resp: 'Responsable', etapa: 'Etapa', trava: 'Trabada', medicao: 'Medición', mencao: 'Mención' },
+    kinds: { prazo: 'Plazo', falta: 'Pendiente', resp: 'Responsable', etapa: 'Etapa', trava: 'Impedida', medicao: 'Medición', mencao: 'Mención' },
     dueToday: 'Vence hoy', overdue: { one: 'Atrasado hace 1 día', other: 'Atrasado hace {count} días' }, dueIn: { one: 'Vence en 1 día', other: 'Vence en {count} días' },
-    blocked: 'Trabada', unassigned: { one: '1 solución en uso sin responsable o plazo', other: '{count} soluciones en uso sin responsable o plazo' },
+    blocked: 'Impedida', unassigned: { one: '1 solución en uso sin responsable o plazo', other: '{count} soluciones en uso sin responsable o plazo' },
     measureOver: 'Medición terminada, registra el resultado', newOwner: 'Te pusieron como responsable', mention: '{actor} te mencionó', stage: '{from} → {to}',
     prefs: {
       prazo: ['Plazos', 'Atraso o vencimiento en hasta 3 días'], falta: ['Pendientes en mis tarjetas', 'Solución en uso sin responsable o plazo'],
       resp: ['Nuevo responsable', 'Cuando te ponen en una tarjeta, solución o paso'], etapa: ['Cambio de etapa', 'En las tarjetas en las que participas'],
-      trava: ['Solución trabada', 'En tus soluciones y tarjetas'], medicao: ['Fin de la medición', 'Hora de registrar el resultado'], mencao: ['Menciones', 'Cuando escriben @tu nombre en un comentario'],
+      trava: ['Solución impedida', 'En tus soluciones y tarjetas'], medicao: ['Fin de la medición', 'Hora de registrar el resultado'], mencao: ['Menciones', 'Cuando escriben @tu nombre en un comentario'],
     },
   },
   newProblem: {
@@ -274,5 +276,9 @@ export const es: Messages = {
       save: 'Guardar correo', test: 'Enviar correo de prueba', testHint: 'Usa la configuración guardada y envía a {email}. Guarda antes de probar.',
       remove: 'Eliminar configuración', removeConfirm: '¿Eliminar la configuración de correo?', removeHint: 'Rumo vuelve a usar las variables de entorno SMTP_*, si existen. La contraseña guardada se borra.',
     },
+  },
+  shortcuts: {
+    title: 'Atajos de teclado', description: 'Funcionan fuera de los campos de texto.', page: 'En esta pantalla', screens: 'Pantallas', general: 'General',
+    help: 'Mostrar los atajos', goTo: 'Ir a {screen}', search: 'Buscar y filtrar', newCard: 'Nueva tarjeta', pending: 'Resolver pendientes', command: 'Buscar tarjeta, solución o pantalla',
   },
 }
