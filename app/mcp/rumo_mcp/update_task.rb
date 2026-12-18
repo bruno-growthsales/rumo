@@ -11,7 +11,8 @@ module RumoMcp
         measure_start: { type: "string" }, measure_end: { type: "string" },
         impediments: { type: "string" }, delivery: { type: "string" }, evidence_data: { type: "string" },
         result_real: { type: "string" }, hit: { type: "string", enum: [ "hit", "missed", "" ] }, learned: { type: "string" },
-        ice_enabled: { type: [ "boolean", "null" ] }
+        ice_enabled: { type: [ "boolean", "null" ] },
+        estimate_hours: { type: [ "number", "null" ], description: "Estimated hours, compared with the logged time in get_time_report" }
       },
       required: [ "id" ]
     )

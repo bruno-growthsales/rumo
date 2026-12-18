@@ -118,6 +118,10 @@ en:
     batch_undone:
       one: "Batch undone: 1 item removed"
       other: "Batch undone: %{count} items removed"
+    timer_started: Timer started
+    timer_stopped: Timer stopped
+    time_saved: Time logged
+    time_removed: Time entry removed
   errors:
     api_token_name: Give the token a name
     project_name: Give the project a name
@@ -155,15 +159,26 @@ en:
           attributes:
             role:
               last_admin: needs at least one admin
+        time_entry:
+          attributes:
+            ended_at:
+              before_start: can't be before the start
+            user:
+              not_member: is not in the project
         user:
           attributes:
             password_challenge:
               invalid: is incorrect
     attributes:
+      time_entry:
+        started_at: Start
+        ended_at: End
+        note: Note
       card:
         parent: Parent card
         starts_on: Start
         due_date: Due date
+        estimate_hours: Estimated hours
       pillar:
         name: Pillar name
       objective:

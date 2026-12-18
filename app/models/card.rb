@@ -13,7 +13,8 @@ class Card < ApplicationRecord
     "result_real" => "meta", "hit" => "meta",
     "impediments" => "acao", "delivery" => "acao",
     "evidence_data" => "meta", "learned" => "meta", "cancel_reason" => "acao",
-    "ice_enabled" => "campo", "parent_id" => "campo"
+    "ice_enabled" => "campo", "parent_id" => "campo",
+    "estimate_hours" => "campo"
   }.freeze
 
   # Pular etapa no modo aviso sem justificativa. missing: o que ficaria para trás.
@@ -44,6 +45,8 @@ class Card < ApplicationRecord
   has_many :activity_logs, dependent: :nullify
   # Métricas da empresa que este card promete mover.
   has_many :card_metrics, dependent: :destroy
+  # Cronômetro e horas lançadas (opcional; o tempo por etapa vem do histórico).
+  has_many :time_entries, dependent: :delete_all
 
   inertia_broadcasts_to :project
 
@@ -54,6 +57,7 @@ class Card < ApplicationRecord
   validate :references_belong_to_project
   validate :parent_without_cycle
   validate :due_after_start
+  validates :estimate_hours, numericality: { greater_than_or_equal_to: 0, less_than: 100_000 }, allow_nil: true
 
   # Filho criado só com o pai (MCP) herda o projeto e a área dele.
   before_validation(on: :create) do
@@ -255,6 +259,8 @@ class Card < ApplicationRecord
       when "parent_id" then Card.find_by(id: value)&.title.to_s
       # nil (segue o projeto) fica vazio; true/false como texto.
       when "ice_enabled" then value.nil? ? "" : value.to_s
+      # Horas sem zeros à toa ("8", "1.5").
+      when "estimate_hours" then value&.to_d&.then { it.frac.zero? ? it.to_i.to_s : it.to_s("F") }.to_s
       else value.to_s
       end
     end

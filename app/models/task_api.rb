@@ -8,7 +8,7 @@ class TaskApi
   STATUSES = %w[open finished canceled all].freeze
   # "description" é o campo impact (impacto desejado / descrição da tarefa).
   CARD_FIELDS = %w[title description area_id exec_area_id owner_id parent_id starts_on due_date kpi goal pivot measure_start measure_end
-                   impediments delivery evidence_data result_real hit learned ice_enabled].freeze
+                   impediments delivery evidence_data result_real hit learned ice_enabled estimate_hours].freeze
   # Campos de cada item de create_many (ref e parent_ref ligam itens do mesmo lote).
   MANY_FIELDS = %i[project_id parent_id title description area_id owner_id starts_on due_date first_subtask stage ice_enabled].freeze
   MANY_LIMIT = 100

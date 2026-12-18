@@ -140,6 +140,8 @@ Para não deixar o token no comando, use um `.mcp.json` no projeto e exporte `RU
 
 Ferramentas: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask`, `update_subtask`, `set_step_done`.
 
+Tempo: `get_time_report` (dias por etapa, lead e cycle time, cards parados e tempo por pessoa, tudo tirado do histórico), `start_timer` e `stop_timer` (cronômetro opcional, um aberto por pessoa).
+
 ## Configuração
 
 Tudo é configurado por variáveis de ambiente, sem segredos no repositório (`config/credentials.yml.enc` e `*.key` são ignorados). Veja o [`.env.example`](.env.example): em produção, o mínimo é `SECRET_KEY_BASE` (`bin/rails secret`) e `DATABASE_URL`; `APP_HOST` e `SMTP_*` ativam os e-mails. Deploy com Docker ou [Kamal](https://kamal-deploy.org): veja [docs/deploy.md](docs/deploy.md) (em inglês).

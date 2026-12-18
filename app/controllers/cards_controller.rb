@@ -1,5 +1,5 @@
 class CardsController < ApplicationController
-  FIELDS = %i[title impact area_id exec_area_id owner_id kpi goal pivot measure_start measure_end impediments delivery evidence_data result_real hit learned starts_on due_date parent_id ice_enabled].freeze
+  FIELDS = %i[title impact area_id exec_area_id owner_id kpi goal pivot measure_start measure_end impediments delivery evidence_data result_real hit learned starts_on due_date parent_id ice_enabled estimate_hours].freeze
 
   before_action :set_card, except: %i[create reorder]
 

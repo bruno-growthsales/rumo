@@ -118,6 +118,10 @@ es:
     batch_undone:
       one: "Lote deshecho: 1 elemento eliminado"
       other: "Lote deshecho: %{count} elementos eliminados"
+    timer_started: Cronómetro iniciado
+    timer_stopped: Cronómetro detenido
+    time_saved: Tiempo registrado
+    time_removed: Registro de tiempo eliminado
   errors:
     api_token_name: Dale un nombre al token
     project_name: Ponle un nombre al proyecto
@@ -155,15 +159,26 @@ es:
           attributes:
             role:
               last_admin: necesita al menos un administrador
+        time_entry:
+          attributes:
+            ended_at:
+              before_start: no puede ser antes del inicio
+            user:
+              not_member: no forma parte del proyecto
         user:
           attributes:
             password_challenge:
               invalid: es incorrecta
     attributes:
+      time_entry:
+        started_at: Inicio
+        ended_at: Fin
+        note: Nota
       card:
         parent: Tarjeta padre
         starts_on: Inicio
         due_date: Plazo
+        estimate_hours: Horas estimadas
       pillar:
         name: Nombre del pilar
       objective:

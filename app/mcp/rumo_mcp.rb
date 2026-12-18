@@ -30,6 +30,11 @@ module RumoMcp
     When you suggest goals, metrics or links, create them with proposed: true and one batch_id
     for the whole suggestion: people review them in the app and can undo the batch.
     Goal changes go to the company's own tamper-evident history, also with origin "mcp".
+
+    Time is tracked automatically from the history: get_time_report gives days per stage
+    (bottleneck), lead and cycle time, stale tasks and time per person without anyone starting
+    a timer. The timer (start_timer/stop_timer, one running per person) is optional, for
+    precision; tasks may carry estimate_hours (update_task) to compare with logged hours.
   TEXT
 
   TOOLS = [
@@ -37,7 +42,8 @@ module RumoMcp
     CreateTask, CreateMany, UpdateTask, SetDates, MoveTask, CancelTask, ReopenTask, AddComment,
     AddSubtask, UpdateSubtask, SetStepDone,
     ListObjectives, GetObjective, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
-    AcceptProposed, UndoBatch
+    AcceptProposed, UndoBatch,
+    StartTimer, StopTimer, GetTimeReport
   ].freeze
 
   module_function
@@ -46,7 +52,7 @@ module RumoMcp
     MCP::Server.new(
       name: "rumo", title: "Rumo", version: "1.0.0",
       instructions: INSTRUCTIONS, tools: TOOLS,
-      server_context: { api: TaskApi.new(user, base_url:), strategy: StrategyApi.new(user, base_url:) }
+      server_context: { api: TaskApi.new(user, base_url:), strategy: StrategyApi.new(user, base_url:), time: TimeApi.new(user) }
     )
   end
 

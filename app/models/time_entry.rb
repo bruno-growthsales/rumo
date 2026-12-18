@@ -1,0 +1,51 @@
+# Tempo registrado à mão ou pelo cronômetro, opcional: o Rumo já tira o tempo de cada
+# etapa do histórico (TimeReport). Cada pessoa tem no máximo um cronômetro aberto.
+class TimeEntry < ApplicationRecord
+  SOURCES = %w[timer manual].freeze
+
+  belongs_to :card
+  belongs_to :user
+
+  inertia_broadcasts_to ->(entry) { entry.card.project }
+
+  normalizes :note, with: ->(v) { v.strip.presence }
+
+  validates :started_at, presence: true
+  validates :source, inclusion: { in: SOURCES }
+  validates :note, length: { maximum: 500 }
+  validate :ends_after_start
+  validate :user_in_project, on: :create
+
+  scope :running, -> { where(ended_at: nil) }
+
+  # Liga o cronômetro no card; o que estiver aberto (em qualquer card) fecha agora.
+  def self.start!(user:, card:, via: Current.via, note: nil)
+    now = Time.current.change(usec: 0)
+    transaction do
+      where(user:).running.lock.each { it.stop!(now) }
+      create!(user:, card:, started_at: now, via:, note:, source: "timer")
+    end
+  end
+
+  # Segundos de cada card ({card_id => s}); o cronômetro aberto conta até agora.
+  def self.seconds_by_card(now = Time.current) = pluck(:card_id, :started_at, :ended_at).each_with_object(Hash.new(0)) { |(id, a, b), h| h[id] += ((b || now) - a).to_i }
+
+  def running? = ended_at.nil?
+
+  def stop!(at = Time.current) = update!(ended_at: [ at.change(usec: 0), started_at ].max)
+
+  def seconds(now = Time.current) = ((ended_at || now) - started_at).to_i
+
+  def to_h(now = Time.current)
+    { id:, cardId: card_id, userId: user_id, startedAt: started_at.iso8601, endedAt: ended_at&.iso8601, source:, via:, note:, seconds: seconds(now) }
+  end
+
+  private
+    def ends_after_start
+      errors.add(:ended_at, :before_start) if started_at && ended_at && ended_at < started_at
+    end
+
+    def user_in_project
+      errors.add(:user, :not_member) if card && user && !card.project.memberships.exists?(user_id: user.id)
+    end
+end

@@ -27,6 +27,10 @@ class Permission
   def can_cancel?(_card = nil) = manager?
   def can_admin? = admin?
   def can_add_area? = manager?
+  # Cronômetro e horas no card: quem participa do projeto (leitor só acompanha).
+  def can_track?(_card = nil) = can_create?
+  # Registro de tempo só muda nas mãos de quem o lançou.
+  def can_edit_time?(entry) = member? && entry.user_id == user.id
   # Acesso na hora com senha provisória: só admin do projeto que recebeu essa permissão.
   def can_instant_invite? = admin? && user.instant_invite?
 
