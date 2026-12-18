@@ -31,6 +31,8 @@ en:
     measure_over: "reach the end of measurement, on %{date}"
     result: actual result
     hit: whether the goal was hit
+    blocked_by: finish the cards blocking the start
+    blocked_finish: finish the cards blocking the finish
   templates:
     company:
       areas: [Sales, Marketing, Finance, Operations, Customer service, People, Administration]
@@ -151,6 +153,12 @@ en:
               before_start: cannot be before the start
             owner:
               not_member: isn't part of the project
+        card_link:
+          attributes:
+            to_card:
+              self: can't be the card itself
+              taken: is already linked to this card
+              cycle: would create a blocking cycle
         membership:
           attributes:
             role:
@@ -164,6 +172,11 @@ en:
         parent: Parent card
         starts_on: Start
         due_date: Due date
+      card_link:
+        to_card: Linked card
+        lag_days: Lag in days
+        dependency: Dependency type
+        kind: Link type
       pillar:
         name: Pillar name
       objective:
