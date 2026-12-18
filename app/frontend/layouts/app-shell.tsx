@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, router, usePage } from '@inertiajs/react'
 import { toast } from 'sonner'
 import { Check, Globe, Info, LogOut, Monitor, Moon, Plus, Settings, Sun, Target, UserRound } from 'lucide-react'
@@ -14,10 +14,12 @@ import {
 import { NotificationsBell } from '@/components/rumo/notifications'
 import { InvitationsPanel } from '@/components/rumo/invitations'
 import { Logo } from '@/components/rumo/logo'
+import { ShortcutsDialog } from '@/components/rumo/shortcuts-dialog'
 import { send } from '@/lib/actions'
 import { Avatar } from '@/components/rumo/person'
 import { useI18n, type Key } from '@/lib/i18n'
 import { getTheme, setTheme, type Theme } from '@/lib/theme'
+import { useShortcuts, type Shortcut } from '@/lib/shortcuts'
 import { cn } from '@/lib/utils'
 
 export const TABS = [
@@ -33,8 +35,10 @@ export type Tab = (typeof TABS)[number]['value']
 // all: visão "Todos os projetos". projectId continua sendo um projeto de verdade, usado
 // em Configurações, Perfil e Avisos, que sempre pedem um projeto concreto.
 // noIce: nenhum projeto da tela usa ICE, então a aba Decidir some. combined: projetos escolhidos.
-// tab "metas": as metas da empresa, acima dos projetos.
-type Props = { projectId: number; all?: boolean; combined?: number[]; noIce?: boolean; newLabel?: string; tab: Tab | 'metas'; onNewProblem?: () => void; children: ReactNode }
+// tab "metas": as metas da empresa, acima dos projetos. shortcuts: atalhos próprios da página.
+type Props = { projectId: number; all?: boolean; combined?: number[]; noIce?: boolean; newLabel?: string; tab: Tab | 'metas'; onNewProblem?: () => void; shortcuts?: Shortcut[]; children: ReactNode }
+
+const NO_SHORTCUTS: Shortcut[] = []
 
 // Toasts das mensagens do servidor (notice/alert).
 export function useFlashToasts() {
@@ -87,8 +91,8 @@ export function PreferenceItems() {
   )
 }
 
-export function AppShell({ projectId, all = false, combined = [], noIce = false, newLabel, tab, onNewProblem, children }: Props) {
-  const { t } = useI18n()
+export function AppShell({ projectId, all = false, combined = [], noIce = false, newLabel, tab, onNewProblem, shortcuts = NO_SHORTCUTS, children }: Props) {
+  const { t, locale } = useI18n()
   const { auth, projects = [] } = usePage().props
   useFlashToasts()
   const user = auth?.user
@@ -98,6 +102,27 @@ export function AppShell({ projectId, all = false, combined = [], noIce = false,
   const allLabel = combined.length === 1 ? (projects.find((p) => p.id === combined[0])?.name ?? '') : combined.length ? t('nav.combined', { count: combined.length }) : t('nav.allProjects')
   const tabs = TABS.filter((x) => !(noIce && x.value === 'decidir'))
   const href = (v: Tab) => (v === 'ajustes' ? `/projects/${projectId}/configuracoes` : v === 'quadro' ? base : `${base}/${v}`)
+  const [helpOpen, setHelpOpen] = useState(false)
+  // Mapa de teclas: 0 leva às Metas e 1, 2, 3... seguem as abas visíveis (sem ICE, Decidir some
+  // e as teclas andam junto). A lista do "?" é montada destes mesmos grupos.
+  const tabKeys = tabs.map((x) => x.value).join()
+  const groups = useMemo(
+    () => [
+      { title: t('shortcuts.page'), items: shortcuts },
+      {
+        title: t('shortcuts.screens'),
+        items: [
+          { keys: ['0'], label: t('shortcuts.goTo', { screen: t('nav.goals') }), run: () => router.visit('/metas') },
+          ...tabs.map((x, i) => ({ keys: [String(i + 1)], label: t('shortcuts.goTo', { screen: t(x.label) }), run: () => router.visit(href(x.value)) })),
+        ],
+      },
+      { title: t('shortcuts.general'), items: [{ keys: ['?'], label: t('shortcuts.help'), run: () => setHelpOpen(true) }] },
+    ],
+    // tabs e href mudam junto com tabKeys, base e projectId
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [shortcuts, tabKeys, base, projectId, locale],
+  )
+  useShortcuts(groups)
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -199,6 +224,7 @@ export function AppShell({ projectId, all = false, combined = [], noIce = false,
           {children}
         </main>
         <Toaster position="bottom-center" />
+        <ShortcutsDialog open={helpOpen} groups={groups} onClose={() => setHelpOpen(false)} />
         <CombineDialog open={combining} projects={projects} selected={combined} onClose={() => setCombining(false)} />
       </div>
     </TooltipProvider>
