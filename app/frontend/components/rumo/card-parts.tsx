@@ -165,7 +165,8 @@ export function StepRow({ step: st, card, via, canEdit, onMove, first, last, cla
     else setTitle(st.title)
   }
   // Prazo e responsável vazios só aparecem ao passar o mouse ou focar a linha.
-  const quiet = 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+  // Datas e responsável vazios só aparecem no hover em tela com mouse; no toque ficam sempre à vista.
+  const quiet = 'pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100'
   return (
     <li className={cn('group flex min-h-10 items-center gap-2.5 rounded-md px-2 hover:bg-paper-2', className)} data-testid="step-row">
       <Checkbox checked={st.done} disabled={!canEdit} aria-label={t('card.steps.done', { title: st.title })} onCheckedChange={() => api.toggleCardStep(st.id, v)} />
@@ -204,7 +205,7 @@ export function StepRow({ step: st, card, via, canEdit, onMove, first, last, cla
           {canEdit && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-xs" className={quiet} aria-label={t('card.steps.actions', { title: st.title })}>
+                <Button variant="ghost" size="icon-xs" className="text-muted-2 hover:text-ink" aria-label={t('card.steps.actions', { title: st.title })}>
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
