@@ -24,7 +24,7 @@ class TaskApiTest < ActiveSupport::TestCase
     assert_equal [ "Mapear canais", @card.id, idea[:id] ], [ sub[:title], sub[:parent_id], sub[:source_idea][:id] ]
     parent = @api.task(@card.id)
     assert_empty parent[:ideas]
-    assert_equal [ [ sub[:id], idea[:id], 8 * 7 * 6 ] ], parent[:subtasks].map { it.values_at(:id, :from_idea_id, :idea_ice_score) } if @project.ice_mode == "produto"
+    assert_equal [ [ sub[:id], idea[:id], 8 * 7 * 6 ] ], parent[:subtasks].map { it.values_at(:id, :from_idea_id, :idea_score) } if @project.ice_mode == "produto"
     assert_equal sub[:id], @api.use_idea(id: idea[:id])[:id], "usar de novo não duplica"
     @api.update_solution(id: idea[:id], in_use: false)
     assert_equal [ idea[:id] ], @api.task(@card.id)[:ideas].map { it[:id] }, "cancelar a subtarefa devolve a ideia"

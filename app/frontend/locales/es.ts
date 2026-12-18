@@ -15,6 +15,15 @@ export const es: Messages = {
   stageHints: ['Problemas con ideas para evaluar', 'Elige la solución y arma el plan', 'Quién hace qué, y hasta cuándo', 'Esperando el fin de la medición', '¿Funcionó? Queda el aprendizaje'],
   decisions: { start: 'Iniciar', wait: 'Esperar', skip: 'No hacer', none: 'Sin puntaje' },
   hits: { hit: 'Se cumplió', missed: 'No se cumplió' },
+  prioritization: {
+    label: 'Priorización',
+    hint: 'Cómo las ideas reciben puntaje y decisión. Cambiar el método no borra los puntajes: vuelven si el método vuelve.',
+    methods: { none: 'Desactivada', ice: 'ICE', rice: 'RICE', matrix: 'Impacto × Esfuerzo' },
+    short: { ice: 'ICE', rice: 'RICE', matrix: 'Impacto × Esfuerzo' },
+    score: { ice: 'Puntaje ICE', rice: 'Puntaje RICE', matrix: 'Impacto × Esfuerzo' },
+    matrixAxes: '{impact} alto arriba; {ease} alta (poco esfuerzo) a la izquierda.',
+  },
+  quadrants: { quick_win: 'Victoria rápida', big_bet: 'Gran apuesta', filler: 'Relleno', avoid: 'Evitar' },
   roles: {
     admin: ['Administrador', 'Hace todo, incluso usuarios, áreas, tablero y proyectos.'],
     gestor: ['Gestor', 'Crea, planifica, cambia de etapa y mide cualquier tarjeta.'],
@@ -26,9 +35,11 @@ export const es: Messages = {
     impact: ['Impacto', 'Mejora poco o solo un detalle', 'Mejora de forma perceptible', 'Cambia el resultado del área o del proyecto'],
     confidence: ['Confianza', 'Corazonada, sin datos', 'Algún indicio: comentarios o un ejemplo del mercado', 'Datos propios o una prueba anterior lo comprueban'],
     ease: ['Facilidad', 'Exige mucho tiempo, costo o varias áreas', 'Esfuerzo moderado', 'Rápido, barato y el equipo lo hace solo'],
+    reach: ['Alcance', 'Personas alcanzadas por período (ej.: clientes por mes)'],
+    effort: ['Esfuerzo', 'Personas-semana para hacerlo (ej.: 2 o 0,5)'],
   },
   req: {
-    problem: 'problema', impact: 'impacto deseado', area: 'área', idea_scored: 'una idea con puntaje ICE', choose_solution: 'usar una idea (se vuelve subtarea)',
+    problem: 'problema', impact: 'impacto deseado', area: 'área', idea_scored: 'una idea con puntaje', choose_solution: 'usar una idea (se vuelve subtarea)',
     solutions_owner_due: 'responsable y plazo en cada subtarea que vino de una idea', owner: 'responsable de la tarjeta', exec_area: 'área que ejecuta', kpi: 'KPI', goal: 'meta',
     measure_start: 'inicio de la medición', measure_end: 'fin de la medición', finish_solutions: 'terminar las subtareas que vinieron de ideas', delivery: 'registrar la entrega',
     measure_over: 'llegar al fin de la medición, el {date}', result: 'resultado real', hit: 'si se cumplió la meta',
@@ -113,6 +124,8 @@ export const es: Messages = {
   quick: { scoreLater: 'Puedes guardar sin las notas y darlas después, con el equipo.', evidence: 'Evidencia de la confianza', missing: 'Falta: {list}.', discard: 'Descartar', saveIdea: 'Guardar idea', saveSolution: 'Guardar solución', saveFirst: 'Guarda o descarta lo que está abierto para avanzar.', seeCard: 'Ver tarjeta' },
   help: {
     board: 'En la etapa Idea, el problema reúne ideas: soluciones aún no elegidas.\nAl elegir una, pasa a ser la solución de la tarjeta.\nPulsa ? para ver los atajos.',
+    decideRice: 'Haz clic en la idea para darle notas.\nTercio superior de los puntajes del proyecto: iniciar; el del medio: esperar; el de abajo: no hacer.\nResponsable y fechas entran en la planificación.',
+    decideMatrix: 'Haz clic en la idea para darle notas.\nVictoria rápida: iniciar; gran apuesta y relleno: esperar; evitar: no hacer.\nResponsable y fechas entran en la planificación.',
     decide: 'Haz clic en la idea para darle notas.\nIniciar desde {start}, esperar desde {wait}.\nResponsable y fechas entran en la planificación.',
     do: 'El número es la nota ICE.\nLa línea roja marca hoy, {date}.',
     measure: 'Tarjetas en medición y finalizadas, con meta y resultado.\nLa marca añil indica la meta.',
@@ -153,6 +166,7 @@ export const es: Messages = {
     comments: 'Comentarios', commentHint: 'Escribe un comentario. Usa @Nombre para avisar a alguien.', send: 'Comentar', noComments: 'Ningún comentario todavía.', deleteComment: 'Borrar comentario',
   },
   log: {
+    project: { prioritization: 'Priorización del proyecto' },
     metric: { linked: 'Métrica vinculada', unlinked: 'Métrica desvinculada' },
     link: { created: 'Vínculo creado', removed: 'Vínculo eliminado' },
     child: { created: 'Subtarea creada' },
@@ -168,14 +182,14 @@ export const es: Messages = {
     },
     idea: { created: 'Idea creada', removed: 'Idea eliminada', restored: 'Idea restaurada', used: 'La idea se volvió subtarea', returned: 'La idea volvió a la lista' },
     solution: {
-      created: 'Solución creada', removed: 'Solución eliminada', restored: 'Solución restaurada', title: 'Nombre', ice: 'Puntajes ICE', evidence: 'Evidencia', assignees: 'Responsable', starts_on: 'Inicio', due_on: 'Plazo',
+      created: 'Solución creada', removed: 'Solución eliminada', restored: 'Solución restaurada', title: 'Nombre', ice: 'Puntajes ICE', rice: 'Puntajes RICE', matrix: 'Impacto × Esfuerzo', evidence: 'Evidencia', assignees: 'Responsable', starts_on: 'Inicio', due_on: 'Plazo',
       ready_criteria: 'Listo cuando', fallback_plan: 'Si se traba', steps: 'Pasos', usage: 'Uso', converted: 'La solución se volvió subtarea',
       in_use: { on: 'Elegida para usar', off: 'Dejó de usarse' }, done: { on: 'Solución terminada', off: 'Solución reabierta' }, blocked: { on: 'Subtarea trabada', off: 'Solución liberada' },
     },
     step: { done: { on: 'Paso terminado', off: 'Paso reabierto' }, created: 'Paso creado', removed: 'Paso quitado', title: 'Paso renombrado', starts_on: 'Inicio del paso', due_on: 'Plazo del paso', assignee_ids: 'Responsable del paso', to_subtask: 'El paso se volvió subtarea', converted: 'El paso se volvió subtarea', folded: 'Paso guardado en la idea', assignees: 'Responsables del paso' },
     usage: { in_use: 'en uso', queued: 'en la fila' },
     empty: 'vacío',
-    via: { mcp: 'MCP (IA)', ai: 'Agente de IA', board: 'Tablero', list: 'Lista', card: 'Tarjeta', quick: 'Vista rápida', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI', queue: 'Pendientes', new_problem: 'Nuevo problema', mobile: 'Celular', import: 'Importación', strategy: 'Metas', api: 'API', team: 'Equipo', gantt: 'Cronograma' },
+    via: { mcp: 'MCP (IA)', ai: 'Agente de IA', board: 'Tablero', list: 'Lista', card: 'Tarjeta', quick: 'Vista rápida', decide: 'Decidir', do: 'Hacer', measure: 'Medir', bi: 'BI', queue: 'Pendientes', new_problem: 'Nuevo problema', mobile: 'Celular', import: 'Importación', strategy: 'Metas', api: 'API', team: 'Equipo', gantt: 'Cronograma', settings: 'Configuración' },
     system: 'Sistema',
   },
   emptyState: {

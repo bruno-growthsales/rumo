@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, SlidersHorizontal } from 'lucide-react'
-import type { Board, Color } from '@/types'
+import type { Board, Color, Prioritization } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -12,15 +12,17 @@ import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Col = { id: string; on: boolean; name: string }
-type Props = { projectId: number; board: Board; stageColors: Color[]; allColumns: string[]; ice?: boolean; via?: string; onSaved?: () => void }
+type Props = { projectId: number; board: Board; stageColors: Color[]; allColumns: string[]; ice?: Prioritization; via?: string; onSaved?: () => void }
 
-const ICE_KEYS = ['impact', 'confidence', 'ease'] as const
+const ICE_KEYS = ['impact', 'confidence', 'ease', 'reach', 'effort'] as const
+// Critérios que cada método usa (os nomes dos outros ficam guardados).
+const METHOD_KEYS: Record<Exclude<Prioritization, 'none'>, (typeof ICE_KEYS)[number][]> = { ice: ['impact', 'confidence', 'ease'], rice: ['reach', 'impact', 'confidence', 'effort'], matrix: ['impact', 'ease'] }
 
 // Visíveis primeiro, na ordem escolhida; as ocultas depois, na ordem padrão.
 const initialCols = (board: Board, all: string[]): Col[] =>
   [...board.listColumns, ...all.filter((c) => !board.listColumns.includes(c))].map((id) => ({ id, on: board.listColumns.includes(id), name: board.columnNames[id] ?? '' }))
 
-// Etapas (nome e cor), colunas da lista (mostrar, nome, ordem) e nomes dos critérios do ICE.
+// Etapas (nome e cor), colunas da lista (mostrar, nome, ordem) e nomes dos critérios da priorização.
 // Grava em Project#board.
 export function BoardEditor({ projectId, board, stageColors, allColumns, ice, via, onSaved }: Props) {
   const i18n = useI18n()
@@ -77,12 +79,12 @@ export function BoardEditor({ projectId, board, stageColors, allColumns, ice, vi
           ))}
         </ul>
       </section>
-      {ice && (
+      {ice && ice !== 'none' && (
         <section className="rounded-xl border bg-paper-3 p-5">
           <h2 className="font-semibold">{t('settings.board.ice')}</h2>
           <p className="mb-4 text-sm text-muted-foreground">{t('settings.board.iceHint')}</p>
           <div className="grid gap-3 sm:grid-cols-3">
-            {ICE_KEYS.map((k) => {
+            {METHOD_KEYS[ice].map((k) => {
               const standard = i18n.list(`criteria.${k}`)[0]
               return (
                 <div key={k} className="grid gap-1.5">

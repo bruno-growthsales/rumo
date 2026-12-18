@@ -1,7 +1,7 @@
 module RumoMcp
   class UpdateTask < MCP::Tool
     tool_name "update_task"
-    description "Change fields of a task. Send only the fields to change; empty string clears a field. Dates are YYYY-MM-DD (due_date not before starts_on); parent_id moves the task under another task of the same project (null makes it a root task; cycles are refused); hit is 'hit' or 'missed'; ice_enabled true/false turns ICE on/off for this task (null follows the project)."
+    description "Change fields of a task. Send only the fields to change; empty string clears a field. Dates are YYYY-MM-DD (due_date not before starts_on); parent_id moves the task under another task of the same project (null makes it a root task; cycles are refused); hit is 'hit' or 'missed'; ice_enabled true/false turns the idea score on/off for this task (the method comes from the project) (null follows the project)."
     input_schema(
       properties: {
         id: { type: "integer" },

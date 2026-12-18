@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, ChevronRight, CornerDownRight, MoreHorizontal, Pencil, Plus } from 'lucide-react'
-import type { Card, IceMode, Solution } from '@/types'
+import type { Card, Prio, Solution } from '@/types'
 import { api } from '@/lib/actions'
-import { byRank, childrenOf, decision, iceScore, ideasOf, nota, showsIdeas, solScore } from '@/lib/rumo'
+import { byRank, childrenOf, decide, ideasOf, nota, score as scoreOf, showsIdeas, solScore } from '@/lib/rumo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,6 +15,7 @@ import { HealthChip } from './status-updates'
 import { TimeChip } from './time'
 import { DepsChip } from './links'
 import { OwnerChip, StageChip } from './chip'
+import { verdict } from './ice'
 
 // Lista única de subtarefas: cada item é um card filho. Fechado, é caixinha + título (o antigo
 // "passo"); aberto, mostra responsável, datas, saúde, tempo e as subtarefas dele, em qualquer nível.
@@ -222,9 +223,9 @@ function SubtaskNode({ k, parent, siblings, index, depth }: { k: Card; parent: C
   const canEdit = k.canEdit && k.stage < 5
   const canAdd = scope.permission.canCreate && canEdit && !done
   const late = !done && !!k.dueOn && k.dueOn < ctx.today
-  // Nota da ideia de origem (só com ICE no card de cima).
-  const mode = scope.iceMode
-  const score = k.ideaIce && tree.root.ice ? iceScore(k.ideaIce, mode) : null
+  // Nota da ideia de origem (só com a nota ligada no card de cima).
+  const prio = scope.prio
+  const score = k.idea && tree.root.scored ? scoreOf(k.idea, prio) : null
   const adding = tree.composer?.parentId === k.id
   const owner = peopleOf(ctx, k.ownerId ? [k.ownerId] : [])
   const move = (dir: -1 | 1) => {
@@ -286,7 +287,7 @@ function SubtaskNode({ k, parent, siblings, index, depth }: { k: Card; parent: C
         )}
         {!renaming && (
           <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground tabular-nums">
-            {score !== null && <span className="font-editorial text-base leading-none text-ink-3" title={t('card.kids.fromIdea')}>{nota(score, mode, locale)}</span>}
+            {score !== null && <span className="font-editorial text-base leading-none text-ink-3" title={t('card.kids.fromIdea')}>{nota(score, prio, locale)}</span>}
             {k.childrenTotal > 0 && (
               <span className="inline-flex items-center gap-1.5" aria-label={t('card.kids.progress', { done: k.childrenDone, total: k.childrenTotal })}>
                 <Bar value={k.childrenDone} total={k.childrenTotal} className="hidden w-8 sm:inline-block" />
@@ -399,10 +400,10 @@ export function IdeaList({ card, via, extra }: { card: Card; via?: string; extra
   const ctx = useProject()
   const { t, locale } = ctx.i18n
   const scope = ctx.scopeOf(card)
-  const mode = scope.iceMode
-  const ice = card.ice
+  const prio = scope.prio
+  const ice = card.scored
   const v = via ?? ctx.via
-  const ideas = [...ideasOf(card)].sort(byRank(mode))
+  const ideas = [...ideasOf(card)].sort(byRank(prio))
   const used = card.solutions.filter((s) => s.inUse).length
   const canEdit = card.canEdit && showsIdeas(card) && card.stage < 4
   return (
@@ -414,7 +415,7 @@ export function IdeaList({ card, via, extra }: { card: Card; via?: string; extra
       {ideas.length > 0 && (
         <ul className="-mx-2 grid">
           {ideas.map((s) => (
-            <IdeaRow key={s.id} card={card} s={s} ice={ice} mode={mode} locale={locale} canUse={canEdit && scope.permission.canCreate} via={v} />
+            <IdeaRow key={s.id} card={card} s={s} ice={ice} prio={prio} locale={locale} canUse={canEdit && scope.permission.canCreate} via={v} />
           ))}
         </ul>
       )}
@@ -422,17 +423,17 @@ export function IdeaList({ card, via, extra }: { card: Card; via?: string; extra
   )
 }
 
-function IdeaRow({ card, s, ice, mode, locale, canUse, via }: { card: Card; s: Solution; ice: boolean; mode: IceMode; locale: string; canUse: boolean; via: string }) {
+function IdeaRow({ card, s, ice, prio, locale, canUse, via }: { card: Card; s: Solution; ice: boolean; prio: Prio; locale: string; canUse: boolean; via: string }) {
   const ctx = useProject()
   const { t } = ctx.i18n
-  const sc = solScore(s, mode)
-  const d = decision(sc, mode)
+  const sc = solScore(s, prio)
+  const d = decide(s, prio)
   return (
     <li className="flex min-h-12 items-center gap-3 rounded-md px-2 hover:bg-paper-2/60">
-      {ice && <span className={cn('w-12 shrink-0 font-editorial text-[26px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, mode, locale)}</span>}
+      {ice && <span className={cn('w-12 shrink-0 font-editorial text-[26px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, prio, locale)}</span>}
       <button type="button" onClick={() => ctx.editSolution(card, s)} className="min-w-0 flex-1 py-1 text-left">
         <span className="block truncate text-[15px] font-medium">{s.title}</span>
-        {ice && <span className={cn('block truncate text-xs', d === 'skip' ? 'text-danger-2' : 'text-muted-foreground')}>{t(`decisions.${d}`)}</span>}
+        {ice && <span className={cn('block truncate text-xs', d === 'skip' ? 'text-danger-2' : 'text-muted-foreground')}>{verdict(ctx.i18n, s, prio)}</span>}
       </button>
       {s.assigneeIds.length > 0 && <Faces people={peopleOf(ctx, s.assigneeIds)} />}
       {canUse && (

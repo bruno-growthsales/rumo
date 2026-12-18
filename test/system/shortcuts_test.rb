@@ -26,7 +26,7 @@ class ShortcutsTest < ApplicationSystemTestCase
   end
 
   test "sem ICE a aba Decidir some de Meu trabalho" do
-    @project.update!(ice_enabled: false)
+    @project.update!(prioritization: "none")
     sign_in users(:one)
     find("body").send_keys("3")
     assert_current_path "/projects/#{@project.id}/fazer"

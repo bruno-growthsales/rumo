@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
-import type { Card, Solution } from '@/types'
+import type { Card, Scores, Solution } from '@/types'
 import { api } from '@/lib/actions'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -9,11 +9,10 @@ import { Label } from '@/components/ui/label'
 import { DateRange } from './bits'
 import { PeoplePicker } from './person'
 import { useProject } from './context'
-import { IceSliders } from './ice'
+import { ScoreFields, missingScores } from './ice'
 
-type Draft = {
+type Draft = Scores & {
   title: string
-  ice: [number, number, number]
   evidence: string
   starts_on: string | null
   due_on: string | null
@@ -25,6 +24,8 @@ type Draft = {
 const fromSolution = (s?: Solution | null): Draft => ({
   title: s?.title ?? '',
   ice: s?.ice ?? [0, 0, 0],
+  reach: s?.reach ?? null,
+  effort: s?.effort ?? null,
   evidence: s?.evidence ?? '',
   starts_on: s?.startsOn ?? null,
   due_on: s?.dueOn ?? null,
@@ -50,15 +51,15 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
   }, [solution, open])
   if (!card) return null
 
-  // Modo ICE e pessoas do projeto do card (em "Todos os projetos" cada card tem o seu).
+  // Priorização e pessoas do projeto do card (em "Todos os projetos" cada card tem o seu).
   const scope = ctx.scopeOf(card)
-  const mode = scope.iceMode
-  const ice = card.ice
+  const prio = scope.prio
+  const ice = card.scored
   const used = !!solution?.inUse
   const editable = card.canEdit && !used
   const lacks = [
     !d.title.trim() && t('sol.missingName'),
-    ice && d.ice.some((v) => !v) && t('sol.missingScores'),
+    ice && missingScores(d, prio) && t('sol.missingScores'),
     d.starts_on && d.due_on && d.due_on < d.starts_on && t('sol.badRange'),
   ].filter(Boolean) as string[]
   // Erro de datas impede salvar; o resto só avisa (a nota pode vir depois, com o time).
@@ -71,6 +72,8 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
       impact: d.ice[0],
       confidence: d.ice[1],
       ease: d.ice[2],
+      reach: d.reach,
+      effort: d.effort,
       evidence: d.evidence,
       starts_on: d.starts_on,
       due_on: d.due_on,
@@ -98,8 +101,8 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
 
           {ice && (
             <div className="grid gap-2">
-              <span className="text-sm font-medium">{t('sol.iceScore')}</span>
-              <IceSliders value={d.ice} onChange={(v) => set({ ice: v })} mode={mode} disabled={!editable} names={scope.iceNames} />
+              <span className="text-sm font-medium">{t(`prioritization.score.${prio.method}`)}</span>
+              <ScoreFields value={d} onChange={(v) => set({ ice: v.ice, reach: v.reach, effort: v.effort })} prio={prio} disabled={!editable} names={scope.iceNames} />
             </div>
           )}
 

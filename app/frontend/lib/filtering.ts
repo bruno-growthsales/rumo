@@ -1,9 +1,9 @@
-import type { Card, IceMode, Sub } from '@/types'
+import type { Card, Prio, Sub } from '@/types'
 import type { Filter } from '@/components/rumo/filter-bar'
-import { SITUATIONS, decision, iceScore, involves, plain } from './rumo'
+import { SITUATIONS, cardDecision, decide, involves, plain } from './rumo'
 
-// modeOf: o modo ICE do projeto de cada card (na visão "Todos os projetos" eles variam).
-type Lookup = { areaName: (id: number | null) => string; memberName: (id: number) => string; modeOf: (c: Card) => IceMode; today: string }
+// prioOf: a priorização do projeto de cada card (na visão "Todos os projetos" elas variam).
+type Lookup = { areaName: (id: number | null) => string; memberName: (id: number) => string; prioOf: (c: Card) => Prio; today: string }
 
 const vals = (filters: Filter[], t: Filter['t']) => filters.filter((f) => f.t === t).map((f) => f.v)
 
@@ -12,14 +12,13 @@ export function passSub(c: Card, s: Sub | null, filters: Filter[], text: string,
   const w = plain(text).trim()
   const sit = vals(filters, 'sit') as (keyof typeof SITUATIONS)[]
   const dec = vals(filters, 'nota')
-  // Nota: a da ideia de origem da subtarefa; sem subtarefa, a melhor ideia do card.
-  const ice = s?.ice ?? null
-  const best = Math.max(0, ...c.solutions.map((x) => iceScore(x.ice, l.modeOf(c))))
-  const score = s ? (ice ? iceScore(ice, l.modeOf(c)) : 0) : best
+  // Decisão: a da ideia de origem da subtarefa; sem subtarefa, a da melhor ideia do card.
+  const p = l.prioOf(c)
+  const d = s ? (s.idea ? decide(s.idea, p) : 'none') : cardDecision(c, p)
   const words = [c.title, l.areaName(c.areaId), l.areaName(c.execAreaId), s?.title ?? '', s?.ownerId ? l.memberName(s.ownerId) : ''].join(' ')
   return (
     (!sit.length || sit.some((k) => SITUATIONS[k](c, s, l.today))) &&
-    (!dec.length || dec.includes(decision(score, l.modeOf(c)))) &&
+    (!dec.length || dec.includes(d)) &&
     (!w || plain(words).includes(w))
   )
 }

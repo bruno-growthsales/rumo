@@ -83,7 +83,7 @@ class LockModeControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:two)
     get project_path(@project)
     card = inertia_props["project"]["cards"].find { it["id"] == @card.id }
-    assert_equal [ true, false, false ], card.values_at("canMove", "ice", "iceEnabled")
+    assert_equal [ true, false, false ], card.values_at("canMove", "scored", "iceEnabled")
     assert_equal "warn", inertia_props["project"]["lockMode"]
   end
 end

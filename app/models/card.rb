@@ -84,9 +84,8 @@ class Card < ApplicationRecord
 
   def stage_number = self.class.stages.fetch(stage)
   def stage_name = project.stage_name(stage_number)
-  def ice_mode = project.ice_mode
-  # ICE do card: nil segue o projeto.
-  def ice? = ice_enabled.nil? ? project.ice_enabled? : ice_enabled
+  # Nota ligada no card (ice_enabled: nil segue o projeto). O método vem sempre do projeto.
+  def scored? = ice_enabled.nil? ? project.scored? : ice_enabled
 
   # Ideias ainda não escolhidas (a usada vira subtarefa e sai da lista).
   def ideas = solutions.reject(&:in_use)
@@ -104,10 +103,12 @@ class Card < ApplicationRecord
   # Métricas das Metas que o card promete mover (propostas ainda não contam).
   def linked_metrics = card_metrics.reject(&:proposed?)
 
-  # A nota do card é a da melhor ideia (inclusive as já usadas).
-  def score = solutions.map { |s| s.score(ice_mode) }.max || 0
+  # A nota do card é a da melhor ideia (inclusive as já usadas), no método do projeto.
+  def best_solution = solutions.max_by(&:score)
+  def score = best_solution&.score || 0
+  def decision = best_solution&.decision || "none"
   # Nota da subtarefa: a da ideia de origem.
-  def idea_score = source_idea&.score(parent&.ice_mode || ice_mode)
+  def idea_score = source_idea&.score
 
   # Prazo próprio do card ou o mais próximo das subtarefas abertas (senão, das finalizadas).
   def due_on
@@ -156,8 +157,8 @@ class Card < ApplicationRecord
     used = idea_subtasks
     case at
     when "idea"
-      # Sem ICE no card, a nota não é exigida.
-      ice? ? idea + [ req.("idea_scored", score.positive?) ] : idea
+      # Sem nota no card (priorização desligada), a nota não é exigida.
+      scored? ? idea + [ req.("idea_scored", score.positive?) ] : idea
     when "planning"
       [
         req.("choose_solution", used.any?),

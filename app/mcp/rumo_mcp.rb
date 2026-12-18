@@ -9,17 +9,22 @@ module RumoMcp
     and a lock_mode: "strict" (a card only advances when its requirements are met; move_task reports
     what is missing), "warn" (a card may skip stages, but skipping requirements needs a reason) or
     "free" (cards move freely). Outside strict, create_task can start a card in any stage.
-    Projects with ice_enabled prioritize ideas with ICE (impact, confidence, ease from 1 to 10);
-    each task may turn ICE on or off for itself (ice_enabled).
+    Each project picks a prioritization method for ideas (list_projects: prioritization):
+    "ice" (impact, confidence, ease from 1 to 10), "rice" (reach: people per period, integer;
+    impact 1-10; confidence 1-10 read as a percentage; effort: person-weeks, decimal > 0;
+    score = reach x impact x confidence% / effort, and the decision comes from the score's place
+    in the project: top third start, middle wait, bottom skip), "matrix" (impact x effort: impact
+    and ease from 1 to 10, cut at 6: quick win start, big bet and filler wait, avoid skip) or
+    "none". Each task may turn its score on or off for itself (ice_enabled; null follows the project).
     Work breaks down as a single list of subtasks, at any depth. A subtask is a child task (parent_id):
     a full card of the same project (own stage, owner, area, dates, comments, history). In the app it
     is a checklist item: ticking it (set_subtask_done) finishes it in any flow, without the stage
     requirements; unticking sends it back to the stage it had. Create them with add_subtask (any
     depth: pass the subtask as task_id) or create_task with parent_id. Steps no longer exist: they
     became subtasks, and the old step tools were removed (old step ids are not card ids).
-    Ideas are options for a problem (add_solution), scored with ICE, shown in the idea and planning
-    stages of the problems flow (in the tasks flow only on tasks with ICE on). use_idea chooses one:
-    it becomes a subtask (same title, keeps the ICE score) and leaves the list of ideas; canceling that
+    Ideas are options for a problem (add_solution), scored with the project's method, shown in the idea and planning
+    stages of the problems flow (in the tasks flow only on tasks with the score on). use_idea chooses one:
+    it becomes a subtask (same title, keeps the score) and leaves the list of ideas; canceling that
     subtask returns the idea. In the problems flow, planning asks for at least one subtask from an
     idea with owner and due date, and executing asks for all of them finished.
     A task's progress counts its subtasks (done when finished; canceled ones are left out).

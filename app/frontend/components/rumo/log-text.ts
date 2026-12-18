@@ -11,6 +11,10 @@ export function logText(i18n: I18n, e: LogEntry, stage: (n: number) => string) {
     if (v === null || v === '') return ''
     if (e.what === 'stage' || e.what === 'created') return stage(Number(v))
     if (e.what === 'field.ice_enabled') return t(v === 'true' ? 'card.ice.on' : 'card.ice.off')
+    // Método de priorização guardado como chave (none, ice, rice, matrix).
+    if (e.what === 'project.prioritization') return t(`prioritization.methods.${v}` as Key)
+    // Notas como valores neutros ("8·8·8", "500·8·7·2", "8·6"): ficam como estão.
+    if (e.what.startsWith('solution.') && ['ice', 'rice', 'matrix'].includes(e.what.slice(9))) return v
     if (e.what === 'field.hit') return t(`hits.${v}` as Key)
     // Título do pai e do filho ficam como digitados (sem virar data).
     if (e.what === 'field.parent_id' || e.what === 'child.created') return v

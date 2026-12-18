@@ -27,7 +27,7 @@ import { api } from '@/lib/actions'
 import { passCard } from '@/lib/filtering'
 import { useI18n } from '@/lib/i18n'
 import { modKey, type Shortcut } from '@/lib/shortcuts'
-import { QUEUE_EVENT, byRankAcross, doingSub, ideasOf, lateSub, nota, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
+import { QUEUE_EVENT, byRankAcross, cardScore, doingSub, ideasOf, lateSub, nota, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
 
 type Props = {
   view: View
@@ -85,13 +85,14 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   // Fila "Minhas" (padrão: só o que a pessoa pode resolver) ou "Todas"; fica lembrada.
   const [queueScope, setQueueScope] = useState<QueueScope>(() => stored('rumo:queue', 'mine'))
   const scopes = useMemo(() => makeScopes(project, permission), [project, permission])
-  const modeOf = useCallback((c: Card) => scopes.get(c.projectId)?.iceMode ?? project.iceMode, [scopes, project.iceMode])
-  const iceOf = useCallback((c: Card) => c.ice, [])
+  const prioOf = useCallback((c: Card) => scopes.get(c.projectId)?.prio ?? project.prio, [scopes, project.prio])
+  const scoredOf = useCallback((c: Card) => c.scored, [])
+  const scoreOf = useCallback((c: Card) => (c.scored ? cardScore(c, prioOf(c)) : null), [prioOf])
   const taskOf = useCallback((c: Card) => (scopes.get(c.projectId)?.flow ?? project.flow) === 'tasks', [scopes, project.flow])
-  // ICE em algum projeto ou card da tela (cada card pode ligar o seu).
-  const anyIce = project.iceEnabled || project.cards.some((c) => c.ice)
-  // Textos de resumo usam o modo do projeto (ou o padrão, juntando projetos).
-  const mode = project.iceMode
+  // Nota em algum projeto ou card da tela (cada card pode ligar a sua).
+  const anyIce = project.prioritization !== 'none' || project.cards.some((c) => c.scored)
+  // Textos de resumo usam o método do projeto (ou o padrão, juntando projetos).
+  const prio = project.prio
 
   useEffect(() => {
     const { moved, refused, quick: created } = page.flash
@@ -131,8 +132,8 @@ export default function ProjectShow({ view, combined = [], permission, project, 
       all,
       base,
       scopeOf,
-      modeOf,
-      iceOf,
+      prioOf,
+      scoreOf,
       ice: anyIce,
       taskOf,
       tasks: project.flow === 'tasks',
@@ -153,9 +154,9 @@ export default function ProjectShow({ view, combined = [], permission, project, 
     }
     // i18n muda junto com o idioma
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project, permission, scopes, modeOf, iceOf, taskOf, all, base, today, meId, view, i18n.locale, anyIce])
+  }, [project, permission, scopes, prioOf, scoreOf, taskOf, all, base, today, meId, view, i18n.locale, anyIce])
 
-  const lookup = { areaName: (id: number | null) => (id ? ctx.areas.get(id)?.name ?? '' : ''), memberName: (id: number) => ctx.members.get(id)?.name ?? '', modeOf, today }
+  const lookup = { areaName: (id: number | null) => (id ? ctx.areas.get(id)?.name ?? '' : ''), memberName: (id: number) => ctx.members.get(id)?.name ?? '', prioOf, today }
   const live = project.cards.filter((c) => c.stage !== 5)
   const shown = live.filter((c) => passCard(c, filters, text, lookup))
   const canceled = project.cards.filter((c) => c.stage === 5)
@@ -168,16 +169,16 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   }
   const start = useCallback((scope: QueueScope = queueScope) => {
     const open = project.cards.filter((c) => c.stage !== 5)
-    const items = pendings(open, modeOf, today, iceOf, scope === 'mine' ? meId : undefined)
+    const items = pendings(open, prioOf, today, scoredOf, scope === 'mine' ? meId : undefined)
     if (!items.length) {
       // Nada seu, mas há pendências dos outros: oferece ver todas.
-      const others = scope === 'mine' && pendings(open, modeOf, today, iceOf).length > 0
+      const others = scope === 'mine' && pendings(open, prioOf, today, scoredOf).length > 0
       return others ? toast(t('queue.noneMine'), { action: { label: t('queue.seeAll'), onClick: () => pickScope('all') } }) : toast(t('queue.none'))
     }
     setQueue({ items, i: 0 })
     setQuick({ id: items[0].id, add: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project.cards, modeOf, iceOf, today, t, queueScope, meId])
+  }, [project.cards, prioOf, scoredOf, today, t, queueScope, meId])
   const pickScope = (scope: QueueScope) => {
     setQueueScope(scope)
     localStorage.setItem('rumo:queue', scope)
@@ -217,7 +218,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
 
   // Em andamento: subtarefas abertas; ideias: as que esperam decisão (até o Planejamento).
   const doing = live.flatMap((c) => c.subtasks.filter((s) => doingSub(c, s)).map((s) => ({ c, s })))
-  const ideas = live.filter((c) => c.stage < 2).flatMap((c) => ideasOf(c).map((s) => ({ c, s }))).sort(byRankAcross(modeOf))
+  const ideas = live.filter((c) => c.stage < 2).flatMap((c) => ideasOf(c).map((s) => ({ c, s }))).sort(byRankAcross(prioOf))
   const next = doing.filter((x) => x.s.dueOn).sort((a, b) => a.s.dueOn!.localeCompare(b.s.dueOn!))[0]
   const lates = doing.filter((x) => lateSub(x.c, x.s, today))
   const done = live.filter((c) => c.stage === 4)
@@ -233,7 +234,12 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   // Ajuda curta no ⓘ do subtítulo (como no design).
   const HELP: Partial<Record<View, string>> = {
     quadro: project.flow === 'tasks' ? undefined : t('help.board'),
-    decidir: t('help.decide', { start: nota(mode === 'media' ? 7 : 500, mode, i18n.locale), wait: nota(mode === 'media' ? 5 : 250, mode, i18n.locale) }),
+    decidir:
+      prio.method === 'rice'
+        ? t('help.decideRice')
+        : prio.method === 'matrix'
+          ? t('help.decideMatrix')
+          : t('help.decide', { start: nota(prio.mode === 'media' ? 7 : 500, prio, i18n.locale), wait: nota(prio.mode === 'media' ? 5 : 250, prio, i18n.locale) }),
     fazer: t('help.do', { date: fmt(today) }),
     medir: t('help.measure'),
     bi: t('help.bi'),
@@ -242,7 +248,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   }
   const screens: Record<View, [string, string]> = {
     quadro: [t('screens.quadro.q'), open.length ? t('screens.quadro.a', { open: t('n.openProblems', { count: open.length }), doing: t('n.solutions', { count: doing.length }) }) : t('screens.quadro.empty')],
-    decidir: [t('screens.decidir.q'), ideas.length ? (solScore(ideas[0].s, modeOf(ideas[0].c)) ? t('screens.decidir.a', { title: ideas[0].s.title }) : t('screens.decidir.noScore')) : t('screens.decidir.empty')],
+    decidir: [t('screens.decidir.q'), ideas.length ? (solScore(ideas[0].s, prioOf(ideas[0].c)) ? t('screens.decidir.a', { title: ideas[0].s.title }) : t('screens.decidir.noScore')) : t('screens.decidir.empty')],
     fazer: [t('screens.fazer.q'), next ? t('screens.fazer.a', { title: next.s.title, date: fmt(next.s.dueOn) }) : t('screens.fazer.empty')],
     medir: [t('screens.medir.q'), done.length ? t('screens.medir.a', { hits, done: t('n.goalsHit', { count: done.length }) }) : t('screens.medir.empty')],
     equipe: teamAnswer(),
@@ -274,7 +280,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
               <Segmented value={layout} label={t('board.layout')} options={[['kanban', t('board.kanban')], ['lista', t('board.list')]]} onChange={(v) => { setLayout(v); localStorage.setItem('rumo:layout', v) }} />
             )}
             {/* Como em Configurações › Quadro: só quem administra o projeto. */}
-            {view === 'quadro' && permission.admin && !all && <BoardEditorDialog projectId={project.id} board={project.board} stageColors={boardOptions.stageColors} allColumns={boardOptions.listColumns} ice={project.iceEnabled} via={layout === 'lista' ? 'list' : 'board'} />}
+            {view === 'quadro' && permission.admin && !all && <BoardEditorDialog projectId={project.id} board={project.board} stageColors={boardOptions.stageColors} allColumns={boardOptions.listColumns} ice={project.prioritization} via={layout === 'lista' ? 'list' : 'board'} />}
           </div>
         </PageHeading>
         {(filters.length > 0 || text) && !shown.length && <p role="status" className="mb-4 text-sm text-muted-foreground">{t('filter.none')}</p>}

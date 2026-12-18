@@ -15,7 +15,7 @@ class SettingsController < ApplicationController
       systemAdmin: system_admin,
       instantInvite: permission.can_instant_invite?,
       permission: permission.to_h,
-      project: { id: project.id, name: project.name, iceMode: project.ice_mode, iceEnabled: project.ice_enabled, flow: project.flow, lockMode: project.lock_mode, staleDays: project.status_stale_days, board: project.board_payload,
+      project: { id: project.id, name: project.name, iceMode: project.ice_mode, prioritization: project.prioritization, flow: project.flow, lockMode: project.lock_mode, staleDays: project.status_stale_days, board: project.board_payload,
                  areas: project.areas.map { |a| { id: a.id, name: a.name, uses: a.usage_count } }, members: ProjectSnapshot.new(project, Current.user).members,
                  invitations: permission.can_admin? ? invitations(project) : [] },
       roles: Membership::ROLES,
@@ -29,6 +29,7 @@ class SettingsController < ApplicationController
       templates: Project::TEMPLATES,
       flows: Project::FLOWS,
       lockModes: Project::LOCK_MODES,
+      prioritizations: Prioritization::METHODS,
       # Tokens do MCP da própria pessoa (só nome e uso; o token em si não volta).
       apiTokens: Current.user.api_tokens.order(:created_at).map(&:to_h),
       mcpUrl: "#{request.base_url}/mcp"

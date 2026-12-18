@@ -2,7 +2,7 @@ class ApplicationController < ActionController::Base
   include Authentication
   allow_browser versions: :modern
 
-  VIAS = %w[board list card quick decide do measure bi queue new_problem mobile import strategy team gantt].freeze
+  VIAS = %w[board list card quick decide do measure bi queue new_problem mobile import strategy team gantt settings].freeze
   # mcp, api e ai ficam fora: só o servidor as define, pelo token. O navegador não se passa por elas.
 
   around_action :switch_locale
