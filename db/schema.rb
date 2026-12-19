@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -313,6 +313,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110000) do
     t.datetime "discarded_at"
     t.integer "reach"
     t.decimal "effort", precision: 10, scale: 2
+    t.integer "urgency"
+    t.integer "risk_reduction"
+    t.string "moscow"
     t.index ["card_id"], name: "index_solutions_on_card_id"
     t.index ["discarded_at"], name: "index_solutions_on_discarded_at"
     t.index ["title"], name: "index_solutions_on_title_trgm", opclass: :gin_trgm_ops, using: :gin

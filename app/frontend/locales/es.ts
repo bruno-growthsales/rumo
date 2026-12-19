@@ -18,11 +18,14 @@ export const es: Messages = {
   prioritization: {
     label: 'Priorización',
     hint: 'Cómo las ideas reciben puntaje y decisión. Cambiar el método no borra los puntajes: vuelven si el método vuelve.',
-    methods: { none: 'Desactivada', ice: 'ICE', rice: 'RICE', matrix: 'Impacto × Esfuerzo' },
-    short: { ice: 'ICE', rice: 'RICE', matrix: 'Impacto × Esfuerzo' },
-    score: { ice: 'Puntaje ICE', rice: 'Puntaje RICE', matrix: 'Impacto × Esfuerzo' },
+    methods: { none: 'Desactivada', ice: 'ICE', rice: 'RICE', matrix: 'Impacto × Esfuerzo', wsjf: 'WSJF', moscow: 'MoSCoW' },
+    short: { ice: 'ICE', rice: 'RICE', wsjf: 'WSJF', moscow: 'MoSCoW', matrix: 'Impacto × Esfuerzo' },
+    score: { ice: 'Puntaje ICE', rice: 'Puntaje RICE', matrix: 'Impacto × Esfuerzo', wsjf: 'Puntaje WSJF', moscow: 'Categoría MoSCoW' },
+    wsjfHint: 'Costo del retraso (valor + urgencia + reducción de riesgo) ÷ tamaño del trabajo. Tercio superior de los puntajes del proyecto: iniciar.',
     matrixAxes: '{impact} alto arriba; {ease} alta (poco esfuerzo) a la izquierda.',
   },
+  moscow: { must: 'Obligatorio', should: 'Importante', could: 'Deseable', wont: 'Ahora no' },
+  moscowHints: { must: 'Sin esto, la entrega no tiene sentido', should: 'Hace falta, pero se puede entregar sin ello', could: 'Bueno tenerlo, si sobra tiempo', wont: 'Queda fuera esta vez, a propósito' },
   quadrants: { quick_win: 'Victoria rápida', big_bet: 'Gran apuesta', filler: 'Relleno', avoid: 'Evitar' },
   roles: {
     admin: ['Administrador', 'Hace todo, incluso usuarios, áreas, tablero y proyectos.'],
@@ -37,6 +40,10 @@ export const es: Messages = {
     ease: ['Facilidad', 'Exige mucho tiempo, costo o varias áreas', 'Esfuerzo moderado', 'Rápido, barato y el equipo lo hace solo'],
     reach: ['Alcance', 'Personas alcanzadas por período (ej.: clientes por mes)'],
     effort: ['Esfuerzo', 'Personas-semana para hacerlo (ej.: 2 o 0,5)'],
+    value: ['Valor para el negocio', 'Poco valor para clientes o ingresos', 'Valor perceptible', 'Mucho valor: clientes, ingresos o estrategia'],
+    urgency: ['Urgencia', 'Puede esperar sin pérdida', 'Pierde valor si tarda meses', 'Pierde valor cada semana (plazo, competencia)'],
+    risk_reduction: ['Reducción de riesgo', 'Casi no reduce riesgo ni abre puertas', 'Reduce un riesgo o abre una oportunidad', 'Quita un riesgo grande o destraba otras entregas'],
+    jobSize: ['Tamaño del trabajo', 'Esfuerzo relativo o personas-semana (ej.: 2 o 0,5)'],
   },
   req: {
     problem: 'problema', impact: 'impacto deseado', area: 'área', idea_scored: 'una idea con puntaje', choose_solution: 'usar una idea (se vuelve subtarea)',
@@ -107,7 +114,7 @@ export const es: Messages = {
   sol: {
     stepHint: 'Nuevo paso, Enter para guardar', stepNew: 'Nuevo paso en {title}',
     markDone: 'Terminar', reopen: 'Reabrir',
-    missingScores: 'las tres notas', badRange: 'el plazo es antes del inicio', badStepRange: 'un paso termina antes de empezar', stepAfterDue: 'un paso pasa del plazo de la solución', stopUsing: 'Dejar de usar', inUse: 'En uso', queued: 'En la fila', done: 'Terminada', blocked: 'Impedida', use: 'Usar', until: 'hasta el {date}', stepsDone: '{done}/{count} pasos', dueMoved: { one: 'reprogramada 1 vez', other: 'reprogramada {count} veces' },
+    missingScores: 'las tres notas', missingCategory: 'la categoría', badRange: 'el plazo es antes del inicio', badStepRange: 'un paso termina antes de empezar', stepAfterDue: 'un paso pasa del plazo de la solución', stopUsing: 'Dejar de usar', inUse: 'En uso', queued: 'En la fila', done: 'Terminada', blocked: 'Impedida', use: 'Usar', until: 'hasta el {date}', stepsDone: '{done}/{count} pasos', dueMoved: { one: 'reprogramada 1 vez', other: 'reprogramada {count} veces' },
     useNamed: 'Usar {title}', newIdea: 'Nueva idea', newSolution: 'Nueva solución', editIdea: 'Editar idea', editSolution: 'Editar solución', idea: 'Idea', solution: 'Solución',
     titlePlaceholder: 'Empieza con un verbo', iceScore: 'Puntaje ICE', noScore: 'Sin puntaje', useThis: 'Usar esta idea', useThisSolution: 'Usar esta solución',
     ownersHint: 'Opcional: cuando se use la idea, se vuelve la subtarea con el primer responsable y estas fechas.', owners: 'Responsables', steps: 'Pasos', stepsHint: '(opcional: sin fechas propias, la solución usa el período de los pasos)', step: 'Paso', stepN: 'Paso {n}',
@@ -126,6 +133,7 @@ export const es: Messages = {
   help: {
     board: 'En la etapa Idea, el problema reúne ideas: soluciones aún no elegidas.\nAl elegir una, pasa a ser la solución de la tarjeta.\nPulsa ? para ver los atajos.',
     decideRice: 'Haz clic en la idea para darle notas.\nTercio superior de los puntajes del proyecto: iniciar; el del medio: esperar; el de abajo: no hacer.\nResponsable y fechas entran en la planificación.',
+    decideMoscow: 'Haz clic en la idea para elegir la categoría.\nObligatorio: iniciar; importante y deseable: esperar; ahora no: no hacer.\nResponsable y fechas entran en la planificación.',
     decideMatrix: 'Haz clic en la idea para darle notas.\nVictoria rápida: iniciar; gran apuesta y relleno: esperar; evitar: no hacer.\nResponsable y fechas entran en la planificación.',
     decide: 'Haz clic en la idea para darle notas.\nIniciar desde {start}, esperar desde {wait}.\nResponsable y fechas entran en la planificación.',
     do: 'El número es la nota ICE.\nLa línea roja marca hoy, {date}.',
@@ -191,7 +199,7 @@ export const es: Messages = {
     },
     idea: { created: 'Idea creada', removed: 'Idea eliminada', restored: 'Idea restaurada', used: 'La idea se volvió subtarea', returned: 'La idea volvió a la lista' },
     solution: {
-      created: 'Solución creada', removed: 'Solución eliminada', restored: 'Solución restaurada', title: 'Nombre', ice: 'Puntajes ICE', rice: 'Puntajes RICE', matrix: 'Impacto × Esfuerzo', evidence: 'Evidencia', assignees: 'Responsable', starts_on: 'Inicio', due_on: 'Plazo',
+      created: 'Solución creada', removed: 'Solución eliminada', restored: 'Solución restaurada', title: 'Nombre', ice: 'Puntajes ICE', rice: 'Puntajes RICE', matrix: 'Impacto × Esfuerzo', wsjf: 'Puntajes WSJF', moscow: 'Categoría MoSCoW', evidence: 'Evidencia', assignees: 'Responsable', starts_on: 'Inicio', due_on: 'Plazo',
       ready_criteria: 'Listo cuando', fallback_plan: 'Si se traba', steps: 'Pasos', usage: 'Uso', converted: 'La solución se volvió subtarea',
       in_use: { on: 'Elegida para usar', off: 'Dejó de usarse' }, done: { on: 'Solución terminada', off: 'Solución reabierta' }, blocked: { on: 'Subtarea trabada', off: 'Solución liberada' },
     },

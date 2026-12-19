@@ -19,7 +19,7 @@ import { MissingLinks, TextField, goToRequirement } from './card-drawer'
 import { useProject } from './context'
 import { Segmented } from './segmented'
 
-const EMPTY: Scores & { title: string; evidence: string } = { title: '', ice: [0, 0, 0], reach: null, effort: null, evidence: '' }
+const EMPTY: Scores & { title: string; evidence: string } = { title: '', ice: [0, 0, 0], reach: null, effort: null, urgency: null, riskReduction: null, moscow: null, evidence: '' }
 const SECTIONS = ['problem', 'plan', 'execution', 'result'] as const
 
 // scope: fila "Minhas" (só o que a pessoa resolve) ou "Todas".
@@ -58,7 +58,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
   const ice = c.scored
   const task = scope.flow === 'tasks'
   const skips = task || scope.lockMode !== 'strict'
-  const dirty = !!draft.title.trim() || draft.ice.some(Boolean) || !!draft.reach || !!draft.effort || !!draft.evidence.trim()
+  const dirty = !!draft.title.trim() || draft.ice.some(Boolean) || !!draft.reach || !!draft.effort || !!draft.urgency || !!draft.riskReduction || !!draft.moscow || !!draft.evidence.trim()
   // Ideia rápida salva só com o nome; as notas podem vir depois, com o time.
   const lacks = [!draft.title.trim() && t('sol.missingName')].filter(Boolean) as string[]
   const noScores = ice && draft.title.trim() && missingScores(draft, prio)
@@ -83,7 +83,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
 
   const save = () => {
     setSaving(true)
-    api.createSolution(c.id, { title: draft.title, impact: draft.ice[0], confidence: draft.ice[1], ease: draft.ice[2], reach: draft.reach, effort: draft.effort, evidence: draft.evidence }, via, () => {
+    api.createSolution(c.id, { title: draft.title, impact: draft.ice[0], confidence: draft.ice[1], ease: draft.ice[2], reach: draft.reach, effort: draft.effort, urgency: draft.urgency, risk_reduction: draft.riskReduction, moscow: draft.moscow, evidence: draft.evidence }, via, () => {
       setDraft(EMPTY)
       setShowEvidence(false)
     })
@@ -210,7 +210,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
                   <Label htmlFor="quick-title">{t('sol.newIdea')}</Label>
                   <Input id="quick-title" autoFocus={add || adding} placeholder={t('sol.titlePlaceholder')} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
                 </div>
-                {ice && <ScoreFields value={draft} onChange={(v) => setDraft({ ...draft, ice: v.ice, reach: v.reach, effort: v.effort })} prio={prio} names={scope.iceNames} />}
+                {ice && <ScoreFields value={draft} onChange={(v) => setDraft({ ...draft, ice: v.ice, reach: v.reach, effort: v.effort, urgency: v.urgency, riskReduction: v.riskReduction, moscow: v.moscow })} prio={prio} names={scope.iceNames} />}
                 {!ice ? null : showEvidence ? (
                   <div className="grid gap-1.5">
                     <Label htmlFor="quick-ev">{t('sol.evidence')}</Label>

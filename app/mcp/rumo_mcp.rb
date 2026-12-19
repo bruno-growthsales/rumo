@@ -14,8 +14,12 @@ module RumoMcp
     impact 1-10; confidence 1-10 read as a percentage; effort: person-weeks, decimal > 0;
     score = reach x impact x confidence% / effort, and the decision comes from the score's place
     in the project: top third start, middle wait, bottom skip), "matrix" (impact x effort: impact
-    and ease from 1 to 10, cut at 6: quick win start, big bet and filler wait, avoid skip) or
-    "none". Each task may turn its score on or off for itself (ice_enabled; null follows the project).
+    and ease from 1 to 10, cut at 6: quick win start, big bet and filler wait, avoid skip),
+    "wsjf" (cost of delay / job size: impact is the business value, plus urgency and risk_reduction,
+    each 1 to 10, divided by effort, decimal > 0; the decision comes from the score's place in the
+    project, like RICE), "moscow" (a category per idea, moscow: must, should, could or wont; no
+    numeric score: the score field is only the category's rank, must 4 to wont 1; must start,
+    should and could wait, wont skip) or "none". Each task may turn its score on or off for itself (ice_enabled; null follows the project).
     Work breaks down as a single list of subtasks, at any depth. A subtask is a child task (parent_id):
     a full card of the same project (own stage, owner, area, dates, comments, history). In the app it
     is a checklist item: ticking it (set_subtask_done) finishes it in any flow, without the stage

@@ -1,6 +1,6 @@
 // Regras de domínio usadas nas telas. Espelham app/models (Ice, Card, Solution).
 // Funções devolvem chaves; o texto vem de useI18n().
-import type { Card, Color, Decision, IceMode, Member, Prio, Project, Quadrant, Scores, Solution, Sub } from '@/types'
+import type { Card, Color, Decision, IceMode, Member, Moscow, Prio, Project, Quadrant, Scores, Solution, Sub } from '@/types'
 import type { I18n, Key } from './i18n'
 
 export const CANCELED = 5
@@ -30,8 +30,20 @@ export function score(v: Scores, p: Prio) {
     const effort = v.effort ?? 0
     return reach > 0 && impact && confidence && effort > 0 ? Math.round(((reach * impact * (confidence / 10)) / effort) * 10) / 10 : 0
   }
+  if (p.method === 'wsjf') {
+    const delay = [impact, v.urgency ?? 0, v.riskReduction ?? 0]
+    const effort = v.effort ?? 0
+    return delay.every(Boolean) && effort > 0 ? Math.round((delay.reduce((a, b) => a + b, 0) / effort) * 10) / 10 : 0
+  }
+  if (p.method === 'moscow') return v.moscow ? MOSCOW.length - MOSCOW.indexOf(v.moscow) : 0
   return iceScore(v.ice, p.mode)
 }
+// MoSCoW: categorias da mais forte para a mais fraca. Sem nota numérica: a "nota" é a posição
+// da categoria (must 4 ... wont 1), só para ordenar e escolher a melhor ideia.
+export const MOSCOW: Moscow[] = ['must', 'should', 'could', 'wont']
+export const MOSCOW_DECISION: Record<Moscow, Decision> = { must: 'start', should: 'wait', could: 'wait', wont: 'skip' }
+// Métodos que decidem pela posição da nota no projeto (terços).
+const RANKED: Prio['method'][] = ['rice', 'wsjf']
 // Quadrante da matriz Impacto × Esforço: corte em 6 (facilidade alta = esforço baixo).
 export const MATRIX_CUT = 6
 export function quadrant(v: Scores): Quadrant | null {
@@ -40,36 +52,43 @@ export function quadrant(v: Scores): Quadrant | null {
   return impact >= MATRIX_CUT ? (ease >= MATRIX_CUT ? 'quick_win' : 'big_bet') : ease >= MATRIX_CUT ? 'filler' : 'avoid'
 }
 export const QUADRANT_DECISION: Record<Quadrant, Decision> = { quick_win: 'start', big_bet: 'wait', filler: 'wait', avoid: 'skip' }
-// Decisão da nota: ICE por faixas fixas, RICE pela posição no projeto (cuts). A matriz decide pelo
-// quadrante (use decide com os campos).
+// Decisão da nota: ICE por faixas fixas, RICE e WSJF pela posição no projeto (cuts). A matriz decide
+// pelo quadrante e o MoSCoW pela categoria (use decide com os campos).
 export const decision = (n: number, p: Prio): Decision => {
   if (!n) return 'none'
-  // RICE sem outras notas no projeto: a ideia está sozinha no terço de cima.
-  if (p.method === 'rice') return !p.cuts ? 'start' : n >= p.cuts[0] ? 'start' : n >= p.cuts[1] ? 'wait' : 'skip'
+  // RICE/WSJF sem outras notas no projeto: a ideia está sozinha no terço de cima.
+  if (RANKED.includes(p.method)) return !p.cuts ? 'start' : n >= p.cuts[0] ? 'start' : n >= p.cuts[1] ? 'wait' : 'skip'
   const ice = p.method === 'ice' ? p.mode : 'produto'
   return n >= (ice === 'media' ? 7 : 500) ? 'start' : n >= (ice === 'media' ? 5 : 250) ? 'wait' : 'skip'
 }
 export const decide = (v: Scores, p: Prio): Decision => {
+  if (p.method === 'moscow') return v.moscow ? MOSCOW_DECISION[v.moscow] : 'none'
   if (p.method !== 'matrix') return decision(score(v, p), p)
   const q = quadrant(v)
   return q ? QUADRANT_DECISION[q] : 'none'
 }
+// No MoSCoW, a letra da categoria (M, S, C, W), que é o próprio nome do método.
 export const nota = (n: number, p: Prio, locale = 'pt-BR') =>
   !n
     ? '–'
-    : p.method === 'ice' && p.mode === 'media'
+    : p.method === 'moscow'
+      ? (MOSCOW[MOSCOW.length - n]?.[0].toUpperCase() ?? '–')
+      : p.method === 'ice' && p.mode === 'media'
       ? n.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
       : n.toLocaleString(locale, { maximumFractionDigits: 1 })
-// A conta da nota, para a dica: "8 · 8 · 8 = 8,0", "500 × 8 × 70% ÷ 2 = 1.400", "8 × 6 = 48".
+// A conta da nota, para a dica: "8 · 8 · 8 = 8,0", "500 × 8 × 70% ÷ 2 = 1.400", "8 × 6 = 48",
+// "(8 + 6 + 3) ÷ 2 = 8,5". O MoSCoW não tem conta.
 export const scoreText = (v: Scores, p: Prio, locale = 'pt-BR') => {
   const n = score(v, p)
-  if (!n) return ''
+  if (!n || p.method === 'moscow') return ''
   const [impact, confidence, ease] = v.ice
   const parts =
     p.method === 'rice'
       ? `${(v.reach ?? 0).toLocaleString(locale)} × ${impact} × ${confidence * 10}% ÷ ${(v.effort ?? 0).toLocaleString(locale)}`
       : p.method === 'matrix'
         ? `${impact} × ${ease}`
+        : p.method === 'wsjf'
+          ? `(${impact} + ${v.urgency} + ${v.riskReduction}) ÷ ${(v.effort ?? 0).toLocaleString(locale)}`
         : v.ice.join(p.mode === 'media' ? ' · ' : ' × ')
   return `${parts} = ${nota(n, p, locale)}`
 }
@@ -82,15 +101,17 @@ export const cardDecision = (c: Card, p: Prio): Decision => {
   const best = bestOf(c, p)
   return best ? decide(best, p) : 'none'
 }
-export const byRank = (p: Prio) => (a: Solution, b: Solution) => solScore(b, p) - solScore(a, p) || b.ice[1] - a.ice[1]
+// Empate: mais confiança primeiro; no MoSCoW (sem confiança), a ordem manual das ideias.
+const tie = (a: Solution, b: Solution, p: Prio) => (p.method === 'moscow' ? a.position - b.position : b.ice[1] - a.ice[1])
+export const byRank = (p: Prio) => (a: Solution, b: Solution) => solScore(b, p) - solScore(a, p) || tie(a, b, p)
 // Nota de 0 a 1, para ordenar juntos cards de projetos com métodos diferentes ("Todos os
-// projetos"): ICE média vai até 10, produto até 1000, a matriz até 100; o RICE não tem teto e
-// usa o corte de começar como referência.
+// projetos"): ICE média vai até 10, produto até 1000, a matriz até 100, o MoSCoW até 4; RICE e
+// WSJF não têm teto e usam o corte de começar como referência.
 export const rankOf = (n: number, p: Prio) =>
-  p.method === 'rice' ? (p.cuts?.[0] ? n / (2 * p.cuts[0]) : 0) : n / (p.method === 'matrix' ? 100 : p.mode === 'media' ? 10 : 1000)
+  RANKED.includes(p.method) ? (p.cuts?.[0] ? n / (2 * p.cuts[0]) : 0) : n / (p.method === 'matrix' ? 100 : p.method === 'moscow' ? MOSCOW.length : p.mode === 'media' ? 10 : 1000)
 // Ordena pares card/solução de projetos diferentes, cada um no método do seu projeto.
 export const byRankAcross = (prioOf: (c: Card) => Prio) => (a: { c: Card; s: Solution }, b: { c: Card; s: Solution }) =>
-  rankOf(solScore(b.s, prioOf(b.c)), prioOf(b.c)) - rankOf(solScore(a.s, prioOf(a.c)), prioOf(a.c)) || b.s.ice[1] - a.s.ice[1]
+  rankOf(solScore(b.s, prioOf(b.c)), prioOf(b.c)) - rankOf(solScore(a.s, prioOf(a.c)), prioOf(a.c)) || tie(a.s, b.s, prioOf(a.c))
 export const byCardRank = (prioOf: (c: Card) => Prio) => (a: Card, b: Card) => rankOf(cardScore(b, prioOf(b)), prioOf(b)) - rankOf(cardScore(a, prioOf(a)), prioOf(a))
 
 // Ideias ainda não escolhidas (a usada virou subtarefa).

@@ -18,15 +18,25 @@ export type FlashData = {
 export type Color = 'cinza' | 'azul' | 'dourado' | 'verde' | 'terracota' | 'preto'
 export type IceMode = 'media' | 'produto'
 // Priorização do projeto (none desliga). Card com a nota ligada num projeto sem método usa o ICE.
-export type Prioritization = 'none' | 'ice' | 'rice' | 'matrix'
+export type Prioritization = 'none' | 'ice' | 'rice' | 'matrix' | 'wsjf' | 'moscow'
 export type Method = Exclude<Prioritization, 'none'>
 // O que basta para calcular nota e decisão como o servidor (Prioritization): método, modo do ICE e,
-// no RICE, os cortes pela posição no projeto ([mínimo para começar, mínimo para esperar]).
+// no RICE e no WSJF, os cortes pela posição no projeto ([mínimo para começar, mínimo para esperar]).
 export type Prio = { method: Method; mode: IceMode; cuts: [number, number] | null }
 // Quadrante da matriz Impacto × Esforço.
 export type Quadrant = 'quick_win' | 'big_bet' | 'filler' | 'avoid'
 // Campos de nota de uma ideia (todos os métodos: trocar o método não apaga nada).
-export type Scores = { ice: [number, number, number]; reach: number | null; effort: number | null }
+// Categoria do MoSCoW, da mais forte para a mais fraca.
+export type Moscow = 'must' | 'should' | 'could' | 'wont'
+export type Scores = {
+  ice: [number, number, number]
+  reach: number | null
+  effort: number | null
+  // WSJF: urgência e redução de risco (o valor para o negócio é o impacto, ice[0]).
+  urgency: number | null
+  riskReduction: number | null
+  moscow: Moscow | null
+}
 // problems: etapas com travas; tasks: tarefas que andam livres.
 export type Flow = 'problems' | 'tasks'
 // strict: só avança com o que a etapa pede; warn: pula com justificativa; free: pula livre.
@@ -202,7 +212,7 @@ export type CardLink = { id: number; kind: LinkKind; out: boolean; type: Depende
 export type Board = { stages: { name: string | null; color: Color }[]; listColumns: string[]; columnNames: Record<string, string>; iceNames: IceNames }
 
 // Nome que o projeto dá a cada critério do ICE; sem nome, vale a tradução padrão.
-export type IceNames = Partial<Record<'impact' | 'confidence' | 'ease' | 'reach' | 'effort', string>>
+export type IceNames = Partial<Record<'impact' | 'confidence' | 'ease' | 'reach' | 'effort' | 'urgency' | 'risk_reduction', string>>
 
 export type Project = {
   id: number

@@ -14,9 +14,9 @@ import { cn } from '@/lib/utils'
 type Col = { id: string; on: boolean; name: string }
 type Props = { projectId: number; board: Board; stageColors: Color[]; allColumns: string[]; ice?: Prioritization; via?: string; onSaved?: () => void }
 
-const ICE_KEYS = ['impact', 'confidence', 'ease', 'reach', 'effort'] as const
+const ICE_KEYS = ['impact', 'confidence', 'ease', 'reach', 'effort', 'urgency', 'risk_reduction'] as const
 // Critérios que cada método usa (os nomes dos outros ficam guardados).
-const METHOD_KEYS: Record<Exclude<Prioritization, 'none'>, (typeof ICE_KEYS)[number][]> = { ice: ['impact', 'confidence', 'ease'], rice: ['reach', 'impact', 'confidence', 'effort'], matrix: ['impact', 'ease'] }
+const METHOD_KEYS: Record<Exclude<Prioritization, 'none'>, (typeof ICE_KEYS)[number][]> = { ice: ['impact', 'confidence', 'ease'], rice: ['reach', 'impact', 'confidence', 'effort'], matrix: ['impact', 'ease'], wsjf: ['impact', 'urgency', 'risk_reduction', 'effort'], moscow: [] }
 
 // Visíveis primeiro, na ordem escolhida; as ocultas depois, na ordem padrão.
 const initialCols = (board: Board, all: string[]): Col[] =>
@@ -79,13 +79,15 @@ export function BoardEditor({ projectId, board, stageColors, allColumns, ice, vi
           ))}
         </ul>
       </section>
-      {ice && ice !== 'none' && (
+      {/* O MoSCoW não tem critérios para renomear. */}
+      {ice && ice !== 'none' && METHOD_KEYS[ice].length > 0 && (
         <section className="rounded-xl border bg-paper-3 p-5">
           <h2 className="font-semibold">{t('settings.board.ice')}</h2>
           <p className="mb-4 text-sm text-muted-foreground">{t('settings.board.iceHint')}</p>
           <div className="grid gap-3 sm:grid-cols-3">
             {METHOD_KEYS[ice].map((k) => {
-              const standard = i18n.list(`criteria.${k}`)[0]
+              // No WSJF o impacto é o valor para o negócio e o esforço, o tamanho do trabalho.
+              const standard = i18n.list(`criteria.${ice === 'wsjf' && k === 'impact' ? 'value' : ice === 'wsjf' && k === 'effort' ? 'jobSize' : k}`)[0]
               return (
                 <div key={k} className="grid gap-1.5">
                   <Label htmlFor={`ice-name-${k}`}>{standard}</Label>

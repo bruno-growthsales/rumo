@@ -18,7 +18,7 @@ class PrioritizationControllerTest < ActionDispatch::IntegrationTest
     log = @project.activity_logs.find_by!(what: "project.prioritization")
     assert_equal [ "ice", "rice", "settings", nil ], [ log.from_value, log.to_value, log.via, log.card_id ]
 
-    patch project_path(@project), params: { prioritization: "wsjf" }, headers: { "X-Rumo-Via" => "settings" }
+    patch project_path(@project), params: { prioritization: "kano" }, headers: { "X-Rumo-Via" => "settings" }
     assert_equal "rice", @project.reload.prioritization, "método desconhecido não entra"
   end
 
@@ -49,5 +49,35 @@ class PrioritizationControllerTest < ActionDispatch::IntegrationTest
     idea = api.update_solution(id: idea[:id], effort: 4)
     assert_equal 700.0, idea[:score]
     assert_equal [ "rice", 700.0, "start" ], api.task(@card.id).values_at(:prioritization, :score, :decision)
+  end
+
+  test "a tela recebe os campos do WSJF e do MoSCoW, e a interface aceita os dois" do
+    @project.update!(prioritization: "wsjf")
+    sign_in_as users(:one)
+    post card_solutions_path(@card), params: { solution: { title: "Canal único", impact: 8, urgency: 6, risk_reduction: 3, effort: "2", moscow: "should" } }, headers: { "X-Rumo-Via" => "card" }
+    sol = @card.solutions.sole
+    assert_equal [ 6, 3, "should", 8.5 ], [ sol.urgency, sol.risk_reduction, sol.moscow, sol.score ]
+    get project_path(@project)
+    data = inertia_props["project"]["cards"].find { it["id"] == @card.id }["solutions"].sole
+    assert_equal [ 6, 3, "should", 2.0 ], data.values_at("urgency", "riskReduction", "moscow", "effort")
+
+    post card_solutions_path(@card), params: { solution: { title: "Outra", moscow: "talvez" } }, headers: { "X-Rumo-Via" => "card" }
+    assert_equal 1, @card.solutions.count, "categoria desconhecida não entra"
+  end
+
+  test "MCP: as ideias aceitam urgência, redução de risco e categoria" do
+    api = TaskApi.new(users(:one))
+    Current.session = users(:one).sessions.create!
+    @project.update!(prioritization: "wsjf")
+    idea = api.add_solution(task_id: @card.id, title: "Canal único", impact: 8, urgency: 6, risk_reduction: 3, effort: 2)
+    assert_equal [ 6, 3, 8.5, "start" ], idea.values_at(:urgency, :risk_reduction, :score, :decision)
+    assert_equal "wsjf", api.projects.find { it[:id] == @project.id }[:prioritization]
+
+    @project.update!(prioritization: "moscow")
+    idea = api.update_solution(id: idea[:id], moscow: "wont")
+    assert_equal [ "wont", 1, "skip" ], idea.values_at(:moscow, :score, :decision)
+    api.add_solution(task_id: @card.id, title: "Atendimento", moscow: "must")
+    assert_equal [ "moscow", "must", "start" ], api.task(@card.id).values_at(:prioritization, :moscow, :decision)
+    assert_raises(ActiveRecord::RecordInvalid) { api.update_solution(id: idea[:id], moscow: "talvez") }
   end
 end

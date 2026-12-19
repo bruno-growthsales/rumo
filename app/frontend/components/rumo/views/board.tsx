@@ -11,7 +11,7 @@ import { PeoplePicker } from '../person'
 import { HealthBadge } from '../status-updates'
 import { peopleOf, useProject } from '../context'
 import { BlockedBadge } from '../links'
-import { QuadrantTag } from '../ice'
+import { CategoryTag } from '../ice'
 
 const LIMIT = 8
 export type Order = 'score' | 'manual'
@@ -162,8 +162,8 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
   const scope = ctx.scopeOf(c)
   const prio = scope.prio
   const ice = c.scored
-  // Impacto × Esforço: o quadrante da melhor ideia aparece no card enquanto se decide.
-  const best = ice && prio.method === 'matrix' && showsIdeas(c) ? bestOf(c, prio) : null
+  // Impacto × Esforço e MoSCoW: o quadrante ou a categoria da melhor ideia aparece no card enquanto se decide.
+  const best = ice && (prio.method === 'matrix' || prio.method === 'moscow') && showsIdeas(c) ? bestOf(c, prio) : null
   const task = scope.flow === 'tasks'
   // Subtarefas do card; sem elas, as ideias mais bem avaliadas (as que esperam decisão).
   // Nos problemas, até o Planejamento, as ideias; depois (e nas tarefas), as subtarefas.
@@ -211,7 +211,7 @@ function BoardCard({ card: c, onMove, onShift, first, last }: { card: Card; onMo
       </button>
       {ctx.all && <p className="mt-0.5 truncate text-xs text-muted-foreground">{scope.name}</p>}
       <BlockedBadge card={c} className="mt-1.5" />
-      {best && <QuadrantTag value={best} prio={prio} className="mt-1.5" />}
+      {best && <CategoryTag value={best} prio={prio} className="mt-1.5" />}
       {parent && (
         <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
           <CornerDownRight className="size-3 shrink-0" aria-hidden="true" />

@@ -12,7 +12,7 @@ class TaskApi
   # Campos de cada item de create_many (ref e parent_ref ligam itens do mesmo lote).
   MANY_FIELDS = %i[project_id parent_id title description area_id owner_id starts_on due_date first_subtask stage ice_enabled].freeze
   MANY_LIMIT = 100
-  SOLUTION_FIELDS = %w[title impact confidence ease reach effort evidence starts_on due_on ready_criteria fallback_plan assignee_ids].freeze
+  SOLUTION_FIELDS = %w[title impact confidence ease reach effort urgency risk_reduction moscow evidence starts_on due_on ready_criteria fallback_plan assignee_ids].freeze
   # Campos aceitos pelos apelidos antigos de passo (add_step/update_step), em termos de subtarefa.
   STEP_FIELDS = %w[title starts_on due_on assignee_ids].freeze
   # Profundidade máxima da árvore de subtarefas devolvida por get_task.
@@ -483,6 +483,8 @@ class TaskApi
       }
       # Nota e decisão da melhor ideia, no método do projeto.
       h.merge!(prioritization: c.project.scoring_method, score: c.score, decision: c.decision) if c.scored?
+      # MoSCoW não tem nota: a categoria da melhor ideia diz mais que a posição.
+      h[:moscow] = c.best_solution&.moscow if c.scored? && c.project.scoring_method == "moscow"
       h
     end
 
@@ -514,7 +516,8 @@ class TaskApi
         assignees: s.assignees.map { |u| { id: u.id, name: u.name } }
       }
       if s.card.scored?
-        h.merge!(impact: s.impact, confidence: s.confidence, ease: s.ease, reach: s.reach, effort: s.effort&.to_f, score: s.score, decision: s.decision)
+        h.merge!(impact: s.impact, confidence: s.confidence, ease: s.ease, reach: s.reach, effort: s.effort&.to_f,
+                urgency: s.urgency, risk_reduction: s.risk_reduction, moscow: s.moscow, score: s.score, decision: s.decision)
         h[:quadrant] = s.quadrant if s.card.project.scoring_method == "matrix"
       end
       h

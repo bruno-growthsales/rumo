@@ -49,7 +49,7 @@ Each stage has a gate: a card only moves on when it has what the next stage need
 | | |
 |---|---|
 | **Board** | Kanban or list, filters by status, decision, stage, area and person. Manual ordering by drag and drop. |
-| **Decide** | Ideas ranked by ICE score, as an average (0–10) or a product (0–1000). |
+| **Decide** | Ideas ranked by the project's prioritization method: ICE (average 0–10 or product 0–1000), RICE, Impact × Effort, WSJF (cost of delay ÷ job size) or MoSCoW (must, should, could, won't). It can also be turned off. |
 | **Do** | Who does what and by when, with subtasks, owners and due dates. |
 | **Measure** | Goal versus actual result, over a measurement period. |
 | **BI** | Overview by area, stage, person, decision and delays. |
@@ -186,6 +186,7 @@ app/models/
   card.rb              stages, gates (requirements) and field history
   solution.rb          ideas (using one creates a subtask)
   ice.rb               ICE score and decision
+  prioritization.rb    score and decision per method (ICE, RICE, matrix, WSJF, MoSCoW)
   activity_log.rb      chained history (SHA-256), append-only
   activity_export.rb   signed export and verification
   permission.rb        what each role can do

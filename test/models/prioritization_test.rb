@@ -9,7 +9,8 @@ class PrioritizationTest < ActiveSupport::TestCase
     @card = @project.cards.create!(title: "Pedidos se perdem", impact: "Nenhum perdido", area: @area)
   end
 
-  def values(impact: 0, confidence: 0, ease: 0, reach: nil, effort: nil) = { impact:, confidence:, ease:, reach:, effort: }
+  def values(impact: 0, confidence: 0, ease: 0, reach: nil, effort: nil, urgency: nil, risk_reduction: nil, moscow: nil) =
+    { impact:, confidence:, ease:, reach:, effort:, urgency:, risk_reduction:, moscow: }
 
   # Métodos
 
@@ -36,13 +37,13 @@ class PrioritizationTest < ActiveSupport::TestCase
   end
 
   test "RICE: decisão pela posição (terço de cima começa, meio espera, de baixo descarta)" do
-    cuts = Prioritization.rice_cuts([ 900, 600, 300, 0 ])
+    cuts = Prioritization.rank_cuts([ 900, 600, 300, 0 ])
     assert_equal [ 900, 600 ], cuts
     v = ->(reach) { values(reach:, impact: 10, confidence: 10, effort: 10) }
     assert_equal %w[start wait skip], [ 900, 600, 300 ].map { Prioritization.decision("rice", v.(it), cuts:) }
-    assert_equal [ 5, 5 ], Prioritization.rice_cuts([ 5 ]), "uma ideia só começa"
-    assert_equal [ 8, 8 ], Prioritization.rice_cuts([ 8, 8, 8, 1 ]), "notas iguais ficam com a mesma decisão"
-    assert_nil Prioritization.rice_cuts([ 0, 0 ])
+    assert_equal [ 5, 5 ], Prioritization.rank_cuts([ 5 ]), "uma ideia só começa"
+    assert_equal [ 8, 8 ], Prioritization.rank_cuts([ 8, 8, 8, 1 ]), "notas iguais ficam com a mesma decisão"
+    assert_nil Prioritization.rank_cuts([ 0, 0 ])
   end
 
   test "matriz: impacto × facilidade, corte em 6, quadrantes e decisões" do
@@ -57,6 +58,78 @@ class PrioritizationTest < ActiveSupport::TestCase
     assert_equal 0, Prioritization.score("matrix", values(impact: 8))
     assert_equal [ nil, "none", "" ], [ Prioritization.quadrant(values(impact: 8)), Prioritization.decision("matrix", values(impact: 8)), Prioritization.raw("matrix", values(impact: 8)) ]
     assert_equal "8·6", Prioritization.raw("matrix", values(impact: 8, ease: 6, confidence: 3))
+  end
+
+  test "WSJF: (valor + urgência + redução de risco) ÷ tamanho; zero com campo faltando" do
+    v = values(impact: 8, urgency: 6, risk_reduction: 3, effort: 2)
+    assert_equal 8.5, Prioritization.score("wsjf", v)
+    assert_equal 5.7, Prioritization.score("wsjf", values(impact: 8, urgency: 6, risk_reduction: 3, effort: 3))
+    assert_equal 0, Prioritization.score("wsjf", values(impact: 8, risk_reduction: 3, effort: 2)), "sem urgência"
+    assert_equal 0, Prioritization.score("wsjf", values(impact: 8, urgency: 6, effort: 2)), "sem redução de risco"
+    assert_equal 0, Prioritization.score("wsjf", values(urgency: 6, risk_reduction: 3, effort: 2)), "sem valor"
+    assert_equal 0, Prioritization.score("wsjf", values(impact: 8, urgency: 6, risk_reduction: 3)), "sem tamanho"
+    assert_equal "8·6·3·2", Prioritization.raw("wsjf", v)
+    assert_equal "8·6·3·0.5", Prioritization.raw("wsjf", v.merge(effort: 0.5))
+    assert_equal "", Prioritization.raw("wsjf", values(impact: 8, confidence: 7, ease: 6))
+    assert_equal "none", Prioritization.decision("wsjf", values(impact: 8), cuts: [ 10, 5 ])
+    assert_equal "start", Prioritization.decision("wsjf", v), "sozinha no projeto"
+    cuts = Prioritization.rank_cuts([ 9, 6, 3 ])
+    assert_equal %w[start wait skip], [ 9, 6, 3 ].map { Prioritization.decision("wsjf", values(impact: it, urgency: it, risk_reduction: it, effort: 3), cuts:) }
+  end
+
+  test "MoSCoW: categoria sem nota, decisão pela categoria e ordem must > should > could > wont" do
+    assert_equal [ 4, 3, 2, 1, 0 ], [ "must", "should", "could", "wont", nil ].map { Prioritization.score("moscow", values(moscow: it)) }
+    assert_equal %w[start wait wait skip none], [ "must", "should", "could", "wont", nil ].map { Prioritization.decision("moscow", values(moscow: it)) }
+    assert_equal [ "must", "" ], [ Prioritization.raw("moscow", values(moscow: "must")), Prioritization.raw("moscow", values(impact: 9, confidence: 9, ease: 9)) ]
+  end
+
+  test "WSJF no projeto: decisão pela posição entre as ideias dos cards abertos" do
+    @project.update!(prioritization: "wsjf")
+    other = @project.cards.create!(title: "Outro", area: @area)
+    a = @card.add_solution!(title: "A", impact: 9, urgency: 9, risk_reduction: 9, effort: 1)
+    b = other.add_solution!(title: "B", impact: 6, urgency: 6, risk_reduction: 6, effort: 1)
+    c = other.add_solution!(title: "C", impact: 3, urgency: 3, risk_reduction: 3, effort: 1)
+    project = Project.find(@project.id)
+    assert_equal %w[start wait skip], [ a, b, c ].map { project.decision_of(it.values) }
+    assert_equal({ method: "wsjf", mode: project.ice_mode, cuts: [ 27.0, 18.0 ] }, project.prio_payload)
+    assert_equal 27.0, @card.reload.score
+  end
+
+  test "MoSCoW no projeto: a melhor ideia é a de categoria mais forte; empate fica com a primeira da ordem manual" do
+    @project.update!(prioritization: "moscow")
+    first = @card.add_solution!(title: "Primeira", moscow: "should")
+    second = @card.add_solution!(title: "Segunda", moscow: "should")
+    @card.add_solution!(title: "Terceira", moscow: "could")
+    assert_equal [ first, 3, "wait" ], [ @card.reload.best_solution, @card.score, @card.decision ]
+    second.update!(moscow: "must")
+    assert_equal [ second, 4, "start" ], [ @card.reload.best_solution, @card.score, @card.decision ]
+    assert_not Solution.new(card: @card, title: "X", moscow: "talvez").valid?
+    assert_nil @card.solutions.create!(title: "Vazia", moscow: "").moscow, "categoria vazia é sem categoria"
+  end
+
+  test "a trava da Ideia no WSJF e no MoSCoW pede os campos do método" do
+    sol = @card.add_solution!(title: "Canal único", impact: 9, confidence: 8, ease: 7)
+    blocked = ->(card) { card.reload.missing.map { it[:key] }.include?("idea_scored") }
+    @project.update!(prioritization: "wsjf")
+    assert blocked.(@card), "WSJF sem urgência, redução de risco e tamanho"
+    sol.update!(urgency: 5, risk_reduction: 2, effort: 3)
+    assert_not blocked.(@card)
+    @project.update!(prioritization: "moscow")
+    assert blocked.(@card), "MoSCoW sem categoria"
+    sol.update!(moscow: "wont")
+    assert_not blocked.(@card), "agora não também é categoria definida"
+  end
+
+  test "editar a ideia registra WSJF e MoSCoW com valores neutros" do
+    sol = @card.add_solution!(title: "Canal único", impact: 8)
+    @project.update!(prioritization: "wsjf")
+    sol.reload.update_logged!(urgency: 6, risk_reduction: 3, effort: 2)
+    @project.update!(prioritization: "moscow")
+    sol.reload.update_logged!(moscow: "must")
+    sol.reload.update_logged!(moscow: "could")
+    logs = @card.activity_logs.where(what: %w[solution.wsjf solution.moscow]).order(:seq).map { [ it.what, it.from_value, it.to_value ] }
+    assert_equal [ [ "solution.wsjf", nil, "8·6·3·2" ], [ "solution.moscow", nil, "must" ], [ "solution.moscow", "must", "could" ] ], logs
+    assert @project.activity_intact?
   end
 
   # No projeto
@@ -91,7 +164,7 @@ class PrioritizationTest < ActiveSupport::TestCase
     @project.update!(prioritization: "matrix")
     assert_equal [ 48, "quick_win", "start" ], [ @card.reload.score, sol.reload.quadrant, sol.decision ]
     @project.update!(prioritization: "ice")
-    assert_equal [ 8, 7, 6, 500, 2 ], sol.reload.values.values.map(&:to_i)
+    assert_equal [ 8, 7, 6, 500, 2 ], sol.reload.values.values_at(:impact, :confidence, :ease, :reach, :effort).map(&:to_i)
 
     logs = @project.activity_logs.where(what: "project.prioritization").map { [ it.from_value, it.to_value, it.card_id, it.via ] }
     assert_equal [ [ "ice", "rice", nil, nil ], [ "rice", "matrix", nil, nil ], [ "matrix", "ice", nil, nil ] ], logs

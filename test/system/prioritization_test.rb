@@ -59,4 +59,54 @@ class PrioritizationTest < ApplicationSystemTestCase
       shot "prioritizacao-ideia-matriz.png"
     end
   end
+
+  test "WSJF: valor para o negócio, urgência, redução de risco e tamanho dão a nota" do
+    @project.update!(prioritization: "wsjf")
+    sign_in users(:one)
+    visit project_path(@project)
+    click_on "Modelo pronto"
+    within("[role=dialog]") do
+      assert_text "Nota WSJF"
+      assert_text "Valor para o negócio"
+      assert_no_text "Confiança"
+      sliders = all("[role=slider]")
+      6.times { sliders[1].send_keys(:right) }
+      3.times { sliders[2].send_keys(:right) }
+      fill_in "Tamanho do trabalho", with: "2"
+      assert_text "8,5"
+      shot "prioritizacao-ideia-wsjf.png"
+      click_on "Salvar"
+    end
+    assert_no_selector "[role=dialog]"
+    assert_equal [ 6, 3, 2 ], @idea.reload.then { [ it.urgency, it.risk_reduction, it.effort.to_i ] }
+    assert_equal "8·6·3·2", @card.activity_logs.find_by!(what: "solution.wsjf").to_value
+  end
+
+  test "MoSCoW: a ideia escolhe a categoria e o selo aparece na ideia e no card" do
+    @project.update!(prioritization: "moscow")
+    @idea.update!(moscow: "could")
+    sheet = @card.solutions.create!(title: "Planilha de preços", moscow: "should", position: 1)
+    @card.solutions.create!(title: "Robô de respostas", moscow: "wont", position: 2)
+    sign_in users(:one)
+    visit project_path(@project)
+    assert_selector "[data-testid=category-tag]", text: "Importante"
+    click_on "Planilha de preços"
+    within("[role=dialog]") do
+      assert_text "Categoria MoSCoW"
+      assert_no_text "Confiança"
+      find("[role=radio]", text: "Obrigatório").click
+      assert_selector "[role=radio][aria-checked=true]", text: "Obrigatório"
+      click_on "Salvar"
+    end
+    assert_no_selector "[role=dialog]"
+    assert_equal "must", sheet.reload.moscow
+    log = @card.activity_logs.find_by!(what: "solution.moscow")
+    assert_equal [ "should", "must" ], [ log.from_value, log.to_value ]
+    assert_selector "[data-testid=category-tag]", text: "Obrigatório"
+    shot "prioritizacao-moscow-quadro.png"
+
+    click_on "Orçamentos demoram"
+    assert_selector "[data-testid=category-tag]", text: "Agora não"
+    shot "prioritizacao-moscow-ideias.png"
+  end
 end

@@ -44,7 +44,8 @@ export function Decide({ cards }: { cards: Card[] }) {
               {c.title}
             </button>
             {ctx.all && <> · {ctx.scopeOf(c).name}</>}
-            {sc ? <span className="hidden md:inline"> · {scoreText(s, prio, locale)}</span> : <> · {t('decide.scoreTogether')}</>}
+            {/* O MoSCoW não tem conta para mostrar. */}
+            {sc ? scoreText(s, prio, locale) && <span className="hidden md:inline"> · {scoreText(s, prio, locale)}</span> : <> · {t('decide.scoreTogether')}</>}
           </span>
         </div>
         {c.canEdit && (
