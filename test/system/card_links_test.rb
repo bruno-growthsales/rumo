@@ -57,4 +57,24 @@ class CardLinksSystemTest < ApplicationSystemTestCase
     link = CardLink.sole
     assert_equal [ @a, @b, 2 ], [ link.from_card, link.to_card, link.lag_days ]
   end
+
+  test "título longo quebra a linha e o × fica dentro do popover" do
+    longo = @project.cards.create!(title: "Orçamentos demoram dias pra sair porque cada vendedor monta a planilha do zero", area: @project.areas.first)
+    longo.link_to!(@a, kind: "blocks")
+    sign_in users(:one)
+    visit project_path(@project, card: @a.id)
+    within("[role=dialog]") { click_on "Dependências e ligações: Bloqueado por 1" }
+    pop = find("[data-slot=popover-content]")
+    remove = pop.find("button[aria-label^='Remover ligação']")
+    inside = page.evaluate_script(<<~JS)
+      (() => {
+        const p = document.querySelector("[data-slot=popover-content]").getBoundingClientRect()
+        const b = document.querySelector("[data-slot=popover-content] button[aria-label^='Remover ligação']").getBoundingClientRect()
+        return b.right <= p.right && b.left >= p.left
+      })()
+    JS
+    assert inside, "o botão de remover precisa ficar dentro do popover"
+    assert remove.visible?
+    shot = ENV["RUMO_SHOTS"] and page.save_screenshot(File.join(shot, "popover-dependencias.png"))
+  end
 end

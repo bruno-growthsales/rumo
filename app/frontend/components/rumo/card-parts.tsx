@@ -241,7 +241,11 @@ function SubtaskNode({ k, parent, siblings, index, depth }: { k: Card; parent: C
     if (next && next !== k.title) api.updateCard(k.id, { title: next }, tree.via)
     else setTitle(k.title)
   }
+  // Ao escolher uma ação que abre um campo, o menu não devolve o foco ao "⋯": o campo novo
+  // já está focado e perdia o foco (a pessoa tinha que clicar nele para digitar).
+  const keepFocus = useRef(false)
   const addInside = () => {
+    keepFocus.current = true
     tree.toggle(k.id, true)
     tree.setComposer({ parentId: k.id, text: '' })
   }
@@ -305,7 +309,13 @@ function SubtaskNode({ k, parent, siblings, index, depth }: { k: Card; parent: C
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent
+              align="end"
+              onCloseAutoFocus={(e) => {
+                if (keepFocus.current) e.preventDefault()
+                keepFocus.current = false
+              }}
+            >
               {canAdd && (
                 <DropdownMenuItem onSelect={addInside}>
                   <CornerDownRight /> {t('card.kids.addInside')}
@@ -315,7 +325,7 @@ function SubtaskNode({ k, parent, siblings, index, depth }: { k: Card; parent: C
                 <ArrowUpRight /> {t('card.kids.openCard')}
               </DropdownMenuItem>
               {canEdit && (
-                <DropdownMenuItem onSelect={() => setRenaming(true)}>
+                <DropdownMenuItem onSelect={() => { keepFocus.current = true; setRenaming(true) }}>
                   <Pencil /> {t('card.kids.rename')}
                 </DropdownMenuItem>
               )}
