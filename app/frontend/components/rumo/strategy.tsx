@@ -13,10 +13,9 @@ type Method = 'post' | 'patch' | 'delete'
 // Toda ação das metas vai com a origem "strategy" para o histórico.
 export const go = (method: Method, url: string, data: Record<string, unknown> = {}, onSuccess?: () => void) => send(method, url, data, { via: 'strategy', onSuccess })
 
-export const todayIso = () => {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+// "Hoje" no fuso do Rumo (Brasília), o mesmo do servidor. Com o relógio do navegador, depois
+// das 21h (ou fora do Brasil) a data virava o dia seguinte e a leitura era recusada como futura.
+export const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 
 // Números no formato do idioma; a unidade vem como foi digitada ("%" cola no número).
 export function useNum() {
