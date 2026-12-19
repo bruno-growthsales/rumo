@@ -27,6 +27,9 @@ const fromSolution = (s?: Solution | null): Draft => ({
   ice: s?.ice ?? [0, 0, 0],
   reach: s?.reach ?? null,
   effort: s?.effort ?? null,
+  urgency: s?.urgency ?? null,
+  riskReduction: s?.riskReduction ?? null,
+  moscow: s?.moscow ?? null,
   evidence: s?.evidence ?? '',
   starts_on: s?.startsOn ?? null,
   due_on: s?.dueOn ?? null,
@@ -60,7 +63,7 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
   const editable = card.canEdit && !used
   const lacks = [
     !d.title.trim() && t('sol.missingName'),
-    ice && missingScores(d, prio) && t('sol.missingScores'),
+    ice && missingScores(d, prio) && t(prio.method === 'moscow' ? 'sol.missingCategory' : 'sol.missingScores'),
     d.starts_on && d.due_on && d.due_on < d.starts_on && t('sol.badRange'),
   ].filter(Boolean) as string[]
   // Erro de datas impede salvar; o resto só avisa (a nota pode vir depois, com o time).
@@ -75,6 +78,9 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
       ease: d.ice[2],
       reach: d.reach,
       effort: d.effort,
+      urgency: d.urgency,
+      risk_reduction: d.riskReduction,
+      moscow: d.moscow,
       evidence: d.evidence,
       starts_on: d.starts_on,
       due_on: d.due_on,
@@ -104,7 +110,7 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
           {ice && (
             <div className="grid gap-2">
               <span className="text-sm font-medium">{t(`prioritization.score.${prio.method}`)}</span>
-              <ScoreFields value={d} onChange={(v) => set({ ice: v.ice, reach: v.reach, effort: v.effort })} prio={prio} disabled={!editable} names={scope.iceNames} />
+              <ScoreFields value={d} onChange={(v) => set({ ice: v.ice, reach: v.reach, effort: v.effort, urgency: v.urgency, riskReduction: v.riskReduction, moscow: v.moscow })} prio={prio} disabled={!editable} names={scope.iceNames} />
             </div>
           )}
 

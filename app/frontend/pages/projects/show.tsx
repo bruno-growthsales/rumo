@@ -235,11 +235,13 @@ export default function ProjectShow({ view, combined = [], permission, project, 
   const HELP: Partial<Record<View, string>> = {
     quadro: project.flow === 'tasks' ? undefined : t('help.board'),
     decidir:
-      prio.method === 'rice'
+      prio.method === 'rice' || prio.method === 'wsjf'
         ? t('help.decideRice')
         : prio.method === 'matrix'
           ? t('help.decideMatrix')
-          : t('help.decide', { start: nota(prio.mode === 'media' ? 7 : 500, prio, i18n.locale), wait: nota(prio.mode === 'media' ? 5 : 250, prio, i18n.locale) }),
+          : prio.method === 'moscow'
+            ? t('help.decideMoscow')
+            : t('help.decide', { start: nota(prio.mode === 'media' ? 7 : 500, prio, i18n.locale), wait: nota(prio.mode === 'media' ? 5 : 250, prio, i18n.locale) }),
     fazer: t('help.do', { date: fmt(today) }),
     medir: t('help.measure'),
     bi: t('help.bi'),

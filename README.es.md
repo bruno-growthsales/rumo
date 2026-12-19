@@ -49,7 +49,7 @@ Cada etapa tiene un control: la tarjeta solo avanza cuando tiene lo que pide la 
 | | |
 |---|---|
 | **Tablero** | Kanban o lista, filtros por situación, decisión, etapa, área y persona. Orden manual arrastrando las tarjetas. |
-| **Decidir** | Ideas ordenadas por puntaje ICE, como promedio (0 a 10) o producto (0 a 1000). |
+| **Decidir** | Ideas ordenadas por el método de priorización del proyecto: ICE (promedio de 0 a 10 o producto de 0 a 1000), RICE, Impacto × Esfuerzo, WSJF (costo del retraso ÷ tamaño) o MoSCoW (obligatorio, importante, deseable, ahora no). También se puede desactivar. |
 | **Hacer** | Quién hace qué y hasta cuándo, con subtareas, responsables y plazos. |
 | **Medir** | Meta contra resultado, con período de medición. |
 | **BI** | Vista por área, etapa, persona, decisión y atrasos. |
@@ -186,6 +186,7 @@ app/models/
   card.rb              etapas, controles (requisitos) e historial de campos
   solution.rb          ideas (usar una crea la subtarea)
   ice.rb               puntaje ICE y decisión
+  prioritization.rb    puntaje y decisión por método (ICE, RICE, matriz, WSJF, MoSCoW)
   activity_log.rb      historial encadenado (SHA-256), solo agrega
   activity_export.rb   exportación firmada y verificación
   permission.rb        qué puede hacer cada rol

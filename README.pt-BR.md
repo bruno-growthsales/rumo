@@ -49,7 +49,7 @@ Cada etapa tem uma trava: o card só avança quando tem o que a próxima etapa p
 | | |
 |---|---|
 | **Quadro** | Kanban ou lista, filtros por situação, decisão, etapa, área e pessoa. Ordem manual arrastando os cards. |
-| **Decidir** | Ideias ordenadas pela nota ICE, como média (0 a 10) ou produto (0 a 1000). |
+| **Decidir** | Ideias ordenadas pelo método de priorização do projeto: ICE (média de 0 a 10 ou produto de 0 a 1000), RICE, Impacto × Esforço, WSJF (custo do atraso ÷ tamanho) ou MoSCoW (obrigatório, importante, desejável, agora não). Também pode ficar desligada. |
 | **Fazer** | Quem faz o quê e até quando, com subtarefas, responsáveis e prazos. |
 | **Medir** | Meta contra resultado, com período de medição. |
 | **BI** | Visão por área, etapa, pessoa, decisão e atrasos. |
@@ -186,6 +186,7 @@ app/models/
   card.rb              etapas, travas (requisitos) e histórico de campos
   solution.rb          ideias (usar uma cria a subtarefa)
   ice.rb               nota ICE e decisão
+  prioritization.rb    nota e decisão por método (ICE, RICE, matriz, WSJF, MoSCoW)
   activity_log.rb      histórico encadeado (SHA-256), só acrescenta
   activity_export.rb   exportação assinada e conferência
   permission.rb        o que cada papel pode fazer

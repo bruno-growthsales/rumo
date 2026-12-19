@@ -11,12 +11,18 @@ class Solution < ApplicationRecord
   has_many :steps, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :solution
 
   normalizes :title, :evidence, :ready_criteria, :fallback_plan, with: ->(v) { v.strip }
+  # Categoria vazia é sem categoria.
+  normalizes :moscow, with: ->(v) { v.to_s.strip.presence }, apply_to_nil: false
 
   validates :title, presence: true
   validates :impact, :confidence, :ease, numericality: { in: 0..10, only_integer: true }
   # RICE: alcance (pessoas por período) e esforço (pessoas-semana).
   validates :reach, numericality: { only_integer: true, in: 0..1_000_000_000 }, allow_nil: true
   validates :effort, numericality: { greater_than: 0, less_than: 100_000_000 }, allow_nil: true
+  # WSJF: urgência e redução de risco (ou oportunidade), de 1 a 10.
+  validates :urgency, :risk_reduction, numericality: { in: 0..10, only_integer: true }, allow_nil: true
+  # MoSCoW: must, should, could ou wont.
+  validates :moscow, inclusion: { in: Prioritization::MOSCOW.keys }, allow_nil: true
 
   scope :kept, -> { where(discarded_at: nil) }
   scope :discarded, -> { where.not(discarded_at: nil) }
@@ -42,7 +48,7 @@ class Solution < ApplicationRecord
 
   def ice = [ impact, confidence, ease ]
   # Campos de todos os métodos: trocar o método não apaga nada.
-  def values = { impact:, confidence:, ease:, reach:, effort: }
+  def values = { impact:, confidence:, ease:, reach:, effort:, urgency:, risk_reduction:, moscow: }
   def score = card.project.score_of(values)
   def decision = card.project.decision_of(values)
   def quadrant = Prioritization.quadrant(values)

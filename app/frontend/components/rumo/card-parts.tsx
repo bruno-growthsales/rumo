@@ -15,7 +15,7 @@ import { HealthChip } from './status-updates'
 import { TimeChip } from './time'
 import { DepsChip } from './links'
 import { OwnerChip, StageChip } from './chip'
-import { verdict } from './ice'
+import { CategoryTag, verdict } from './ice'
 
 // Lista única de subtarefas: cada item é um card filho. Fechado, é caixinha + título (o antigo
 // "passo"); aberto, mostra responsável, datas, saúde, tempo e as subtarefas dele, em qualquer nível.
@@ -433,7 +433,8 @@ function IdeaRow({ card, s, ice, prio, locale, canUse, via }: { card: Card; s: S
       {ice && <span className={cn('w-12 shrink-0 font-editorial text-[26px] leading-none tabular-nums', !sc && 'text-muted-2')}>{nota(sc, prio, locale)}</span>}
       <button type="button" onClick={() => ctx.editSolution(card, s)} className="min-w-0 flex-1 py-1 text-left">
         <span className="block truncate text-[15px] font-medium">{s.title}</span>
-        {ice && <span className={cn('block truncate text-xs', d === 'skip' ? 'text-danger-2' : 'text-muted-foreground')}>{verdict(ctx.i18n, s, prio)}</span>}
+        {/* MoSCoW: o selo da categoria no lugar do texto da decisão. */}
+        {ice && (prio.method === 'moscow' && s.moscow ? <CategoryTag value={s} prio={prio} className="mt-0.5" /> : <span className={cn('block truncate text-xs', d === 'skip' ? 'text-danger-2' : 'text-muted-foreground')}>{verdict(ctx.i18n, s, prio)}</span>)}
       </button>
       {s.assigneeIds.length > 0 && <Faces people={peopleOf(ctx, s.assigneeIds)} />}
       {canUse && (

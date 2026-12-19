@@ -19,11 +19,14 @@ export const ptBR = {
   prioritization: {
     label: 'Priorização',
     hint: 'Como as ideias ganham nota e decisão. Trocar o método não apaga as notas: elas voltam se o método voltar.',
-    methods: { none: 'Desligada', ice: 'ICE', rice: 'RICE', matrix: 'Impacto × Esforço' },
-    short: { ice: 'ICE', rice: 'RICE', matrix: 'Impacto × Esforço' },
-    score: { ice: 'Nota ICE', rice: 'Nota RICE', matrix: 'Impacto × Esforço' },
+    methods: { none: 'Desligada', ice: 'ICE', rice: 'RICE', matrix: 'Impacto × Esforço', wsjf: 'WSJF', moscow: 'MoSCoW' },
+    short: { ice: 'ICE', rice: 'RICE', wsjf: 'WSJF', moscow: 'MoSCoW', matrix: 'Impacto × Esforço' },
+    score: { ice: 'Nota ICE', rice: 'Nota RICE', matrix: 'Impacto × Esforço', wsjf: 'Nota WSJF', moscow: 'Categoria MoSCoW' },
+    wsjfHint: 'Custo do atraso (valor + urgência + redução de risco) ÷ tamanho do trabalho. O terço de cima das notas do projeto: iniciar.',
     matrixAxes: '{impact} alto em cima; {ease} alta (pouco esforço) à esquerda.',
   },
+  moscow: { must: 'Obrigatório', should: 'Importante', could: 'Desejável', wont: 'Agora não' },
+  moscowHints: { must: 'Sem isso, a entrega não faz sentido', should: 'Faz falta, mas dá pra entregar sem', could: 'Bom ter, se sobrar tempo', wont: 'Fica de fora desta vez, de propósito' },
   quadrants: { quick_win: 'Ganho rápido', big_bet: 'Grande aposta', filler: 'Enchimento', avoid: 'Evitar' },
   hits: { hit: 'Atingiu', missed: 'Não atingiu' },
   roles: {
@@ -39,6 +42,10 @@ export const ptBR = {
     ease: ['Facilidade', 'Exige muito tempo, custo ou várias áreas', 'Esforço moderado', 'Rápido, barato e o time faz sozinho'],
     reach: ['Alcance', 'Pessoas atingidas por período (ex.: clientes por mês)'],
     effort: ['Esforço', 'Pessoas-semana para fazer (ex.: 2 ou 0,5)'],
+    value: ['Valor para o negócio', 'Pouco valor para cliente ou receita', 'Valor perceptível', 'Muito valor: cliente, receita ou estratégia'],
+    urgency: ['Urgência', 'Pode esperar sem perda', 'Perde valor se demorar meses', 'Perde valor a cada semana (prazo, concorrência)'],
+    risk_reduction: ['Redução de risco', 'Quase não reduz risco nem abre portas', 'Reduz um risco ou abre uma oportunidade', 'Tira um risco grande ou destrava outras entregas'],
+    jobSize: ['Tamanho do trabalho', 'Esforço relativo ou pessoas-semana (ex.: 2 ou 0,5)'],
   },
   req: {
     problem: 'problema', impact: 'impacto desejado', area: 'área', idea_scored: 'uma ideia com nota', choose_solution: 'usar uma ideia (ela vira subtarefa)',
@@ -109,7 +116,7 @@ export const ptBR = {
   sol: {
     stepHint: 'Novo passo, Enter para salvar', stepNew: 'Novo passo em {title}',
     markDone: 'Concluir', reopen: 'Reabrir',
-    missingScores: 'as três notas', badRange: 'o prazo vem antes do início', badStepRange: 'um passo termina antes de começar', stepAfterDue: 'um passo passa do prazo da solução', stopUsing: 'Tirar de uso', inUse: 'Em uso', queued: 'Na fila', done: 'Concluída', blocked: 'Impedida', use: 'Usar', until: 'até {date}', stepsDone: '{done}/{count} passos', dueMoved: { one: 'remarcada 1 vez', other: 'remarcada {count} vezes' },
+    missingScores: 'as três notas', missingCategory: 'a categoria', badRange: 'o prazo vem antes do início', badStepRange: 'um passo termina antes de começar', stepAfterDue: 'um passo passa do prazo da solução', stopUsing: 'Tirar de uso', inUse: 'Em uso', queued: 'Na fila', done: 'Concluída', blocked: 'Impedida', use: 'Usar', until: 'até {date}', stepsDone: '{done}/{count} passos', dueMoved: { one: 'remarcada 1 vez', other: 'remarcada {count} vezes' },
     useNamed: 'Usar {title}', newIdea: 'Nova ideia', newSolution: 'Nova solução', editIdea: 'Editar ideia', editSolution: 'Editar solução', idea: 'Ideia', solution: 'Solução',
     titlePlaceholder: 'Comece com um verbo', iceScore: 'Nota ICE', noScore: 'Sem nota', useThis: 'Usar esta ideia', useThisSolution: 'Usar esta solução',
     ownersHint: 'Opcional: quando a ideia for usada, vira a subtarefa com o primeiro responsável e estas datas.', owners: 'Responsáveis', steps: 'Passos', stepsHint: '(opcional: sem data própria, a solução usa o período dos passos)', step: 'Passo', stepN: 'Passo {n}',
@@ -128,6 +135,7 @@ export const ptBR = {
   help: {
     board: 'Na etapa Ideia, o problema junta ideias: soluções ainda não escolhidas.\nAo usar uma, ela vira subtarefa do card.\nAperte ? para ver os atalhos.',
     decideRice: 'Clique na ideia pra dar notas.\nO terço de cima das notas do projeto: iniciar; o do meio: aguardar; o de baixo: não fazer.\nResponsável e datas entram no planejamento.',
+    decideMoscow: 'Clique na ideia pra escolher a categoria.\nObrigatório: iniciar; importante e desejável: aguardar; agora não: não fazer.\nResponsável e datas entram no planejamento.',
     decideMatrix: 'Clique na ideia pra dar notas.\nGanho rápido: iniciar; grande aposta e enchimento: aguardar; evitar: não fazer.\nResponsável e datas entram no planejamento.',
     decide: 'Clique na ideia pra dar notas.\nIniciar a partir de {start}, aguardar a partir de {wait}.\nResponsável e datas entram no planejamento.',
     do: 'O número é a nota ICE.\nA linha vermelha marca hoje, {date}.',
@@ -194,7 +202,7 @@ export const ptBR = {
     },
     idea: { created: 'Ideia criada', removed: 'Ideia removida', restored: 'Ideia restaurada', used: 'Ideia virou subtarefa', returned: 'Ideia voltou para a lista' },
     solution: {
-      created: 'Solução criada', removed: 'Solução removida', restored: 'Solução restaurada', title: 'Nome', ice: 'Notas ICE', rice: 'Notas RICE', matrix: 'Impacto × Esforço', evidence: 'Evidência', assignees: 'Responsável', starts_on: 'Início', due_on: 'Prazo',
+      created: 'Solução criada', removed: 'Solução removida', restored: 'Solução restaurada', title: 'Nome', ice: 'Notas ICE', rice: 'Notas RICE', matrix: 'Impacto × Esforço', wsjf: 'Notas WSJF', moscow: 'Categoria MoSCoW', evidence: 'Evidência', assignees: 'Responsável', starts_on: 'Início', due_on: 'Prazo',
       ready_criteria: 'Pronto quando', fallback_plan: 'Se travar', steps: 'Passos', usage: 'Uso', converted: 'Solução virou subtarefa',
       in_use: { on: 'Escolhida pra usar', off: 'Saiu de uso' }, done: { on: 'Solução concluída', off: 'Solução reaberta' }, blocked: { on: 'Subtarefa travada', off: 'Solução liberada' },
     },

@@ -108,7 +108,7 @@ class ProjectSnapshot
 
     # Campos de nota da ideia (todos os métodos; o cliente usa os do método do projeto).
     def scores(s)
-      { ice: s.ice, reach: s.reach, effort: s.effort&.to_f }
+      { ice: s.ice, reach: s.reach, effort: s.effort&.to_f, urgency: s.urgency, riskReduction: s.risk_reduction, moscow: s.moscow }
     end
 
     def solution(s)

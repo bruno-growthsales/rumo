@@ -10,8 +10,8 @@ class Project < ApplicationRecord
   LIST_COLUMNS = %w[etapa ice decisao who due progresso area goal].freeze
   DEFAULT_LIST_COLUMNS = %w[etapa ice decisao who due progresso area].freeze
   # Critérios da priorização: cada projeto pode dar o nome do que prioriza (vazio = tradução padrão).
-  # reach e effort são do RICE.
-  ICE_KEYS = %w[impact confidence ease reach effort].freeze
+  # reach e effort são do RICE (effort também do WSJF); urgency e risk_reduction, do WSJF.
+  ICE_KEYS = %w[impact confidence ease reach effort urgency risk_reduction].freeze
 
   # Membros são só os que aceitaram; convites pendentes não aparecem nem recebem nada
   has_many :memberships, -> { accepted }, dependent: :destroy
@@ -67,23 +67,24 @@ class Project < ApplicationRecord
   def scored? = !prioritized_by_none?
   def scoring_method = scored? ? prioritization : "ice"
 
-  # Nota e decisão de uma ideia (values: impact, confidence, ease, reach, effort) no método do projeto.
+  # Nota e decisão de uma ideia (Solution#values) no método do projeto.
   def score_of(values) = Prioritization.score(scoring_method, values, mode: ice_mode)
-  def decision_of(values) = Prioritization.decision(scoring_method, values, mode: ice_mode, cuts: rice_cuts)
+  def decision_of(values) = Prioritization.decision(scoring_method, values, mode: ice_mode, cuts: rank_cuts)
 
-  # Cortes do RICE pelas notas das ideias dos cards abertos do projeto (guardados por instância).
-  def rice_cuts
-    return nil unless scoring_method == "rice"
-    @rice_cuts ||= Prioritization.rice_cuts(
+  # Cortes do RICE e do WSJF pelas notas das ideias dos cards abertos do projeto (guardados por instância).
+  def rank_cuts
+    return nil unless Prioritization::RANKED.include?(scoring_method)
+    keys = %i[impact confidence reach effort urgency risk_reduction]
+    @rank_cuts ||= Prioritization.rank_cuts(
       Solution.kept.joins(:card).merge(Card.open).where(cards: { project_id: id })
-              .pluck(:reach, :impact, :confidence, :effort)
-              .map { |r, i, c, e| Prioritization.rice_score(reach: r, impact: i, confidence: c, effort: e) }
+              .pluck(*keys.map { Solution.arel_table[it] })
+              .map { Prioritization.score(scoring_method, keys.zip(it).to_h) }
     ) || []
   end
 
   # O que o cliente precisa para calcular nota e decisão como o servidor.
   def prio_payload
-    { method: scoring_method, mode: ice_mode, cuts: rice_cuts.presence }
+    { method: scoring_method, mode: ice_mode, cuts: rank_cuts.presence }
   end
 
   # Card pode pular etapas e nascer em qualquer uma (fora do modo trava).
@@ -134,9 +135,9 @@ class Project < ApplicationRecord
 
   def activity_head = activity_logs.reorder(seq: :desc).first
 
-  # Notas mudam quando as ideias mudam: os cortes do RICE são recalculados.
+  # Notas mudam quando as ideias mudam: os cortes do RICE e do WSJF são recalculados.
   def reload(*)
-    @rice_cuts = nil
+    @rank_cuts = nil
     super
   end
 

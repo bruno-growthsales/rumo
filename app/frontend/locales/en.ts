@@ -18,11 +18,14 @@ export const en: Messages = {
   prioritization: {
     label: 'Prioritization',
     hint: 'How ideas get a score and a decision. Changing the method keeps the scores: they come back if the method does.',
-    methods: { none: 'Off', ice: 'ICE', rice: 'RICE', matrix: 'Impact × Effort' },
-    short: { ice: 'ICE', rice: 'RICE', matrix: 'Impact × Effort' },
-    score: { ice: 'ICE score', rice: 'RICE score', matrix: 'Impact × Effort' },
+    methods: { none: 'Off', ice: 'ICE', rice: 'RICE', matrix: 'Impact × Effort', wsjf: 'WSJF', moscow: 'MoSCoW' },
+    short: { ice: 'ICE', rice: 'RICE', wsjf: 'WSJF', moscow: 'MoSCoW', matrix: 'Impact × Effort' },
+    score: { ice: 'ICE score', rice: 'RICE score', matrix: 'Impact × Effort', wsjf: 'WSJF score', moscow: 'MoSCoW category' },
+    wsjfHint: 'Cost of delay (value + urgency + risk reduction) ÷ job size. Top third of the project scores: start.',
     matrixAxes: 'High {impact} on top; high {ease} (little effort) on the left.',
   },
+  moscow: { must: 'Must have', should: 'Should have', could: 'Could have', wont: 'Not now' },
+  moscowHints: { must: 'Without it, the delivery makes no sense', should: 'Missed, but we can ship without it', could: 'Nice to have, if time allows', wont: 'Left out this time, on purpose' },
   quadrants: { quick_win: 'Quick win', big_bet: 'Big bet', filler: 'Fill-in', avoid: 'Avoid' },
   roles: {
     admin: ['Admin', 'Does everything, including users, areas, board and projects.'],
@@ -37,6 +40,10 @@ export const en: Messages = {
     ease: ['Ease', 'Takes a lot of time, money or several areas', 'Moderate effort', 'Fast, cheap and the team does it alone'],
     reach: ['Reach', 'People reached per period (e.g. customers per month)'],
     effort: ['Effort', 'Person-weeks to do it (e.g. 2 or 0.5)'],
+    value: ['Business value', 'Little value for customers or revenue', 'Noticeable value', 'High value: customers, revenue or strategy'],
+    urgency: ['Urgency', 'Can wait with no loss', 'Loses value if it takes months', 'Loses value every week (deadline, competition)'],
+    risk_reduction: ['Risk reduction', 'Barely reduces risk or opens doors', 'Reduces a risk or opens an opportunity', 'Removes a big risk or unblocks other work'],
+    jobSize: ['Job size', 'Relative effort or person-weeks (e.g. 2 or 0.5)'],
   },
   req: {
     problem: 'problem', impact: 'desired impact', area: 'area', idea_scored: 'an idea with a score', choose_solution: 'use an idea (it becomes a subtask)',
@@ -107,7 +114,7 @@ export const en: Messages = {
   sol: {
     stepHint: 'New step, Enter to save', stepNew: 'New step in {title}',
     markDone: 'Mark done', reopen: 'Reopen',
-    missingScores: 'all three scores', badRange: 'the due date is before the start', badStepRange: 'a step ends before it starts', stepAfterDue: 'a step goes past the solution due date', stopUsing: 'Stop using', inUse: 'In use', queued: 'Queued', done: 'Done', blocked: 'Blocked', use: 'Use', until: 'until {date}', stepsDone: '{done}/{count} steps', dueMoved: { one: 'rescheduled once', other: 'rescheduled {count} times' },
+    missingScores: 'all three scores', missingCategory: 'the category', badRange: 'the due date is before the start', badStepRange: 'a step ends before it starts', stepAfterDue: 'a step goes past the solution due date', stopUsing: 'Stop using', inUse: 'In use', queued: 'Queued', done: 'Done', blocked: 'Blocked', use: 'Use', until: 'until {date}', stepsDone: '{done}/{count} steps', dueMoved: { one: 'rescheduled once', other: 'rescheduled {count} times' },
     useNamed: 'Use {title}', newIdea: 'New idea', newSolution: 'New solution', editIdea: 'Edit idea', editSolution: 'Edit solution', idea: 'Idea', solution: 'Solution',
     titlePlaceholder: 'Start with a verb', iceScore: 'ICE score', noScore: 'No score', useThis: 'Use this idea', useThisSolution: 'Use this solution',
     ownersHint: 'Optional: when the idea is used, it becomes the subtask with the first owner and these dates.', owners: 'Owners', steps: 'Steps', stepsHint: '(optional: without its own dates, the solution uses the steps’ period)', step: 'Step', stepN: 'Step {n}',
@@ -126,6 +133,7 @@ export const en: Messages = {
   help: {
     board: 'In the Idea stage, a problem gathers ideas: solutions not chosen yet.\nPicking one makes it the card\'s solution.\nPress ? to see the shortcuts.',
     decideRice: 'Click an idea to score it.\nTop third of the project scores: start; middle: wait; bottom: skip.\nOwner and dates come in planning.',
+    decideMoscow: 'Click an idea to pick its category.\nMust have: start; should and could have: wait; not now: skip.\nOwner and dates come in planning.',
     decideMatrix: 'Click an idea to score it.\nQuick win: start; big bet and fill-in: wait; avoid: skip.\nOwner and dates come in planning.',
     decide: 'Click an idea to score it.\nStart from {start}, wait from {wait}.\nOwner and dates come in planning.',
     do: 'The number is the ICE score.\nThe red line marks today, {date}.',
@@ -191,7 +199,7 @@ export const en: Messages = {
     },
     idea: { created: 'Idea created', removed: 'Idea removed', restored: 'Idea restored', used: 'Idea became a subtask', returned: 'Idea back in the list' },
     solution: {
-      created: 'Solution created', removed: 'Solution removed', restored: 'Solution restored', title: 'Name', ice: 'ICE scores', rice: 'RICE scores', matrix: 'Impact × Effort', evidence: 'Evidence', assignees: 'Owner', starts_on: 'Start', due_on: 'Due',
+      created: 'Solution created', removed: 'Solution removed', restored: 'Solution restored', title: 'Name', ice: 'ICE scores', rice: 'RICE scores', matrix: 'Impact × Effort', wsjf: 'WSJF scores', moscow: 'MoSCoW category', evidence: 'Evidence', assignees: 'Owner', starts_on: 'Start', due_on: 'Due',
       ready_criteria: 'Done when', fallback_plan: 'If it gets stuck', steps: 'Steps', usage: 'Usage', converted: 'Solution became a subtask',
       in_use: { on: 'Chosen to use', off: 'No longer in use' }, done: { on: 'Solution done', off: 'Solution reopened' }, blocked: { on: 'Subtask blocked by an impediment', off: 'Impediment cleared' },
     },
