@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, History, MoreHorizontal, ShieldCheck, Trash2, X } from 'lucide-react'
-import type { Card, CardHistory, Prio, ProjectScope, Requirement, Solution } from '@/types'
-import { api } from '@/lib/actions'
+import type { Card, CardHistory, Prio, Prioritization, ProjectScope, Requirement, Solution } from '@/types'
+import { api, send } from '@/lib/actions'
 import { ancestorsOf, childrenOf, progress, reqText, score, showsIdeas } from '@/lib/rumo'
 import type { Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger } from '@/components/ui/select'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Bar, DateRange } from './bits'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -561,22 +561,44 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   )
 }
 
-// Nota do card: segue o projeto, ligada ou desligada (vai pro histórico). O método vem do projeto.
+// Priorização na seção de ideias: o método do projeto (todos os métodos à vista; só o admin
+// troca, e vale para o projeto inteiro) e, abaixo, a exceção deste card: seguir o projeto,
+// com nota ou sem nota (vai pro histórico).
+const METHODS: Prioritization[] = ['none', 'ice', 'rice', 'matrix', 'wsjf', 'moscow']
 function IceToggle({ card, scope }: { card: Card; scope: ProjectScope }) {
   const ctx = useProject()
   const { t } = ctx.i18n
-  const value = card.iceEnabled === null ? 'auto' : card.iceEnabled ? 'on' : 'off'
-  const projectIce = scope.prioritization !== 'none'
-  const label = t(`prioritization.short.${scope.prio.method}`)
+  const admin = scope.permission.admin
+  const cardValue = card.iceEnabled === null ? 'auto' : card.iceEnabled ? 'on' : 'off'
+  const scored = card.iceEnabled ?? scope.prioritization !== 'none'
+  const shown = scored ? (scope.prioritization === 'none' ? 'ice' : scope.prioritization) : 'none'
+  const pick = (v: string) => {
+    if (v.startsWith('m:')) send('patch', `/projects/${scope.id}`, { prioritization: v.slice(2) }, { via: 'settings' })
+    else api.updateCard(card.id, { ice_enabled: v === 'auto' ? null : v === 'on' }, ctx.via)
+  }
   return (
-    <Select value={value} disabled={!card.canEdit} onValueChange={(v) => api.updateCard(card.id, { ice_enabled: v === 'auto' ? null : v === 'on' }, ctx.via)}>
-      <SelectTrigger size="sm" className="bg-paper-3" aria-label={label}>
-        <span className="text-muted-foreground">{label}:</span> <SelectValue />
+    <Select value={`c:${cardValue}`} disabled={!card.canEdit && !admin} onValueChange={(v) => pick(v.startsWith('c:') ? v.slice(2) : v)}>
+      <SelectTrigger size="sm" className="bg-paper-3" aria-label={t('card.prio.label')}>
+        <span className="text-muted-foreground">{t('card.prio.label')}:</span> <span>{t(`prioritization.methods.${shown}`)}</span>
       </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="auto">{t('card.ice.auto', { state: projectIce ? t('card.ice.on') : t('card.ice.off') })}</SelectItem>
-        <SelectItem value="on">{t('card.ice.on')}</SelectItem>
-        <SelectItem value="off">{t('card.ice.off')}</SelectItem>
+      <SelectContent position="popper" align="end" className="max-w-72">
+        <SelectGroup>
+          <SelectLabel>{t('card.prio.method')}</SelectLabel>
+          {METHODS.map((m) => (
+            <SelectItem key={m} value={`m:${m}`} disabled={!admin || m === scope.prioritization}>
+              {t(`prioritization.methods.${m}`)}
+              {m === scope.prioritization && <span className="ml-1 text-muted-foreground">✓</span>}
+            </SelectItem>
+          ))}
+          <p className="px-2 pb-1 text-xs text-muted-foreground">{admin ? t('card.prio.methodHint') : t('card.prio.adminOnly')}</p>
+        </SelectGroup>
+        <SelectSeparator />
+        <SelectGroup>
+          <SelectLabel>{t('card.prio.card')}</SelectLabel>
+          <SelectItem value="c:auto" disabled={!card.canEdit}>{t('card.prio.follow')}</SelectItem>
+          <SelectItem value="c:on" disabled={!card.canEdit}>{t('card.prio.on')}</SelectItem>
+          <SelectItem value="c:off" disabled={!card.canEdit}>{t('card.prio.off')}</SelectItem>
+        </SelectGroup>
       </SelectContent>
     </Select>
   )
