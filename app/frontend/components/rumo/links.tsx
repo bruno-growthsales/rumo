@@ -120,25 +120,32 @@ export function DepsChip({ card, size }: { card: Card; size?: ChipSize }) {
           {text}
         </Chip>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-96 gap-2 p-2">
+      <PopoverContent align="start" className="w-[min(24rem,calc(100vw-2rem))] gap-2 p-2">
         <PopTitle>{t('chips.deps.title')}</PopTitle>
         {links.length > 0 ? (
-          <ul className="grid gap-0.5" aria-label={t('chips.deps.title')}>
+          // Uma ligação por linha: título em cima (até 2 linhas) e, embaixo, o tipo e a etapa.
+          // min-w-0 em tudo porque item de grid não encolhe sozinho e empurrava o × para fora.
+          <ul className="grid min-w-0 grid-cols-1 gap-0.5" aria-label={t('chips.deps.title')}>
             {links.map((l) => (
-              <li key={l.id} className="flex min-h-9 items-center gap-2 rounded-md px-1 hover:bg-paper-2">
-                <span className={cn('w-28 shrink-0 truncate text-xs', stillBlocking.has(l.card.id) && !l.out ? 'text-warn-fg' : 'text-muted-foreground')} title={linkCode(ctx.i18n, codeOf(l))}>{linkCode(ctx.i18n, codeOf(l))}</span>
-                {local(l.card) ? (
-                  <button type="button" className="min-w-0 flex-1 truncate text-left text-sm hover:underline" onClick={() => { setOpen(false); ctx.openCard(l.card.id) }}>
-                    {name(l.card)}
-                  </button>
-                ) : (
-                  <span className="min-w-0 flex-1 truncate text-sm">
-                    {name(l.card)}
-                    {l.card.projectName && <span className="text-muted-foreground"> · {l.card.projectName}</span>}
+              <li key={l.id} className="flex min-w-0 items-start gap-2 rounded-md px-1.5 py-1.5 hover:bg-paper-2">
+                <div className="grid min-w-0 flex-1 gap-0.5">
+                  {local(l.card) ? (
+                    <button type="button" className="line-clamp-2 min-w-0 text-left text-sm break-words hover:underline" onClick={() => { setOpen(false); ctx.openCard(l.card.id) }}>
+                      {name(l.card)}
+                    </button>
+                  ) : (
+                    <span className="line-clamp-2 min-w-0 text-sm break-words">
+                      {name(l.card)}
+                      {l.card.projectName && <span className="text-muted-foreground"> · {l.card.projectName}</span>}
+                    </span>
+                  )}
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs">
+                    <span className={stillBlocking.has(l.card.id) && !l.out ? 'text-warn-fg' : 'text-muted-foreground'}>{linkCode(ctx.i18n, codeOf(l))}</span>
+                    <span className="text-muted-2" aria-hidden="true">·</span>
+                    <span className={l.card.stage >= 4 ? 'text-ok-fg' : 'text-muted-foreground'}>{ctx.stage(l.card.stage)}</span>
                   </span>
-                )}
-                <span className={cn('text-xs whitespace-nowrap', l.card.stage >= 4 ? 'text-ok-fg' : 'text-muted-foreground')}>{ctx.stage(l.card.stage)}</span>
-                <Button variant="ghost" size="icon-xs" aria-label={t('links.remove', { title: name(l.card) })} onClick={() => api.unlink(l.id, ctx.via)}>
+                </div>
+                <Button variant="ghost" size="icon-xs" className="shrink-0" aria-label={t('links.remove', { title: name(l.card) })} onClick={() => api.unlink(l.id, ctx.via)}>
                   <X />
                 </Button>
               </li>
@@ -153,7 +160,7 @@ export function DepsChip({ card, size }: { card: Card; size?: ChipSize }) {
             <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('links.search')} aria-label={t('links.searchLabel')} className="h-9 bg-paper-3 pl-8" />
           </div>
           {q.trim().length >= 2 && (
-            <ul className="grid max-h-56 gap-0.5 overflow-y-auto" aria-label={t('links.add')}>
+            <ul className="grid max-h-56 min-w-0 grid-cols-1 gap-0.5 overflow-y-auto" aria-label={t('links.add')}>
               {shown.map((h) => (
                 <li key={h.cardId}>
                   <button type="button" className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-paper-2" onClick={() => add(h.cardId)}>
