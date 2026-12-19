@@ -109,4 +109,23 @@ class PrioritizationTest < ApplicationSystemTestCase
     assert_selector "[data-testid=category-tag]", text: "Agora não"
     shot "prioritizacao-moscow-ideias.png"
   end
+
+  test "o card mostra todos os métodos: admin troca o do projeto e desliga a nota só neste card" do
+    sign_in users(:one)
+    visit project_path(@project, card: @card.id)
+    within("[role=dialog]") { find("button[aria-label='Priorização']").click }
+    within("[role=listbox]") do
+      [ "Desligada", "ICE", "RICE", "Impacto × Esforço", "WSJF", "MoSCoW" ].each { assert_selector "[role=option]", text: it }
+      assert_text "Vale para todas as ideias do projeto."
+      find("[role=option]", text: "WSJF").click
+    end
+    assert_selector "[role=dialog] button[aria-label='Priorização']", text: "WSJF"
+    assert_equal "wsjf", @project.reload.prioritization
+    shot "prioridade-no-card.png"
+
+    within("[role=dialog]") { find("button[aria-label='Priorização']").click }
+    find("[role=option]", text: "Sem nota").click
+    assert_selector "[role=dialog] button[aria-label='Priorização']", text: "Desligada"
+    assert_equal false, @card.reload.ice_enabled
+  end
 end
