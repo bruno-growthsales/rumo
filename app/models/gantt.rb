@@ -5,7 +5,8 @@ class Gantt
   attr_reader :cards, :today
 
   def initialize(cards, today: Date.current)
-    @cards = cards.to_a.reject(&:canceled?)
+    # Ligações e datas das predecessoras carregadas de uma vez (Card.with_dependencies).
+    @cards = Card.with_dependencies(cards).reject(&:canceled?)
     @today = today
   end
 
@@ -17,7 +18,7 @@ class Gantt
 
   # Bloqueios entre cards da tela (os de fora não têm barra para ligar).
   def links
-    @links ||= CardLink.blocking.where(from_card_id: ids.to_a, to_card_id: ids.to_a).order(:id).to_a
+    @links ||= cards.flat_map(&:incoming_links).select { it.blocks? && ids.include?(it.from_card_id) }.sort_by(&:id)
   end
 
   # Cards cujo início vem antes do que as dependências permitem: {id => datas mais cedo}.
