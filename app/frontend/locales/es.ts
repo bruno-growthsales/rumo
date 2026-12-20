@@ -117,7 +117,7 @@ export const es: Messages = {
   decide: { empty: 'Ninguna idea en la fila. Crea un problema y anota ideas para resolverlo.', noTop: 'Ninguna idea con puntaje para iniciar o esperar.', ideaHint: 'Una idea es una solución aún no elegida. Al usarla, pasa a ser la solución de la tarjeta.', low: 'Mostrar ideas con puntaje bajo · {count}', hide: 'Ocultar', scoreTogether: 'pónganle puntaje en equipo' },
   execute: {
     finishTask: 'Terminar {title}', priority: 'Prioridad', due: 'Plazo', today: 'Hoy', lateSince: 'atrasada desde {date}', until: 'hasta {date}', noDue: 'sin plazo', solutionDone: 'Terminar la subtarea', noDate: 'Sin fecha', agendaNote: 'Lo que está en curso o atrasado, por nota ICE.', nothingToday: 'Nada para hoy.', wasDue: 'Atrasada, vencía {date}', dueToday: 'Vence hoy', note: 'El número es la nota ICE. La línea roja marca hoy, {date}.', mine: 'Solo las mías', empty: 'Ninguna subtarea en curso.', emptyMine: 'Ninguna subtarea en curso contigo.',
-    seeSteps: 'Ver pasos', hideSteps: 'Ocultar pasos',
+    seeSteps: 'Ver subtareas', hideSteps: 'Ocultar subtareas',
   },
   measure: { empty: 'Ninguna tarjeta en medición o finalizada todavía.', noKpi: 'KPI no definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medición: {value}', define: 'definir', left: 'Faltan {days}', ended: 'Terminó el {date}', noHit: 'Sin evaluar', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Guardar resultado', finish: 'Finalizar', finishFor: 'Finalizar {title}' },
   quick: { scoreLater: 'Puedes guardar sin las notas y darlas después, con el equipo.', evidence: 'Evidencia de la confianza', missing: 'Falta: {list}.', discard: 'Descartar', saveIdea: 'Guardar idea', saveFirst: 'Guarda o descarta lo que está abierto para avanzar.', seeCard: 'Ver tarjeta' },
@@ -203,7 +203,7 @@ export const es: Messages = {
     toBoard: 'Abrir el Tablero', toDo: 'Ver lo que está en curso',
     decide: 'Las ideas nacen en los problemas del Tablero: abre una tarjeta y anota lo que podría resolverlo.',
     measure: 'Una tarjeta llega aquí cuando la solución está lista y empieza la medición.',
-    team: 'Quien responde por una tarjeta, solución o paso aparece aquí con lo que está haciendo.',
+    team: 'Quien responde por una tarjeta o subtarea aparece aquí con lo que está haciendo.',
     gantt: 'Da inicio y plazo a una tarjeta para que entre en el cronograma.',
   },
   team: {
@@ -240,7 +240,7 @@ export const es: Messages = {
     measureOver: 'Medición terminada, registra el resultado', newOwner: 'Te pusieron como responsable', mention: '{actor} te mencionó', stage: '{from} → {to}',
     prefs: {
       prazo: ['Plazos', 'Atraso o vencimiento en hasta 3 días'], falta: ['Pendientes en mis tarjetas', 'Subtarea sin responsable o plazo'],
-      resp: ['Nuevo responsable', 'Cuando te ponen en una tarjeta, solución o paso'], etapa: ['Cambio de etapa', 'En las tarjetas en las que participas'],
+      resp: ['Nuevo responsable', 'Cuando te ponen en una tarjeta o subtarea'], etapa: ['Cambio de etapa', 'En las tarjetas en las que participas'],
       trava: ['Subtarea trabada', 'En tus soluciones y tarjetas'], medicao: ['Fin de la medición', 'Hora de registrar el resultado'], mencao: ['Menciones', 'Cuando escriben @tu nombre en un comentario'],
       status: ['Pedido de estado', 'Tu tarjeta en Ejecución lleva días detenida'],
       weekly_digest: ['Resumen semanal', 'Lunes por la mañana: lo que hiciste, lo que está en curso o en riesgo y las metas de la empresa'],

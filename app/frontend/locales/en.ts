@@ -117,7 +117,7 @@ export const en: Messages = {
   decide: { empty: 'No ideas in the queue. Create a problem and write down ideas to solve it.', noTop: 'No scored ideas to start or wait.', ideaHint: 'An idea is a solution not chosen yet. Once used, it becomes the card\'s solution.', low: 'Show low-score ideas · {count}', hide: 'Hide', scoreTogether: 'score it with the team' },
   execute: {
     finishTask: 'Finish {title}', priority: 'Priority', due: 'Due date', today: 'Today', lateSince: 'late since {date}', until: 'until {date}', noDue: 'no due date', solutionDone: 'Finish the subtask', noDate: 'No date', agendaNote: 'What is in progress or late, ordered by ICE score.', nothingToday: 'Nothing for today.', wasDue: 'Late, was due {date}', dueToday: 'Due today', note: 'The number is the ICE score. The red line marks today, {date}.', mine: 'Only mine', empty: 'No subtasks in progress.', emptyMine: 'No subtasks in progress with you.',
-    seeSteps: 'Show steps', hideSteps: 'Hide steps',
+    seeSteps: 'Show subtasks', hideSteps: 'Hide subtasks',
   },
   measure: { empty: 'No cards measuring or finished yet.', noKpi: 'KPI not set', goal: 'Goal: {value}', real: 'Actual: {value}', period: 'Measuring: {value}', define: 'set it', left: '{days} left', ended: 'Ended on {date}', noHit: 'Not evaluated', record: 'Record result', recordFor: 'Record result of {title}', save: 'Save result', finish: 'Finish', finishFor: 'Finish {title}' },
   quick: { scoreLater: 'You can save without scores and add them later, with the team.', evidence: 'Evidence for confidence', missing: 'Missing: {list}.', discard: 'Discard', saveIdea: 'Save idea', saveFirst: 'Save or discard what is open to move on.', seeCard: 'See card' },
@@ -203,7 +203,7 @@ export const en: Messages = {
     toBoard: 'Open the Board', toDo: 'See what is in progress',
     decide: 'Ideas come from the problems on the Board: open a card and write down what could solve it.',
     measure: 'A card lands here when its solution is ready and measuring starts.',
-    team: 'Whoever owns a card, solution or step shows up here with what they are doing.',
+    team: 'Whoever owns a card or subtask shows up here with what they are doing.',
     gantt: 'Give a card a start and a due date to place it on the timeline.',
   },
   team: {
@@ -240,7 +240,7 @@ export const en: Messages = {
     measureOver: 'Measurement ended, record the result', newOwner: 'You were made an owner', mention: '{actor} mentioned you', stage: '{from} → {to}',
     prefs: {
       prazo: ['Due dates', 'Late or due within 3 days'], falta: ['To-dos on my cards', 'Subtask without owner or due date'],
-      resp: ['New owner', 'When someone adds you to a card, solution or step'], etapa: ['Stage change', 'On cards you take part in'],
+      resp: ['New owner', 'When someone adds you to a card or subtask'], etapa: ['Stage change', 'On cards you take part in'],
       trava: ['Solution with an impediment', 'On your solutions and cards'], medicao: ['Measurement end', 'Time to record the result'], mencao: ['Mentions', 'When someone writes @your name in a comment'],
       status: ['Status request', 'Your card in Executing has been stale for days'],
       weekly_digest: ['Weekly digest', 'Monday morning: what you did, what is in progress or at risk, and the company goals'],

@@ -61,6 +61,7 @@ Duas sessões nunca editam a mesma pasta. A segunda trabalha num git worktree: `
 - **Escopo por usuário:** busque projetos com `current_project` (que parte de `Current.user.projects`), nunca com `Project.find`.
 - A origem de cada ação vem do header `X-Rumo-Via` (chaves em `ApplicationController::VIAS`: `board`, `card`, `do`...) e vai pro histórico como `Current.via`. Toda ação da interface deve mandar esse header; sem ele, o histórico fica sem origem.
 - Atualização em tempo real via `inertia_broadcasts_to :project`. Modelo novo que aparece no quadro precisa dele.
+- Não incluir comentário `claude code` nos PRs abertos.
 
 ## Segredos
 

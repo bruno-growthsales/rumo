@@ -119,7 +119,7 @@ export const ptBR = {
   decide: { empty: 'Nenhuma ideia na fila. Crie um problema e anote as ideias para resolver.', noTop: 'Nenhuma ideia com nota para iniciar ou aguardar.', ideaHint: 'Ideia é uma solução ainda não escolhida. Ao usar, ela vira subtarefa do card.', low: 'Mostrar ideias com nota baixa · {count}', hide: 'Esconder', scoreTogether: 'dê as notas com o time' },
   execute: {
     finishTask: 'Concluir {title}', priority: 'Prioridade', due: 'Prazo', today: 'Hoje', lateSince: 'atrasada desde {date}', until: 'até {date}', noDue: 'sem prazo', solutionDone: 'Concluir a subtarefa', noDate: 'Sem data', agendaNote: 'O que está em andamento ou atrasado, na ordem da nota ICE.', nothingToday: 'Nada pra hoje.', wasDue: 'Atrasada, era {date}', dueToday: 'Vence hoje', note: 'O número é a nota ICE. A linha vermelha marca hoje, {date}.', mine: 'Só as minhas', empty: 'Nenhuma subtarefa em andamento.', emptyMine: 'Nenhuma subtarefa em andamento com você.',
-    seeSteps: 'Ver passos', hideSteps: 'Recolher passos',
+    seeSteps: 'Ver subtarefas', hideSteps: 'Recolher subtarefas',
   },
   measure: { empty: 'Nenhum card em medição ou finalizado ainda.', noKpi: 'KPI não definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medição: {value}', define: 'definir', left: 'Faltam {days}', ended: 'Encerrada em {date}', noHit: 'Sem atingimento', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Salvar resultado', finish: 'Finalizar', finishFor: 'Finalizar {title}' },
   quick: { scoreLater: 'Dá pra salvar sem as notas e dar depois, com o time.', evidence: 'Evidência da confiança', missing: 'Falta: {list}.', discard: 'Descartar', saveIdea: 'Salvar ideia', saveFirst: 'Salve ou descarte o que está aberto pra avançar.', seeCard: 'Ver card' },
@@ -207,7 +207,7 @@ export const ptBR = {
     toBoard: 'Abrir o Quadro', toDo: 'Ver o que está em andamento',
     decide: 'As ideias nascem nos problemas do Quadro: abra um card e anote o que pode resolver.',
     measure: 'Um card chega aqui quando a solução fica pronta e começa a medição.',
-    team: 'Quem responde por um card, solução ou passo aparece aqui com o que está fazendo.',
+    team: 'Quem responde por um card ou subtarefa aparece aqui com o que está fazendo.',
     gantt: 'Dê início e prazo a um card para ele entrar no cronograma.',
   },
   team: {
@@ -244,7 +244,7 @@ export const ptBR = {
     measureOver: 'Medição encerrada, registre o resultado', newOwner: 'Você entrou como responsável', mention: '{actor} mencionou você', stage: '{from} → {to}',
     prefs: {
       prazo: ['Prazos', 'Atraso ou vencimento em até 3 dias'], falta: ['Pendência nos meus cards', 'Subtarefa sem responsável ou prazo'],
-      resp: ['Novo responsável', 'Quando colocam você em um card, solução ou passo'], etapa: ['Mudança de etapa', 'Nos cards em que você participa'],
+      resp: ['Novo responsável', 'Quando colocam você em um card ou subtarefa'], etapa: ['Mudança de etapa', 'Nos cards em que você participa'],
       trava: ['Subtarefa travada', 'Nas suas soluções e cards'], medicao: ['Fim da medição', 'Hora de registrar o resultado'], mencao: ['Menções', 'Quando escrevem @seu nome num comentário'],
       status: ['Pedido de status', 'Card seu em Executando parado há dias'],
       weekly_digest: ['Resumo semanal', 'Segunda de manhã: o que você fez, o que está em andamento ou em risco e as metas da empresa'],
