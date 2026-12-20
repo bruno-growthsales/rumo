@@ -78,6 +78,13 @@ class Card < ApplicationRecord
     self.position = (parent.children.maximum(:position) || -1) + 1 if parent.persisted?
   end
 
+  # Mudou de pai (Mover para…): entra no fim da lista dos novos irmãos.
+  before_validation(on: :update) do
+    next unless parent_id_changed?
+    siblings = parent ? parent.children : project.cards.roots
+    self.position = (siblings.where.not(id:).maximum(:position) || -1) + 1
+  end
+
   after_create :log_created
   after_update :log_field_changes
 

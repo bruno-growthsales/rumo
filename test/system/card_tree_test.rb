@@ -132,4 +132,37 @@ class CardTreeTest < ApplicationSystemTestCase
     sub = @card.children.sole
     assert_equal @card.solutions.find_by!(title: "Landing com depoimentos").id, sub.solution_id
   end
+
+  test "move a subtarefa para dentro de outra pelo menu, com busca do novo card de cima" do
+    login = @project.cards.create!(title: "Tela de login", parent: @card)
+    store = @project.cards.create!(title: "Publicar na loja", parent: @card)
+    @project.cards.create!(title: "Senha esquecida", parent: login)
+    sign_in users(:one)
+    visit project_path(@project, card: @card.id)
+    within("[role=dialog]") do
+      item("Tela de login").find(:xpath, "./div").hover
+      click_on "Ações de Tela de login"
+    end
+    find("[role=menuitem]", text: "Mover para…").click
+
+    within("[role=dialog]", text: "Mover para dentro de…") do
+      # Não oferece o próprio card, o que está dentro dele nem o card de cima atual.
+      assert_selector "[role=option] > span:first-of-type", exact_text: "Publicar na loja"
+      assert_no_selector "[role=option] > span:first-of-type", exact_text: "Senha esquecida"
+      assert_no_selector "[role=option] > span:first-of-type", exact_text: "Lançar o app na loja"
+      assert_selector "[role=option]", text: "Tirar de dentro"
+      page.driver.browser.keyboard.type("Publicar")
+      assert_selector "[role=option]", count: 1
+      shot("mover-para")
+      find("[role=option]", text: "Publicar na loja").click
+    end
+    assert_text "Tela de login agora está dentro de Publicar na loja"
+    within("[role=dialog]") do
+      assert_no_selector "[data-testid=subtask][data-title='Tela de login']"
+      click_on "Expandir Publicar na loja"
+      assert_selector inside("Publicar na loja"), text: "Tela de login"
+    end
+    assert_equal store.id, login.reload.parent_id
+    assert_equal "board", login.activity_logs.find_by!(what: "field.parent_id").via
+  end
 end
