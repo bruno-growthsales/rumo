@@ -360,7 +360,7 @@ export const es: Messages = {
   },
   shortcuts: {
     title: 'Atajos de teclado', description: 'Funcionan fuera de los campos de texto.', page: 'En esta pantalla', screens: 'Pantallas', general: 'General',
-    help: 'Mostrar los atajos', goTo: 'Ir a {screen}', search: 'Buscar y filtrar', newCard: 'Nueva tarjeta', pending: 'Resolver pendientes', command: 'Buscar tarjeta, solución o pantalla',
+    help: 'Mostrar los atajos', goTo: 'Ir a {screen}', search: 'Buscar y filtrar', newCard: 'Nueva tarjeta', pending: 'Resolver pendientes', command: 'Buscar tarjeta, solución o pantalla', nextCard: 'Tarjeta siguiente (con una tarjeta abierta)', prevCard: 'Tarjeta anterior (con una tarjeta abierta)',
   },
   chips: {
     more: 'Más acciones', history: 'Historial',

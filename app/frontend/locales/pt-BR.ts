@@ -364,7 +364,7 @@ export const ptBR = {
   },
   shortcuts: {
     title: 'Atalhos de teclado', description: 'Funcionam fora de campos de texto.', page: 'Nesta tela', screens: 'Telas', general: 'Geral',
-    help: 'Mostrar os atalhos', goTo: 'Ir para {screen}', search: 'Buscar e filtrar', newCard: 'Novo card', pending: 'Resolver pendências', command: 'Buscar card, solução ou tela',
+    help: 'Mostrar os atalhos', goTo: 'Ir para {screen}', search: 'Buscar e filtrar', newCard: 'Novo card', pending: 'Resolver pendências', command: 'Buscar card, solução ou tela', nextCard: 'Próximo card (com o card aberto)', prevCard: 'Card anterior (com o card aberto)',
   },
   // Topo do card: chips de etapa, responsável, área, saúde, tempo e dependências.
   chips: {

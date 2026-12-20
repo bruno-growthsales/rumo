@@ -323,9 +323,10 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   // O problema derivado nasce no projeto deste card: só se der para criar nele.
   const newFrom = scope.permission.canCreate ? ctx.newProblemFrom : undefined
   const f = (k: string) => t(`card.fields.${k}` as Key)
+  // data-card-panel (PANEL_ATTR de lib/shortcuts): aqui dentro valem os atalhos do painel (j/k).
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" showCloseButton={false} onFocusOutside={(e) => e.preventDefault()} onPointerDownOutside={keepForToast} onEscapeKeyDown={keepLocalEscape} className={cn('w-full gap-0 overflow-hidden bg-paper p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[600px]', hist && 'data-[side=right]:lg:max-w-[1060px]')}>
+      <SheetContent side="right" showCloseButton={false} data-card-panel="" onFocusOutside={(e) => e.preventDefault()} onPointerDownOutside={keepForToast} onEscapeKeyDown={keepLocalEscape} className={cn('w-full gap-0 overflow-hidden bg-paper p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[600px]', hist && 'data-[side=right]:lg:max-w-[1060px]')}>
         <div className="flex h-full min-h-0">
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-center gap-2 border-b px-4 py-3">

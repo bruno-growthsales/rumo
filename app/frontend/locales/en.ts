@@ -360,7 +360,7 @@ export const en: Messages = {
   },
   shortcuts: {
     title: 'Keyboard shortcuts', description: 'They work outside text fields.', page: 'On this screen', screens: 'Screens', general: 'General',
-    help: 'Show shortcuts', goTo: 'Go to {screen}', search: 'Search and filter', newCard: 'New card', pending: 'Resolve pending items', command: 'Find a card, solution or screen',
+    help: 'Show shortcuts', goTo: 'Go to {screen}', search: 'Search and filter', newCard: 'New card', pending: 'Resolve pending items', command: 'Find a card, solution or screen', nextCard: 'Next card (with a card open)', prevCard: 'Previous card (with a card open)',
   },
   chips: {
     more: 'More actions', history: 'History',
