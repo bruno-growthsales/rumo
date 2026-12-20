@@ -91,8 +91,7 @@ class ProjectsController < ApplicationController
     # projeto para atualizar no tempo real com os cards.
     def with_gantt(snapshot, projects)
       return snapshot unless chosen_view == "cronograma"
-      cards = Card.where(project: projects).includes(incoming_links: :from_card)
-      snapshot.merge(gantt: Gantt.new(cards).to_client)
+      snapshot.merge(gantt: Gantt.new(Card.where(project: projects)).to_client)
     end
 
     # Período do BI em dias (30, 90 ou 365), contado até hoje.

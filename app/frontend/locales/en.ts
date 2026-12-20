@@ -166,7 +166,7 @@ export const en: Messages = {
     types: { fs: 'Finish → start', ss: 'Start → start', ff: 'Finish → finish', sf: 'Start → finish' },
   },
   card: {
-    kids: { title: 'Subtasks', add: 'Subtask', addLabel: 'New subtask', addHint: 'New subtask · Enter creates, Tab goes into the item above', addInside: 'New subtask inside', empty: 'No subtasks.', progress: '{done} of {total} finished', parent: 'Inside', open: 'Open {title}', back: 'Back to {title}', finish: 'Finish {title}', reopen: 'Reopen {title}', expand: 'Expand {title}', collapse: 'Collapse {title}', expandAll: 'Expand all', collapseAll: 'Collapse all', actions: 'Actions for {title}', rename: 'Rename', renameOf: 'Rename {title}', up: 'Move up', down: 'Move down', due: 'Dates of {title}', owner: 'Owner of {title}', noOwner: 'No owner', openCard: 'Open subtask', fromIdea: 'Score of the source idea' },
+    kids: { title: 'Subtasks', add: 'Subtask', addLabel: 'New subtask', addHint: 'New subtask · Enter creates, Tab goes into the item above', addInside: 'New subtask inside', empty: 'No subtasks.', progress: '{done} of {total} finished', parent: 'Inside', open: 'Open {title}', back: 'Back to {title}', finish: 'Finish {title}', reopen: 'Reopen {title}', expand: 'Expand {title}', collapse: 'Collapse {title}', expandAll: 'Expand all', collapseAll: 'Collapse all', actions: 'Actions for {title}', rename: 'Rename', renameOf: 'Rename {title}', up: 'Move up', down: 'Move down', due: 'Dates of {title}', owner: 'Owner of {title}', noOwner: 'No owner', openCard: 'Open subtask', fromIdea: 'Score of the source idea', moveTo: 'Move to…', moveTitle: 'Move inside…', movePick: 'Search for the card above…', moveOut: 'Take it out (becomes a standalone card)', moveHint: 'Only cards of this project that you can edit. The change goes into the history.', moved: '{title} is now inside {parent}', movedOut: '{title} is no longer inside another card' },
     progress: '{done} of {total} done', details: 'Details',
     period: 'Period',
     jumpTo: 'Skip to {stage}', prio: { label: 'Prioritization', method: 'Project method', methodHint: 'Applies to every idea in the project.', adminOnly: 'Only project admins can change the method.', card: 'Score on this card', follow: 'Same as project', on: 'Scored', off: 'Not scored' }, ice: { label: 'ICE', auto: 'Same as project ({state})', on: 'On', off: 'Off' },
@@ -361,7 +361,7 @@ export const en: Messages = {
   },
   shortcuts: {
     title: 'Keyboard shortcuts', description: 'They work outside text fields.', page: 'On this screen', screens: 'Screens', general: 'General',
-    help: 'Show shortcuts', goTo: 'Go to {screen}', search: 'Search and filter', newCard: 'New card', pending: 'Resolve pending items', command: 'Find a card, solution or screen',
+    help: 'Show shortcuts', goTo: 'Go to {screen}', search: 'Search and filter', newCard: 'New card', pending: 'Resolve pending items', command: 'Find a card, solution or screen', nextCard: 'Next card (with a card open)', prevCard: 'Previous card (with a card open)',
   },
   chips: {
     more: 'More actions', history: 'History',

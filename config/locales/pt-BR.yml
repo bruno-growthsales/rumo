@@ -182,6 +182,8 @@ pt-BR:
           attributes:
             duration:
               invalid: "não deu pra ler. Use 45min, 1h30 ou 1,5"
+            day:
+              in_future: não pode ser no futuro
             ended_at:
               before_start: não pode ser antes do início
             user:
@@ -198,6 +200,7 @@ pt-BR:
         status_stale_days: Dias sem atividade
       time_entry:
         duration: Tempo
+        day: Dia
         started_at: Início
         ended_at: Fim
         note: Nota

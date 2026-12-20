@@ -140,7 +140,7 @@ class TaskApi
   # Cronograma de um projeto: datas, dependências, caminho crítico e conflitos.
   def gantt(project_id:)
     project = user.projects.find_by(id: project_id) || raise(Error, "project #{project_id} not found")
-    cards = project.cards.includes(incoming_links: { from_card: :project }).order(:stage, :position, :id)
+    cards = project.cards.order(:stage, :position, :id)
     { project: { id: project.id, name: project.name } }.merge(Gantt.new(cards, today:).to_h)
   end
 

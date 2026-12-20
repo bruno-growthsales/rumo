@@ -62,4 +62,25 @@ class SubtasksControllerTest < ActionDispatch::IntegrationTest
     patch card_path(own), params: { parent_id: alien.id }
     assert_nil own.reload.parent_id
   end
+
+  test "mover para dentro de outro card: fim da lista, histórico com a origem, sem ciclo" do
+    other = @project.cards.create!(title: "Divulgar app", area: @project.areas.first)
+    @project.cards.create!(title: "Post", parent: other)
+    child = @project.cards.create!(title: "Tela de login", parent: @parent)
+    grandchild = @project.cards.create!(title: "Botão", parent: child)
+    sign_in_as users(:one)
+
+    patch card_path(child), params: { parent_id: other.id }, headers: { "X-Rumo-Via" => "card" }
+    assert_equal other.id, child.reload.parent_id
+    assert_equal [ "Post", "Tela de login" ], other.children.map(&:title)
+    log = child.activity_logs.find_by!(what: "field.parent_id")
+    assert_equal [ "Lançar app", "Divulgar app", "card" ], [ log.from_value, log.to_value, log.via ]
+
+    patch card_path(other), params: { parent_id: grandchild.id }
+    assert_nil other.reload.parent_id, "não entra num card que está dentro dele"
+
+    patch card_path(child), params: { parent_id: "" }
+    assert_nil child.reload.parent_id
+    assert @project.activity_intact?
+  end
 end

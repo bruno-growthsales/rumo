@@ -169,7 +169,7 @@ export const ptBR = {
     types: { fs: 'Fim → início', ss: 'Início → início', ff: 'Fim → fim', sf: 'Início → fim' },
   },
   card: {
-    kids: { title: 'Subtarefas', add: 'Subtarefa', addLabel: 'Nova subtarefa', addHint: 'Nova subtarefa · Enter cria, Tab entra no item de cima', addInside: 'Nova subtarefa dentro', empty: 'Nenhuma subtarefa.', progress: '{done} de {total} finalizadas', parent: 'Dentro de', open: 'Abrir {title}', back: 'Voltar para {title}', finish: 'Finalizar {title}', reopen: 'Reabrir {title}', expand: 'Expandir {title}', collapse: 'Recolher {title}', expandAll: 'Expandir tudo', collapseAll: 'Recolher tudo', actions: 'Ações de {title}', rename: 'Renomear', renameOf: 'Renomear {title}', up: 'Subir', down: 'Descer', due: 'Datas de {title}', owner: 'Responsável por {title}', noOwner: 'Sem responsável', openCard: 'Abrir subtarefa', fromIdea: 'Nota da ideia de origem' },
+    kids: { title: 'Subtarefas', add: 'Subtarefa', addLabel: 'Nova subtarefa', addHint: 'Nova subtarefa · Enter cria, Tab entra no item de cima', addInside: 'Nova subtarefa dentro', empty: 'Nenhuma subtarefa.', progress: '{done} de {total} finalizadas', parent: 'Dentro de', open: 'Abrir {title}', back: 'Voltar para {title}', finish: 'Finalizar {title}', reopen: 'Reabrir {title}', expand: 'Expandir {title}', collapse: 'Recolher {title}', expandAll: 'Expandir tudo', collapseAll: 'Recolher tudo', actions: 'Ações de {title}', rename: 'Renomear', renameOf: 'Renomear {title}', up: 'Subir', down: 'Descer', due: 'Datas de {title}', owner: 'Responsável por {title}', noOwner: 'Sem responsável', openCard: 'Abrir subtarefa', fromIdea: 'Nota da ideia de origem', moveTo: 'Mover para…', moveTitle: 'Mover para dentro de…', movePick: 'Buscar o card de cima…', moveOut: 'Tirar de dentro (vira card solto)', moveHint: 'Só cards deste projeto que você pode editar. A mudança fica no histórico.', moved: '{title} agora está dentro de {parent}', movedOut: '{title} saiu de dentro do card de cima' },
     progress: '{done} de {total} concluídos', details: 'Detalhes',
     period: 'Período',
     jumpTo: 'Pular para {stage}', prio: { label: 'Priorização', method: 'Método do projeto', methodHint: 'Vale para todas as ideias do projeto.', adminOnly: 'Só quem administra o projeto troca o método.', card: 'Nota neste card', follow: 'Seguir o projeto', on: 'Com nota', off: 'Sem nota' }, ice: { label: 'ICE', auto: 'Como o projeto ({state})', on: 'Ligado', off: 'Desligado' },
@@ -365,7 +365,7 @@ export const ptBR = {
   },
   shortcuts: {
     title: 'Atalhos de teclado', description: 'Funcionam fora de campos de texto.', page: 'Nesta tela', screens: 'Telas', general: 'Geral',
-    help: 'Mostrar os atalhos', goTo: 'Ir para {screen}', search: 'Buscar e filtrar', newCard: 'Novo card', pending: 'Resolver pendências', command: 'Buscar card, solução ou tela',
+    help: 'Mostrar os atalhos', goTo: 'Ir para {screen}', search: 'Buscar e filtrar', newCard: 'Novo card', pending: 'Resolver pendências', command: 'Buscar card, solução ou tela', nextCard: 'Próximo card (com o card aberto)', prevCard: 'Card anterior (com o card aberto)',
   },
   // Topo do card: chips de etapa, responsável, área, saúde, tempo e dependências.
   chips: {

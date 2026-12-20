@@ -10,6 +10,7 @@ class StatusUpdate < ApplicationRecord
   belongs_to :user, optional: true
 
   inertia_broadcasts_to ->(s) { s.card.project }
+  inertia_broadcasts_to ->(s) { Strategy::STREAM if CardMetric.linked?(s.card_id) }
 
   normalizes :note, with: ->(v) { v.strip.presence }
 

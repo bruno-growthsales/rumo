@@ -182,6 +182,8 @@ en:
           attributes:
             duration:
               invalid: "couldn't be read. Use 45m, 1h30 or 1.5"
+            day:
+              in_future: cannot be in the future
             ended_at:
               before_start: can't be before the start
             user:
@@ -198,6 +200,7 @@ en:
         status_stale_days: Days without activity
       time_entry:
         duration: Time
+        day: Day
         started_at: Start
         ended_at: End
         note: Note

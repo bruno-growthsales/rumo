@@ -166,7 +166,7 @@ export const es: Messages = {
     types: { fs: 'Fin → inicio', ss: 'Inicio → inicio', ff: 'Fin → fin', sf: 'Inicio → fin' },
   },
   card: {
-    kids: { title: 'Subtareas', add: 'Subtarea', addLabel: 'Nueva subtarea', addHint: 'Nueva subtarea · Enter crea, Tab entra en el ítem de arriba', addInside: 'Nueva subtarea dentro', empty: 'Ninguna subtarea.', progress: '{done} de {total} terminadas', parent: 'Dentro de', open: 'Abrir {title}', back: 'Volver a {title}', finish: 'Terminar {title}', reopen: 'Reabrir {title}', expand: 'Expandir {title}', collapse: 'Contraer {title}', expandAll: 'Expandir todo', collapseAll: 'Contraer todo', actions: 'Acciones de {title}', rename: 'Renombrar', renameOf: 'Renombrar {title}', up: 'Subir', down: 'Bajar', due: 'Fechas de {title}', owner: 'Responsable de {title}', noOwner: 'Sin responsable', openCard: 'Abrir subtarea', fromIdea: 'Puntaje de la idea de origen' },
+    kids: { title: 'Subtareas', add: 'Subtarea', addLabel: 'Nueva subtarea', addHint: 'Nueva subtarea · Enter crea, Tab entra en el ítem de arriba', addInside: 'Nueva subtarea dentro', empty: 'Ninguna subtarea.', progress: '{done} de {total} terminadas', parent: 'Dentro de', open: 'Abrir {title}', back: 'Volver a {title}', finish: 'Terminar {title}', reopen: 'Reabrir {title}', expand: 'Expandir {title}', collapse: 'Contraer {title}', expandAll: 'Expandir todo', collapseAll: 'Contraer todo', actions: 'Acciones de {title}', rename: 'Renombrar', renameOf: 'Renombrar {title}', up: 'Subir', down: 'Bajar', due: 'Fechas de {title}', owner: 'Responsable de {title}', noOwner: 'Sin responsable', openCard: 'Abrir subtarea', fromIdea: 'Puntaje de la idea de origen', moveTo: 'Mover a…', moveTitle: 'Mover dentro de…', movePick: 'Buscar la tarjeta de arriba…', moveOut: 'Sacar de dentro (queda como tarjeta suelta)', moveHint: 'Solo tarjetas de este proyecto que puedes editar. El cambio queda en el historial.', moved: '{title} ahora está dentro de {parent}', movedOut: '{title} ya no está dentro de otra tarjeta' },
     progress: '{done} de {total} hechos', details: 'Detalles',
     period: 'Período',
     jumpTo: 'Saltar a {stage}', prio: { label: 'Priorización', method: 'Método del proyecto', methodHint: 'Vale para todas las ideas del proyecto.', adminOnly: 'Solo quien administra el proyecto cambia el método.', card: 'Nota en esta tarjeta', follow: 'Como el proyecto', on: 'Con nota', off: 'Sin nota' }, ice: { label: 'ICE', auto: 'Como el proyecto ({state})', on: 'Activado', off: 'Desactivado' },
@@ -361,7 +361,7 @@ export const es: Messages = {
   },
   shortcuts: {
     title: 'Atajos de teclado', description: 'Funcionan fuera de los campos de texto.', page: 'En esta pantalla', screens: 'Pantallas', general: 'General',
-    help: 'Mostrar los atajos', goTo: 'Ir a {screen}', search: 'Buscar y filtrar', newCard: 'Nueva tarjeta', pending: 'Resolver pendientes', command: 'Buscar tarjeta, solución o pantalla',
+    help: 'Mostrar los atajos', goTo: 'Ir a {screen}', search: 'Buscar y filtrar', newCard: 'Nueva tarjeta', pending: 'Resolver pendientes', command: 'Buscar tarjeta, solución o pantalla', nextCard: 'Tarjeta siguiente (con una tarjeta abierta)', prevCard: 'Tarjeta anterior (con una tarjeta abierta)',
   },
   chips: {
     more: 'Más acciones', history: 'Historial',

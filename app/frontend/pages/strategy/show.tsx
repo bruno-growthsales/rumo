@@ -11,6 +11,7 @@ import {
   ConfirmButton, FormErrors, InlineText, MetricChart, MetricNumbers, ProgressBar, ProposalButtons, ProposedBadge, StatusBadge, fmtYear, go, strategyLogText, todayIso, useNum,
 } from '@/components/rumo/strategy'
 import { viaText } from '@/components/rumo/log-text'
+import { send } from '@/lib/actions'
 import { JourneyTimeline } from '@/components/rumo/journey'
 import { useI18n, type Key } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -217,17 +218,25 @@ function MetricBlock({ m, objectiveId, childrenOf, canEdit, canRecord, cards, le
   )
 }
 
+// Leitura recusada (data no futuro, valor inválido) mostra o motivo aqui; antes sumia calada e
+// a tela seguia com "Nenhuma leitura ainda".
 function ReadingForm({ m }: { m: MetricPanel }) {
   const { t } = useI18n()
   const [value, setValue] = useState('')
   const [date, setDate] = useState(todayIso())
+  const [error, setError] = useState<string | null>(null)
+  const saved = () => {
+    setValue('')
+    setError(null)
+  }
   return (
     <form
       className="flex flex-wrap items-end gap-2"
       aria-label={`${t('strategy.reading.record')}: ${m.name}`}
       onSubmit={(e) => {
         e.preventDefault()
-        if (value.trim()) go('post', `/metas/metricas/${m.id}/leituras`, { reading: { value, read_on: date } }, () => setValue(''))
+        if (!value.trim()) return
+        send('post', `/metas/metricas/${m.id}/leituras`, { reading: { value, read_on: date } }, { via: 'strategy', onSuccess: saved, onError: (errs) => setError(Object.values(errs)[0] ?? null) })
       }}
     >
       <Labeled id={`r-v-${m.id}`} label={t('strategy.reading.value')}>
@@ -239,6 +248,7 @@ function ReadingForm({ m }: { m: MetricPanel }) {
       <Button type="submit" variant="outline" className="h-9" disabled={!value.trim()}>
         {t('strategy.reading.save')}
       </Button>
+      {error && <p role="alert" className="w-full text-xs text-danger-2">{error}</p>}
       <p className="w-full text-xs text-ink-3">{t('strategy.reading.hint')}</p>
     </form>
   )

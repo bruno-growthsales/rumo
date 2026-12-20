@@ -3,6 +3,8 @@ require "test_helper"
 # Jornada do objetivo: histórico das metas, leituras e marcos dos cards ligados, com a
 # visibilidade de quem lê (card de projeto alheio só como contagem, sem título).
 class ObjectiveJourneyTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @mine = build_project(admin: users(:one))
     @alien = build_project(admin: users(:two), lock_mode: "free")
@@ -26,6 +28,18 @@ class ObjectiveJourneyTest < ActiveSupport::TestCase
   end
 
   def journey(user) = ObjectiveJourney.new(@objective, user).to_h
+
+  test "histórico e status de card ligado avisam as telas das metas; card solto, só o projeto" do
+    strategy = InertiaRails::LiveStream.names(Strategy::STREAM)
+    as users(:one)
+    assert_enqueued_with(job: InertiaRails::LiveBroadcastJob, args: [ strategy, nil ]) { @card.update!(title: "Lembrete com pauta") }
+    assert_enqueued_with(job: InertiaRails::LiveBroadcastJob, args: [ strategy, nil ]) { StatusUpdate.post!(card: @card, user: users(:one), health: "on_track") }
+    loose = @mine.cards.create!(title: "Solto", area: @mine.areas.first)
+    clear_enqueued_jobs
+    loose.update!(title: "Solto de vez")
+    assert enqueued_jobs.any?
+    assert enqueued_jobs.none? { it["arguments"].first == strategy }
+  end
 
   test "junta histórico, leituras e marcos dos cards que a pessoa acessa" do
     data = journey(users(:one))

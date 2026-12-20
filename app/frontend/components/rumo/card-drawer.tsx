@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight, History, MoreHorizontal, ShieldCheck, Trash2, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowLeft, ChevronLeft, ChevronRight, FolderInput, History, MoreHorizontal, ShieldCheck, Trash2, X } from 'lucide-react'
 import type { Card, CardHistory, Prio, Prioritization, ProjectScope, Requirement, Solution } from '@/types'
 import { api, send } from '@/lib/actions'
 import { ancestorsOf, childrenOf, progress, reqText, score, showsIdeas } from '@/lib/rumo'
@@ -23,6 +23,7 @@ import { DepsChip } from './links'
 import { AreaChip, OwnerChip, StageChip } from './chip'
 import { Outcome, REVEAL_FIELD } from './outcome'
 import { Fold, IdeaList, SubtaskTree, keepLocalEscape } from './card-parts'
+import { MoveCardDialog } from './move-card'
 import { RootCause } from './root-cause'
 
 // Clicar no aviso (ex.: "Desfazer") não fecha o painel.
@@ -274,10 +275,16 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   const { t } = ctx.i18n
   const [hist, setHist] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  // Item do ⋯ que abre uma janela: o menu não devolve o foco ao ⋯ ao fechar. Devolvia depois
+  // da animação de saída, já com o campo da janela focado; a janela puxava o foco de volta
+  // selecionando o texto, e o que a pessoa digitava em seguida apagava o começo.
+  const toDialog = useRef(false)
+  const [moving, setMoving] = useState(false)
   // O vermelho de obrigatório só aparece depois de tentar avançar ou abrir o "falta".
   const [reveal, setReveal] = useState(false)
   useEffect(() => {
     setCancelling(false)
+    setMoving(false)
     setReveal(false)
   }, [card?.id])
 
@@ -316,9 +323,10 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   // O problema derivado nasce no projeto deste card: só se der para criar nele.
   const newFrom = scope.permission.canCreate ? ctx.newProblemFrom : undefined
   const f = (k: string) => t(`card.fields.${k}` as Key)
+  // data-card-panel (PANEL_ATTR de lib/shortcuts): aqui dentro valem os atalhos do painel (j/k).
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" showCloseButton={false} onFocusOutside={(e) => e.preventDefault()} onPointerDownOutside={keepForToast} onEscapeKeyDown={keepLocalEscape} className={cn('w-full gap-0 overflow-hidden bg-paper p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[600px]', hist && 'data-[side=right]:lg:max-w-[1060px]')}>
+      <SheetContent side="right" showCloseButton={false} data-card-panel="" onFocusOutside={(e) => e.preventDefault()} onPointerDownOutside={keepForToast} onEscapeKeyDown={keepLocalEscape} className={cn('w-full gap-0 overflow-hidden bg-paper p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[600px]', hist && 'data-[side=right]:lg:max-w-[1060px]')}>
         <div className="flex h-full min-h-0">
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-center gap-2 border-b px-4 py-3">
@@ -340,11 +348,23 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                       <MoreHorizontal />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="min-w-52">
+                  <DropdownMenuContent
+                    align="end"
+                    className="min-w-52"
+                    onCloseAutoFocus={(e) => {
+                      if (toDialog.current) e.preventDefault()
+                      toDialog.current = false
+                    }}
+                  >
                     <DropdownMenuItem onSelect={() => setHist(!hist)}>
                       <History /> {t('chips.history')}
                       {history.logs.length > 0 && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{history.logs.length}</span>}
                     </DropdownMenuItem>
+                    {c.canEdit && !canceled && (
+                      <DropdownMenuItem onSelect={() => { toDialog.current = true; setMoving(true) }}>
+                        <FolderInput /> {t('card.kids.moveTo')}
+                      </DropdownMenuItem>
+                    )}
                     {!canceled && c.canMove && (stage > 0 || (skips && stage < 3)) && <DropdownMenuSeparator />}
                     {!canceled && c.canMove &&
                       Array.from({ length: stage }, (_, i) => (
@@ -363,7 +383,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                       <DropdownMenuItem onSelect={() => api.reopen(c.id, ctx.via)}>{t('card.reopen')}</DropdownMenuItem>
                     ) : (
                       stage < 4 && (
-                        <DropdownMenuItem className="text-danger-2" onSelect={() => setCancelling(true)}>
+                        <DropdownMenuItem className="text-danger-2" onSelect={() => { toDialog.current = true; setCancelling(true) }}>
                           {t('card.cancel')}
                         </DropdownMenuItem>
                       )
@@ -556,6 +576,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
           )}
         </div>
       </SheetContent>
+      <MoveCardDialog card={c} open={moving} onClose={() => setMoving(false)} />
       <CancelDialog card={c} openKids={kids.filter((k) => k.stage < 4).length} open={cancelling} onClose={() => setCancelling(false)} onDone={onClose} />
     </Sheet>
   )

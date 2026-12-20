@@ -86,4 +86,41 @@ class GanttTest < ActiveSupport::TestCase
     step = @a.dependents_plan.find { it[:card].id == only_due.id }
     assert_equal({ due_date: @d + 5 }, step.except(:card))
   end
+
+  test "conflitos sem consulta card a card: o número de consultas não cresce com os cards" do
+    chain = lambda do |n|
+      n.times do |i|
+        x = @project.cards.create!(title: "Etapa #{i} a", area: @project.areas.first, starts_on: @d, due_date: @d + 2)
+        y = @project.cards.create!(title: "Etapa #{i} b", area: @project.areas.first, starts_on: @d + 1, due_date: @d + 3)
+        z = @project.cards.create!(title: "Etapa #{i} c", area: @project.areas.first, starts_on: @d + 2, due_date: @d + 4)
+        x.link_to!(y, kind: "blocks")
+        y.link_to!(z, kind: "blocks", dependency: "ss", lag_days: 2)
+      end
+    end
+    count = -> { queries { Gantt.new(@project.cards.reload).to_h } }
+    chain.(2)
+    few = count.()
+    chain.(10)
+    assert_equal few, count.()
+    assert_operator few, :<=, 3
+    # Em cada uma das 12 cadeias, b começa antes do fim de a e c antes de b + 2.
+    assert_equal 24, gantt.conflicts.size
+  end
+
+  test "predecessora fora da lista também entra no cálculo" do
+    other = build_project(lock_mode: "free")
+    far = other.cards.create!(title: "Licença", area: other.areas.first, starts_on: @d, due_date: @d + 10)
+    far.link_to!(@a, kind: "blocks")
+    early = Gantt.new(@project.cards.reload).conflicts
+    assert_equal @d + 11, early[@a.id][:starts_on]
+    assert_equal @d + 16, early[@b.id][:starts_on], "b sobe junto com a"
+  end
+
+  private
+    def queries
+      n = 0
+      counter = ->(*, payload) { n += 1 unless payload[:name].in?(%w[SCHEMA TRANSACTION]) || payload[:cached] }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
+      n
+    end
 end

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Head, router, usePage } from '@inertiajs/react'
 import { toast } from 'sonner'
 import type { Card, CardHistory, Color, CreatableProject, Permission, Project, Solution, View } from '@/types'
@@ -189,12 +189,23 @@ export default function ProjectShow({ view, combined = [], permission, project, 
     window.addEventListener(QUEUE_EVENT, run)
     return () => window.removeEventListener(QUEUE_EVENT, run)
   }, [start])
+  // Card anterior/próximo da mesma coluna no painel aberto (os mesmos das setas do painel).
+  // Fica num ref: o mapa de atalhos não muda a cada card aberto.
+  const stepCard = useRef((_: number) => {})
+  stepCard.current = (n) => {
+    if (!openCard || siblings.length < 2) return
+    const at = siblings.findIndex((x) => x.id === openCard.id)
+    ctx.openCard(siblings[(at + n + siblings.length) % siblings.length].id)
+  }
   // Atalhos desta tela (fora de campos de texto, como no design). As teclas das abas ficam no AppShell.
   const shortcuts = useMemo<Shortcut[]>(
     () => [
       { keys: ['/'], label: t('shortcuts.search'), run: () => document.querySelector<HTMLInputElement>('[role=search] input')?.focus() },
       ...(permission.canCreate ? [{ keys: ['n'], label: project.flow === 'tasks' ? t('nav.newTask') : t('nav.newProblem'), run: () => setNewProblem('') }] : []),
       { keys: ['p'], label: t('shortcuts.pending'), run: () => start() },
+      // Como no Gmail e no GitHub: j desce (próximo), k sobe (anterior).
+      { keys: ['j'], label: t('shortcuts.nextCard'), run: () => stepCard.current(1), panel: true },
+      { keys: ['k'], label: t('shortcuts.prevCard'), run: () => stepCard.current(-1), panel: true },
       { keys: [`${modKey()} K`], label: t('shortcuts.command') },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps

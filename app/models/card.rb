@@ -78,6 +78,13 @@ class Card < ApplicationRecord
     self.position = (parent.children.maximum(:position) || -1) + 1 if parent.persisted?
   end
 
+  # Mudou de pai (Mover para…): entra no fim da lista dos novos irmãos.
+  before_validation(on: :update) do
+    next unless parent_id_changed?
+    siblings = parent ? parent.children : project.cards.roots
+    self.position = (siblings.where.not(id:).maximum(:position) || -1) + 1
+  end
+
   after_create :log_created
   after_update :log_field_changes
 
@@ -343,6 +350,36 @@ class Card < ApplicationRecord
     end
   end
 
+  # Carrega de uma vez as ligações que chegam nos cards e nas predecessoras deles (em qualquer
+  # nível, pelos bloqueios) com as datas de cada card: earliest_dates sobe a cadeia sem
+  # consultar card a card. Duas consultas, qualquer que seja o número de cards ou a profundidade.
+  UPSTREAM_LINKS = <<~SQL.freeze
+    WITH RECURSIVE up(card_id) AS (
+      SELECT unnest(ARRAY[?]::bigint[])
+      UNION
+      SELECT l.from_card_id FROM card_links l JOIN up ON l.to_card_id = up.card_id WHERE l.kind = 'blocks'
+    )
+    SELECT card_links.* FROM card_links WHERE to_card_id IN (SELECT card_id FROM up) ORDER BY id
+  SQL
+
+  def self.with_dependencies(cards)
+    cards = cards.to_a
+    return cards if cards.empty?
+    links = CardLink.find_by_sql([ UPSTREAM_LINKS, cards.map(&:id) ])
+    by_id = cards.index_by(&:id)
+    missing = (links.map(&:from_card_id) + links.map(&:to_card_id)).uniq - by_id.keys
+    by_id.merge!(where(id: missing).index_by(&:id)) if missing.any?
+    incoming = links.group_by(&:to_card_id)
+    links.each do |l|
+      l.association(:from_card).target = by_id[l.from_card_id]
+      l.association(:to_card).target = by_id[l.to_card_id]
+    end
+    # A consulta trouxe todas as ligações de quem está na cadeia, inclusive "nenhuma".
+    upstream = by_id.keys & (cards.map(&:id) + links.select(&:blocks?).map(&:from_card_id))
+    upstream.each { by_id[it].association(:incoming_links).target = incoming.fetch(it, []) }
+    cards
+  end
+
   # Datas mais cedo pelas dependências (para o Gantt): só calcula, não muda nada.
   # Usa as datas de cada predecessora (ou as mais cedo dela, o que for depois) e
   # mantém a duração deste card. nil quando nenhuma dependência tem data.
@@ -382,7 +419,7 @@ class Card < ApplicationRecord
     while (level = CardLink.blocking.where(from_card_id: level).pluck(:to_card_id).uniq - seen - [ id ]).any?
       seen += level
     end
-    Card.where(id: seen).includes(:project, incoming_links: :from_card).sort_by { seen.index(it.id) }
+    Card.with_dependencies(Card.where(id: seen).includes(:project)).sort_by { seen.index(it.id) }
   end
 
   # Novo plano das sucessoras abertas que ficariam antes do que as dependências permitem:

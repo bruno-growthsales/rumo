@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, ChevronRight, CornerDownRight, MoreHorizontal, Pencil, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, ChevronRight, CornerDownRight, FolderInput, MoreHorizontal, Pencil, Plus } from 'lucide-react'
 import type { Card, Prio, Solution } from '@/types'
 import { api } from '@/lib/actions'
 import { byRank, childrenOf, decide, ideasOf, nota, score as scoreOf, showsIdeas, solScore } from '@/lib/rumo'
@@ -16,6 +16,7 @@ import { TimeChip } from './time'
 import { DepsChip } from './links'
 import { OwnerChip, StageChip } from './chip'
 import { CategoryTag, verdict } from './ice'
+import { MoveCardDialog } from './move-card'
 
 // Lista única de subtarefas: cada item é um card filho. Fechado, é caixinha + título (o antigo
 // "passo"); aberto, mostra responsável, datas, saúde, tempo e as subtarefas dele, em qualquer nível.
@@ -214,6 +215,7 @@ function SubtaskNode({ k, parent, siblings, index, depth }: { k: Card; parent: C
   const tree = useTree()
   const scope = ctx.scopeOf(k)
   const [renaming, setRenaming] = useState(false)
+  const [moving, setMoving] = useState(false)
   const [title, setTitle] = useState(k.title)
   useEffect(() => setTitle(k.title), [k.title])
   const kids = childrenOf(ctx.project.cards, k.id).filter((x) => x.stage !== 5)
@@ -329,6 +331,11 @@ function SubtaskNode({ k, parent, siblings, index, depth }: { k: Card; parent: C
                   <Pencil /> {t('card.kids.rename')}
                 </DropdownMenuItem>
               )}
+              {canEdit && (
+                <DropdownMenuItem onSelect={() => { keepFocus.current = true; setMoving(true) }}>
+                  <FolderInput /> {t('card.kids.moveTo')}
+                </DropdownMenuItem>
+              )}
               {canEdit && siblings.length > 1 && (
                 <>
                   <DropdownMenuSeparator />
@@ -343,6 +350,7 @@ function SubtaskNode({ k, parent, siblings, index, depth }: { k: Card; parent: C
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+        <MoveCardDialog card={k} open={moving} onClose={() => setMoving(false)} via={tree.via} />
       </div>
 
       {open && (

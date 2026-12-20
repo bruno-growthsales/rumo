@@ -36,4 +36,37 @@ class ShortcutsTest < ApplicationSystemTestCase
       assert_no_link "Decidir"
     end
   end
+
+  test "j e k passam para o próximo e o anterior card no painel; não valem em campo de texto" do
+    area = @project.areas.first
+    first, second, third = [ "Pedidos se perdem", "Notas atrasam", "Boletos vencem" ].map { @project.cards.create!(title: it, area:) }
+    sign_in users(:one)
+    visit project_path(@project, card: first.id)
+    panel = "[role=dialog][data-card-panel]"
+    assert_selector "#{panel} h2", text: first.title
+    keys = page.driver.browser.keyboard
+
+    keys.type("j")
+    assert_selector "#{panel} h2", text: second.title
+    assert_current_path project_path(@project, card: second.id)
+    keys.type("j")
+    assert_selector "#{panel} h2", text: third.title
+    keys.type("k")
+    assert_selector "#{panel} h2", text: second.title
+
+    # No campo de comentário, j é letra.
+    find("#{panel} textarea[aria-label='Comentários']").click
+    keys.type("j")
+    assert_field "Comentários", with: "j"
+    assert_selector "#{panel} h2", text: second.title
+
+    # Na lista do ?, com o painel fechado.
+    find("#{panel} button[aria-label='Fechar']").click
+    assert_no_selector panel
+    find("body").send_keys("?")
+    within("[role=dialog]") do
+      assert_selector "div", text: /Próximo card \(com o card aberto\)\s*j/
+      assert_selector "div", text: /Card anterior \(com o card aberto\)\s*k/
+    end
+  end
 end

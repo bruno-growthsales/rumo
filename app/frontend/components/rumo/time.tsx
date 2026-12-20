@@ -5,6 +5,7 @@ import type { Card, TimeEntry } from '@/types'
 import { api, send } from '@/lib/actions'
 import { hm, minutesOf, parseDuration } from '@/lib/duration'
 import { cn } from '@/lib/utils'
+import { dayOf, todayIso } from '@/lib/zone'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -221,7 +222,8 @@ function LogForm({ card, onDone }: { card: Card; onDone: () => void }) {
   const ctx = useProject()
   const { t } = ctx.i18n
   const [amount, setAmount] = useState('')
-  const [day, setDay] = useState(ctx.today)
+  // Hoje em Brasília na hora de abrir (a tela pode estar aberta desde ontem).
+  const [day, setDay] = useState(todayIso)
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const minutes = parseDuration(amount)
@@ -238,7 +240,7 @@ function LogForm({ card, onDone }: { card: Card; onDone: () => void }) {
         <DurationInput id={`log-${card.id}`} label={t('chips.time.amount')} value={amount} onChange={setAmount} autoFocus />
         <div className="grid content-start gap-1">
           <Label htmlFor={`day-${card.id}`} className="text-xs">{t('chips.time.day')}</Label>
-          <Input id={`day-${card.id}`} type="date" required max={ctx.today} value={day} onChange={(e) => setDay(e.target.value)} className="h-9 bg-paper-3" />
+          <Input id={`day-${card.id}`} type="date" required max={todayIso()} value={day} onChange={(e) => setDay(e.target.value)} className="h-9 bg-paper-3" />
         </div>
       </div>
       <Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder={t('chips.time.note')} aria-label={t('chips.time.note')} className="h-9 bg-paper-3" />
@@ -279,11 +281,6 @@ function EstimateForm({ card, onDone }: { card: Card; onDone: () => void }) {
   )
 }
 
-const localDay = (iso: string) => {
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
 // Lançamentos do card, do mais novo ao mais antigo; quem lançou edita (tempo e nota) e apaga.
 function Entries({ entries }: { entries: TimeEntry[] }) {
   const ctx = useProject()
@@ -322,7 +319,7 @@ function Entries({ entries }: { entries: TimeEntry[] }) {
           <li key={e.id} className="flex items-center gap-2 px-1 py-1.5 text-xs">
             <span className="w-14 shrink-0 text-sm font-medium tabular-nums text-ink">{e.endedAt ? hm(e.seconds / 60) : '…'}</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-ink-3">{[who, fmt(localDay(e.startedAt))].join(' · ')}</span>
+              <span className="block truncate text-ink-3">{[who, fmt(dayOf(e.startedAt))].join(' · ')}</span>
               {(e.note || e.source === 'timer') && <span className="block truncate text-muted-foreground">{[e.note, e.source === 'timer' ? t('time.sources.timer') : null].filter(Boolean).join(' · ')}</span>}
             </span>
             {mine && (
