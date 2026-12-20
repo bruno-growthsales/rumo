@@ -1,0 +1,65 @@
+<% d = @digest %>
+<% range = Fmt.range(d.since, d.today) %>
+<% h2 = "margin:24px 0 8px;font-size:15px;color:#{WeeklyDigestHelper::BRAND};" %>
+<% li = "margin:0 0 6px;" %>
+<% muted = "color:#5b616b;" %>
+<div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#121417;max-width:600px;margin:0 auto;padding:16px;">
+  <div style="border-top:4px solid <%= WeeklyDigestHelper::BRAND %>;padding-top:12px;">
+    <p style="margin:0;font-size:18px;font-weight:700;color:<%= WeeklyDigestHelper::BRAND %>;">Rumo</p>
+  </div>
+  <p><%= t("mailer.hello", name: @user.name) %> <%= t("mailer.weekly.intro", range:) %></p>
+
+  <% if d.done.any? %>
+    <h2 style="<%= h2 %>"><%= t("mailer.weekly.done") %></h2>
+    <ul style="margin:0;padding-left:20px;">
+      <% d.done.each do |row| %>
+        <li style="<%= li %>"><strong><%= row[:title] %></strong><% if row[:project] %> <span style="<%= muted %>">(<%= row[:project] %>)</span><% end %>: <%= digest_done_label(row) %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if d.status_updates.any? %>
+    <p style="<%= muted %>"><%= t("mailer.weekly.updates", count: d.status_updates.size) %></p>
+  <% end %>
+
+  <% if d.doing.any? %>
+    <h2 style="<%= h2 %>"><%= t("mailer.weekly.doing") %></h2>
+    <ul style="margin:0;padding-left:20px;">
+      <% d.doing.each do |row| %>
+        <li style="<%= li %>"><strong><%= row[:title] %></strong> <span style="<%= muted %>">(<%= row[:project] %>)</span><% if (due = digest_due(row)) %> · <%= due %><% end %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if d.at_risk.any? %>
+    <h2 style="<%= h2 %>"><%= t("mailer.weekly.at_risk") %></h2>
+    <ul style="margin:0;padding-left:20px;">
+      <% d.at_risk.each do |row| %>
+        <li style="<%= li %>"><strong><%= row[:title] %></strong> <span style="<%= muted %>">(<%= row[:project] %>)</span>: <span style="color:<%= row[:reasons].include?("late") ? WeeklyDigestHelper::DANGER : "#2E3238" %>;"><%= digest_reasons(row) %></span></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if d.done.empty? && d.doing.empty? && d.at_risk.empty? && d.status_updates.empty? %>
+    <p style="<%= muted %>"><%= t("mailer.weekly.nothing") %></p>
+  <% end %>
+
+  <% if d.goals.any? %>
+    <h2 style="<%= h2 %>"><%= t("mailer.weekly.goals") %></h2>
+    <% d.goals.each do |g| %>
+      <div style="margin:0 0 12px;padding:10px 12px;border:1px solid #DCE1FA;border-radius:8px;background:#EEF0FC;">
+        <p style="margin:0;"><strong><%= g[:title] %></strong></p>
+        <p style="margin:2px 0 6px;<%= muted %>"><%= digest_goal_line(g) %></p>
+        <div style="height:6px;background:#DCE1FA;border-radius:3px;overflow:hidden;"><div style="height:6px;width:<%= digest_percent(g[:progress]) %>;background:<%= WeeklyDigestHelper::BRAND %>;"></div></div>
+        <ul style="margin:8px 0 0;padding-left:20px;">
+          <% g[:metrics].each do |m| %>
+            <li style="<%= li %>"><%= m[:name] %>: <%= digest_metric_value(m) %><br><span style="<%= muted %>"><%= digest_pace(m) %><% if (p = digest_projection(m)) %> · <%= p %><% end %></span></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  <% end %>
+
+  <p style="margin:24px 0;"><a href="<%= root_url %>" style="display:inline-block;padding:10px 18px;background:<%= WeeklyDigestHelper::BRAND %>;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600;"><%= t("mailer.weekly.open") %></a></p>
+  <p style="font-size:12px;<%= muted %>"><%= t("mailer.weekly.footer") %><% if @settings_url %> <a href="<%= @settings_url %>" style="color:<%= WeeklyDigestHelper::BRAND %>;"><%= t("mailer.weekly.settings") %></a><% end %></p>
+</div>

@@ -1,0 +1,47 @@
+<% d = @digest -%>
+<%= t("mailer.hello", name: @user.name) %> <%= t("mailer.weekly.intro", range: Fmt.range(d.since, d.today)) %>
+<% if d.done.any? -%>
+
+<%= t("mailer.weekly.done") %>
+<% d.done.each do |row| -%>
+- <%= row[:title] %><%= " (#{row[:project]})" if row[:project] %>: <%= digest_done_label(row) %>
+<% end -%>
+<% end -%>
+<% if d.status_updates.any? -%>
+
+<%= t("mailer.weekly.updates", count: d.status_updates.size) %>
+<% end -%>
+<% if d.doing.any? -%>
+
+<%= t("mailer.weekly.doing") %>
+<% d.doing.each do |row| -%>
+- <%= row[:title] %> (<%= row[:project] %>)<%= " · #{digest_due(row)}" if digest_due(row) %>
+<% end -%>
+<% end -%>
+<% if d.at_risk.any? -%>
+
+<%= t("mailer.weekly.at_risk") %>
+<% d.at_risk.each do |row| -%>
+- <%= row[:title] %> (<%= row[:project] %>): <%= digest_reasons(row) %>
+<% end -%>
+<% end -%>
+<% if d.done.empty? && d.doing.empty? && d.at_risk.empty? && d.status_updates.empty? -%>
+
+<%= t("mailer.weekly.nothing") %>
+<% end -%>
+<% if d.goals.any? -%>
+
+<%= t("mailer.weekly.goals") %>
+<% d.goals.each do |g| -%>
+
+* <%= g[:title] %> (<%= digest_goal_line(g) %>)
+<% g[:metrics].each do |m| -%>
+  - <%= m[:name] %>: <%= digest_metric_value(m) %>
+    <%= digest_pace(m) %><%= " · #{digest_projection(m)}" if digest_projection(m) %>
+<% end -%>
+<% end -%>
+<% end -%>
+
+<%= t("mailer.weekly.open") %>: <%= root_url %>
+
+<%= t("mailer.weekly.footer") %><%= " #{@settings_url}" if @settings_url %>

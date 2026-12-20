@@ -88,6 +88,6 @@ class User < ApplicationRecord
 
   def preference(kind)
     pref = notification_preferences.find { |p| p.kind == kind.to_s }
-    pref || NotificationPreference.new(kind: kind, bell: true, mail: kind.to_s == "prazo")
+    pref || NotificationPreference.new(kind:, **NotificationPreference.defaults(kind))
   end
 end

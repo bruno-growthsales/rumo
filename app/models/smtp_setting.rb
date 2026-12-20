@@ -27,6 +27,8 @@ class SmtpSetting < ApplicationRecord
   # De onde vem a configuração em uso: interface, variáveis de ambiente ou nenhuma.
   def self.source = current ? "interface" : (ENV["SMTP_ADDRESS"].present? ? "env" : "none")
   def self.from = current&.from_address || ENV["MAIL_FROM"].presence || DEFAULT_FROM
+  # Há por onde mandar: SMTP salvo ou nas variáveis. Fora do SMTP (dev, teste), o método do ambiente.
+  def self.deliverable? = ActionMailer::Base.delivery_method != :smtp || source != "none"
 
   # Manda o e-mail de teste agora, sem fila. Devolve nil se saiu, ou o erro (sem a senha).
   def self.deliver_test(user)
