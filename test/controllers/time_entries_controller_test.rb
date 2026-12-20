@@ -78,4 +78,27 @@ class TimeEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_includes report["rows"].map { it["id"] }, @card.id
     assert_equal 6.0, inertia_props["project"]["cards"].find { it["id"] == @card.id }["estimateHours"]
   end
+
+  test "lançamento manual no fuso de Brasília, qualquer que seja o do servidor" do
+    sign_in_as users(:one)
+    # 2h30 UTC do dia 3 ainda é 23h30 do dia 2 em Brasília.
+    travel_to Time.utc(2026, 3, 3, 2, 30) do
+      post card_time_entries_path(@card), params: { duration: "1h", day: "2026-03-02" }, headers: { "X-Rumo-Via" => "card" }
+      entry = TimeEntry.last
+      assert_equal Time.current, entry.ended_at, "o dia 2 é hoje em Brasília: termina agora"
+      assert_equal "2026-03-02T22:30:00-03:00", entry.started_at.iso8601
+
+      # O dia 3 ainda não chegou em Brasília.
+      assert_no_difference -> { TimeEntry.count } do
+        post card_time_entries_path(@card), params: { duration: "1h", day: "2026-03-03" }
+      end
+
+      post card_time_entries_path(@card), params: { duration: "30min", day: "2026-03-01" }
+      assert_equal "2026-03-01T09:00:00-03:00", TimeEntry.last.started_at.iso8601
+
+      # Início e fim sem fuso valem como hora de Brasília.
+      post card_time_entries_path(@card), params: { started_at: "2026-03-02T09:00", ended_at: "2026-03-02T10:00" }
+      assert_equal Time.utc(2026, 3, 2, 12), TimeEntry.last.started_at
+    end
+  end
 end

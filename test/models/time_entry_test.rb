@@ -39,4 +39,14 @@ class TimeEntryTest < ActiveSupport::TestCase
     assert Permission.new(users(:one), @project).can_edit_time?(entry)
     assert_not Permission.new(users(:two), @project).can_edit_time?(entry)
   end
+
+  test "dia no futuro de Brasília não vale" do
+    travel_to Time.utc(2026, 3, 3, 2, 30) do
+      entry = @card.time_entries.new(user: users(:one), source: "manual", duration: "1h", day: "2026-03-03")
+      assert_not entry.valid?
+      assert entry.errors.of_kind?(:day, :in_future)
+      assert_equal "Dia não pode ser no futuro", entry.errors.full_messages.first
+      assert @card.time_entries.new(user: users(:one), source: "manual", duration: "1h", day: "2026-03-02").valid?
+    end
+  end
 end

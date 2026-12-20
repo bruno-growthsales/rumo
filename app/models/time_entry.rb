@@ -20,9 +20,12 @@ class TimeEntry < ApplicationRecord
 
   # Lançamento pela duração ("1h30", "45min"): o cliente manda o texto e o dia.
   # Hoje termina agora; outro dia, começa às 9h. Ao editar, mantém o início.
+  # O dia e as horas valem no fuso do Rumo (Brasília, config.time_zone), qualquer que seja o
+  # do servidor ou o do navegador: "hoje" é Date.current, e "2026-03-02T09:00" é 9h em Brasília.
   attr_reader :duration, :day
   before_validation :apply_duration, if: -> { @duration }
   validate :duration_readable, if: -> { @duration }
+  validate :day_not_in_future, if: -> { @duration && !persisted? }
 
   def duration=(text)
     @duration = text.to_s.presence
@@ -73,6 +76,10 @@ class TimeEntry < ApplicationRecord
 
     def duration_readable
       errors.add(:duration, :invalid) unless minutes&.positive?
+    end
+
+    def day_not_in_future
+      errors.add(:day, :in_future) if day && day > Date.current
     end
 
     def ends_after_start
