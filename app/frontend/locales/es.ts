@@ -254,6 +254,7 @@ export const es: Messages = {
       resp: ['Nuevo responsable', 'Cuando te ponen en una tarjeta, solución o paso'], etapa: ['Cambio de etapa', 'En las tarjetas en las que participas'],
       trava: ['Subtarea trabada', 'En tus soluciones y tarjetas'], medicao: ['Fin de la medición', 'Hora de registrar el resultado'], mencao: ['Menciones', 'Cuando escriben @tu nombre en un comentario'],
       status: ['Pedido de estado', 'Tu tarjeta en Ejecución lleva días detenida'],
+      weekly_digest: ['Resumen semanal', 'Lunes por la mañana: lo que hiciste, lo que está en curso o en riesgo y las metas de la empresa'],
     },
   },
   newProblem: {
@@ -319,7 +320,7 @@ export const es: Messages = {
     tabs: { perfil: 'Perfil', avisos: 'Notificaciones', usuarios: 'Usuarios', areas: 'Áreas', quadro: 'Tablero', projeto: 'Proyecto', historico: 'Historial', sistema: 'Sistema' },
     profile: { addPhoto: 'Agregar foto', changePhoto: 'Cambiar foto', removePhoto: 'Quitar foto', photoHint: 'PNG, JPG o WebP. La foto reemplaza tus iniciales.', photoError: 'No se pudo leer esta imagen.', password: 'Contraseña', passwordHint: 'Para cambiar la contraseña, confirma la actual.', confirmPassword: 'Confirmar nueva contraseña', changePassword: 'Cambiar contraseña', emailHint: 'Para cambiar el correo, confirma tu contraseña actual.', roleTitle: 'Tipo de cuenta: {role}', roleIn: '{role} en {project}', job: 'Cargo', newPassword: 'Nueva contraseña', keepPassword: 'Déjala en blanco para mantenerla', color: 'Color de las iniciales', save: 'Guardar perfil', language: 'Idioma de la interfaz', currentPassword: 'Contraseña actual', currentPasswordHint: 'Para cambiar el correo o la contraseña, confirma tu contraseña actual.', area: 'Mi área', areaHint: 'Tu área en {project}.', initials: 'Iniciales del avatar', initialsHint: 'Hasta 3 letras. En blanco, usa las de tu nombre.' },
     leave: { title: 'Salir del proyecto', hint: 'Pierdes el acceso a {project}. Para volver, alguien tiene que invitarte de nuevo.', button: 'Salir del proyecto', confirm: '¿Salir de {project}?', confirmBtn: 'Salir' },
-    notices: { forUser: 'Lo que le llega a {name}', bell: 'En la app', mail: 'Por correo', bellOf: '{name}: en la app', mailOf: '{name}: por correo' },
+    notices: { forUser: 'Lo que le llega a {name}', bell: 'En la app', mail: 'Por correo', bellOf: '{name}: en la app', mailOf: '{name}: por correo', mailOnly: 'Solo por correo' },
     users: {
       rolesInfo: 'Qué puede hacer cada tipo de cuenta', name: 'Nombre', email: 'Correo', area: 'Área', role: 'Tipo de usuario', areaOf: 'Área de {name}', roleOf: 'Tipo de usuario de {name}', removeFrom: 'Quitar a {name} del proyecto',
       add: 'Invitar persona', addHint: 'La persona recibe un correo con la invitación y solo entra al proyecto si acepta. Quien todavía no tiene cuenta crea la contraseña desde él.', addBtn: 'Invitar', alreadyIn: 'Ya está en el proyecto o ya fue invitada', roles: 'Tipos de usuario', newRole: 'Tipo de usuario de la nueva persona',

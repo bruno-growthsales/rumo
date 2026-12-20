@@ -49,7 +49,8 @@ module RumoMcp
     Start with list_projects to learn ids, stages, areas and members.
     To follow the team, use team_status (per person: in progress, overdue, stale, latest health, load;
     or one person's summary for yesterday/week) and post_status_update (health on_track, at_risk or
-    off_track and a short note). Tasks in executing with no activity for the project's stale days get
+    off_track and a short note). get_weekly_digest returns the same weekly digest people get by email on
+    Monday (done, in progress, at risk, company goals with pace and projection), for you or a teammate. Tasks in executing with no activity for the project's stale days get
     an automatic request for a status update; posting one answers it.
     Every change is recorded in the project's tamper-evident history with origin "mcp" and
     respects the user's role in each project.
@@ -76,7 +77,7 @@ module RumoMcp
   TOOLS = [
     ListProjects, ListTasks, GetTask, Analyze,
     CreateTask, CreateMany, UpdateTask, SetDates, GetGantt, LinkTasks, UnlinkTasks, MoveTask, CancelTask, ReopenTask, AddComment,
-    AddSubtask, SetSubtaskDone, AddSolution, UseIdea, UpdateSolution, AddWhy, UpdateWhy, RemoveWhy, SetRootCause, GetTeamStatus, PostStatusUpdate,
+    AddSubtask, SetSubtaskDone, AddSolution, UseIdea, UpdateSolution, AddWhy, UpdateWhy, RemoveWhy, SetRootCause, GetTeamStatus, GetWeeklyDigest, PostStatusUpdate,
     ListObjectives, GetObjective, GetJourney, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
     AcceptProposed, UndoBatch,
     StartTimer, StopTimer, GetTimeReport
@@ -91,7 +92,7 @@ module RumoMcp
     MCP::Server.new(
       name: "rumo", title: "Rumo", version: "1.0.0",
       instructions: INSTRUCTIONS, tools: TOOLS, prompts: PROMPTS,
-      server_context: { api: TaskApi.new(user, base_url:), strategy: StrategyApi.new(user, base_url:), time: TimeApi.new(user), team: TeamApi.new(user) }
+      server_context: { api: TaskApi.new(user, base_url:), strategy: StrategyApi.new(user, base_url:), time: TimeApi.new(user), team: TeamApi.new(user, base_url:) }
     )
   end
 
