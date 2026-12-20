@@ -1,17 +1,9 @@
-# Passos e soluções em uso viram subtarefas (cards filhos). A regra fica em
-# StepConversion (app/models), testada à parte; a tabela steps fica vazia e sai
-# num PR futuro junto com o modelo Step (aí esta migração vira no-op).
-#
-# Não tem volta automática: cada card criado leva registros no ActivityLog, que só
-# acrescenta (não dá para apagar os cards sem mexer no histórico). Para voltar, restaure
-# o backup de antes da migração.
+# Esta migração rodava StepConversion aqui, no meio da fila, e quebrava em banco antigo:
+# os modelos já esperam colunas de migrações posteriores (ex.: projects.prioritization).
+# A conversão foi para 20261219130000_run_step_conversion, depois de todas as colunas.
+# Banco que já converteu por aqui não perde nada: a conversão é idempotente.
 class ConvertStepsToSubtasks < ActiveRecord::Migration[8.1]
-  def up
-    return unless defined?(StepConversion)
-    StepConversion.run!
-  end
+  def up; end
 
-  def down
-    raise ActiveRecord::IrreversibleMigration, "os cards criados têm histórico (ActivityLog só acrescenta); restaure o backup"
-  end
+  def down; end
 end
