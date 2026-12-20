@@ -24,6 +24,7 @@ class SettingsController < ApplicationController
       stageColors: Project::STAGE_COLORS,
       listColumns: Project::LIST_COLUMNS,
       notificationKinds: NotificationPreference::KINDS,
+      mailOnlyKinds: NotificationPreference::MAIL_ONLY,
       preferences: NotificationPreference::KINDS.index_with { |k| p = Current.user.preference(k); { bell: p.bell, mail: p.mail } },
       audit: InertiaRails.defer { { intact: project.activity_intact?, count: project.activity_logs.count, head: project.activity_head&.digest } },
       log: -> { tab == "historico" ? history_page(project) : nil },

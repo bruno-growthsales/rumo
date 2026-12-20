@@ -36,6 +36,7 @@ type Props = {
   stageColors: Color[]
   listColumns: string[]
   notificationKinds: string[]
+  mailOnlyKinds: string[]
   preferences: Record<string, { bell: boolean; mail: boolean }>
   audit?: { intact: boolean; count: number; head: string | null }
   log?: { entries: LogEntry[]; page: number; pages: number; total: number } | null
@@ -342,7 +343,7 @@ function LeaveProject({ project }: { project: Props['project'] }) {
   )
 }
 
-function Notices({ notificationKinds, preferences }: Props) {
+function Notices({ notificationKinds, mailOnlyKinds, preferences }: Props) {
   const i18n = useI18n()
   const { t } = i18n
   const user = usePage().props.auth!.user
@@ -363,7 +364,14 @@ function Notices({ notificationKinds, preferences }: Props) {
             </span>
             {(['bell', 'mail'] as const).map((ch) => (
               <span key={ch} className="flex justify-center">
-                <Switch checked={preferences[kind][ch]} aria-label={t(ch === 'bell' ? 'settings.notices.bellOf' : 'settings.notices.mailOf', { name })} onCheckedChange={(v) => send('patch', '/notification_preferences', { kind, [ch]: v })} />
+                {/* Tipo só de e-mail (resumo semanal): não há aviso no sino para ligar. */}
+                {ch === 'bell' && mailOnlyKinds.includes(kind) ? (
+                  <span className="text-xs text-muted-foreground" title={t('settings.notices.mailOnly')}>
+                    —<span className="sr-only">{t('settings.notices.mailOnly')}</span>
+                  </span>
+                ) : (
+                  <Switch checked={preferences[kind][ch]} aria-label={t(ch === 'bell' ? 'settings.notices.bellOf' : 'settings.notices.mailOf', { name })} onCheckedChange={(v) => send('patch', '/notification_preferences', { kind, [ch]: v })} />
+                )}
               </span>
             ))}
           </div>

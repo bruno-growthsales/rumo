@@ -271,3 +271,41 @@ en:
         one: "Rumo: 1 deadline needs attention"
         other: "Rumo: %{count} deadlines need attention"
       intro: These deadlines are coming up or already passed.
+    weekly:
+      subject: "Rumo: your week in review (%{range})"
+      intro: "Your week on Rumo, %{range}."
+      done: Done this week
+      doing: In progress
+      at_risk: Overdue, stale or at risk
+      updates:
+        one: You posted 1 status update.
+        other: "You posted %{count} status updates."
+      nothing: No activity of yours in the projects this week.
+      goals: Company goals
+      moved_to: "moved to %{stage}"
+      subtask_done: subtask done
+      due: "due %{date}"
+      reasons:
+        late: "overdue since %{date}"
+        stale:
+          one: stale for 1 day
+          other: "stale for %{count} days"
+        at_risk: marked at risk
+        off_track: marked off track
+      value: "%{current} of %{target}"
+      pace_needed: "needs %{pace}/week"
+      pace_now: "current pace %{pace}/week"
+      no_due: no due date
+      few_readings: too few readings to measure the pace
+      reached: target reached
+      never: won't reach the target at this pace
+      arrives_on_time: "reaches it on %{date}, before the due date"
+      arrives_late: "reaches it on %{date}, after the due date"
+      status:
+        on_track: On track
+        at_risk: At risk
+        off_track: Off track
+        done: Done
+      open: Open Rumo
+      footer: "You get this digest every Monday morning. To stop it, turn it off in Settings › Notifications."
+      settings: Adjust notifications

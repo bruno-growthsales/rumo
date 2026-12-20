@@ -254,6 +254,7 @@ export const en: Messages = {
       resp: ['New owner', 'When someone adds you to a card, solution or step'], etapa: ['Stage change', 'On cards you take part in'],
       trava: ['Solution with an impediment', 'On your solutions and cards'], medicao: ['Measurement end', 'Time to record the result'], mencao: ['Mentions', 'When someone writes @your name in a comment'],
       status: ['Status request', 'Your card in Executing has been stale for days'],
+      weekly_digest: ['Weekly digest', 'Monday morning: what you did, what is in progress or at risk, and the company goals'],
     },
   },
   newProblem: {
@@ -319,7 +320,7 @@ export const en: Messages = {
     tabs: { perfil: 'Profile', avisos: 'Notifications', usuarios: 'Users', areas: 'Areas', quadro: 'Board', projeto: 'Project', historico: 'History', sistema: 'System' },
     profile: { addPhoto: 'Add photo', changePhoto: 'Change photo', removePhoto: 'Remove photo', photoHint: 'PNG, JPG or WebP. The photo replaces your initials.', photoError: 'Could not read this image.', password: 'Password', passwordHint: 'To change your password, confirm the current one.', confirmPassword: 'Confirm new password', changePassword: 'Change password', emailHint: 'To change your email, confirm your current password.', roleTitle: 'Account type: {role}', roleIn: '{role} in {project}', job: 'Job title', newPassword: 'New password', keepPassword: 'Leave blank to keep it', color: 'Initials color', save: 'Save profile', language: 'Interface language', currentPassword: 'Current password', currentPasswordHint: 'To change your email or password, confirm your current password.', area: 'My area', areaHint: 'Your area in {project}.', initials: 'Avatar initials', initialsHint: 'Up to 3 letters. Leave blank to use the ones from your name.' },
     leave: { title: 'Leave project', hint: 'You lose access to {project}. To come back, someone needs to invite you again.', button: 'Leave project', confirm: 'Leave {project}?', confirmBtn: 'Leave' },
-    notices: { forUser: 'What reaches {name}', bell: 'In app', mail: 'By email', bellOf: '{name}: in app', mailOf: '{name}: by email' },
+    notices: { forUser: 'What reaches {name}', bell: 'In app', mail: 'By email', bellOf: '{name}: in app', mailOf: '{name}: by email', mailOnly: 'Email only' },
     users: {
       rolesInfo: 'What each account type can do', name: 'Name', email: 'Email', area: 'Area', role: 'Role', areaOf: "{name}'s area", roleOf: "{name}'s role", removeFrom: 'Remove {name} from the project',
       add: 'Invite person', addHint: "The person gets an email with the invitation and only joins the project after accepting. People without an account create their password from it.", addBtn: 'Invite', alreadyIn: 'Already in the project or already invited', roles: 'Roles', newRole: "New person's role",

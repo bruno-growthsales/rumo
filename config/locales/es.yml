@@ -271,3 +271,41 @@ es:
         one: "Rumo: 1 plazo necesita atención"
         other: "Rumo: %{count} plazos necesitan atención"
       intro: Estos plazos vencen pronto o ya pasaron.
+    weekly:
+      subject: "Rumo: tu resumen de la semana (%{range})"
+      intro: "Tu semana en Rumo, del %{range}."
+      done: Hecho en la semana
+      doing: En curso
+      at_risk: Atrasado, detenido o en riesgo
+      updates:
+        one: Publicaste 1 actualización de estado.
+        other: "Publicaste %{count} actualizaciones de estado."
+      nothing: Ninguna actividad tuya en los proyectos esta semana.
+      goals: Metas de la empresa
+      moved_to: "pasó a %{stage}"
+      subtask_done: subtarea terminada
+      due: "plazo %{date}"
+      reasons:
+        late: "atrasado desde %{date}"
+        stale:
+          one: detenido hace 1 día
+          other: "detenido hace %{count} días"
+        at_risk: marcado en riesgo
+        off_track: marcado fuera de plazo
+      value: "%{current} de %{target}"
+      pace_needed: "necesita %{pace}/semana"
+      pace_now: "ritmo actual %{pace}/semana"
+      no_due: sin plazo
+      few_readings: pocas lecturas para medir el ritmo
+      reached: objetivo alcanzado
+      never: no llega al objetivo a este ritmo
+      arrives_on_time: "llega el %{date}, dentro del plazo"
+      arrives_late: "llega el %{date}, después del plazo"
+      status:
+        on_track: En ritmo
+        at_risk: En riesgo
+        off_track: Fuera de ritmo
+        done: Terminado
+      open: Abrir Rumo
+      footer: "Recibes este resumen cada lunes por la mañana. Para dejar de recibirlo, desactívalo en Configuración › Notificaciones."
+      settings: Ajustar avisos

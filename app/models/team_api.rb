@@ -3,9 +3,10 @@
 class TeamApi
   attr_reader :user
 
-  def initialize(user, today: Date.current)
+  def initialize(user, today: Date.current, base_url: nil)
     @user = user
     @today = today
+    @base_url = base_url
   end
 
   # Sem pessoa: uma linha por membro (em andamento, atrasados, parados, saúde, carga).
@@ -19,6 +20,15 @@ class TeamApi
     base.merge(team.summary(person, period:))
   rescue ArgumentError => e
     raise TaskApi::Error, e.message
+  end
+
+  # Resumo semanal (o mesmo do e-mail de segunda). Sem pessoa, o de quem chama; de outra
+  # pessoa, só com os projetos em comum, como o team_status mostra.
+  def weekly_digest(person_id: nil)
+    return WeeklyDigest.new(user, today: @today, base_url: @base_url).to_h if person_id.blank? || person_id.to_i == user.id
+    shared = user.projects.select(:id)
+    person = User.joins(:memberships).where(memberships: { project_id: shared }).distinct.find_by(id: person_id) || raise(TaskApi::Error, "person #{person_id} is not a member of your projects")
+    WeeklyDigest.new(person, today: @today, base_url: @base_url, projects: person.projects.where(id: shared)).to_h
   end
 
   def post_status_update(task_id:, health:, note: nil)

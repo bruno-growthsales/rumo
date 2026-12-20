@@ -258,6 +258,7 @@ export const ptBR = {
       resp: ['Novo responsável', 'Quando colocam você em um card, solução ou passo'], etapa: ['Mudança de etapa', 'Nos cards em que você participa'],
       trava: ['Subtarefa travada', 'Nas suas soluções e cards'], medicao: ['Fim da medição', 'Hora de registrar o resultado'], mencao: ['Menções', 'Quando escrevem @seu nome num comentário'],
       status: ['Pedido de status', 'Card seu em Executando parado há dias'],
+      weekly_digest: ['Resumo semanal', 'Segunda de manhã: o que você fez, o que está em andamento ou em risco e as metas da empresa'],
     },
   },
   newProblem: {
@@ -323,7 +324,7 @@ export const ptBR = {
     tabs: { perfil: 'Perfil', avisos: 'Notificações', usuarios: 'Usuários', areas: 'Áreas', quadro: 'Quadro', projeto: 'Projeto', historico: 'Histórico', sistema: 'Sistema' },
     profile: { addPhoto: 'Adicionar foto', changePhoto: 'Trocar foto', removePhoto: 'Remover foto', photoHint: 'PNG, JPG ou WebP. A foto aparece no lugar das iniciais.', photoError: 'Não deu pra ler essa imagem.', password: 'Senha', passwordHint: 'Para trocar a senha, confirme a atual.', confirmPassword: 'Confirmar nova senha', changePassword: 'Alterar senha', emailHint: 'Para trocar o e-mail, confirme a senha atual.', roleTitle: 'Tipo de cadastro: {role}', roleIn: '{role} em {project}', job: 'Cargo', newPassword: 'Nova senha', keepPassword: 'Deixe em branco para manter', color: 'Cor das iniciais', save: 'Salvar perfil', language: 'Idioma da interface', currentPassword: 'Senha atual', currentPasswordHint: 'Para trocar o e-mail ou a senha, confirme a senha atual.', area: 'Minha área', areaHint: 'Sua área em {project}.', initials: 'Iniciais do avatar', initialsHint: 'Até 3 letras. Em branco, usa as do nome.' },
     leave: { title: 'Sair do projeto', hint: 'Você perde o acesso a {project}. Para voltar, alguém precisa convidar você de novo.', button: 'Sair do projeto', confirm: 'Sair de {project}?', confirmBtn: 'Sair' },
-    notices: { forUser: 'O que chega pra {name}', bell: 'No sino', mail: 'Por e-mail', bellOf: '{name}: no sino', mailOf: '{name}: por e-mail' },
+    notices: { forUser: 'O que chega pra {name}', bell: 'No sino', mail: 'Por e-mail', bellOf: '{name}: no sino', mailOf: '{name}: por e-mail', mailOnly: 'Só por e-mail' },
     users: {
       rolesInfo: 'O que cada tipo de cadastro pode fazer', name: 'Nome', email: 'E-mail', area: 'Área', role: 'Tipo de cadastro', areaOf: 'Área de {name}', roleOf: 'Tipo de cadastro de {name}', removeFrom: 'Remover {name} do projeto',
       add: 'Convidar pessoa', addHint: 'A pessoa recebe um e-mail com o convite e só entra no projeto se aceitar. Quem ainda não tem conta cria a senha por ele.', addBtn: 'Convidar', alreadyIn: 'Já está no projeto ou já foi convidado', roles: 'Tipos de cadastro', newRole: 'Tipo de cadastro da nova pessoa',
