@@ -9,6 +9,9 @@ class CardMetric < ApplicationRecord
 
   validates :metric_id, uniqueness: { scope: :card_id }
 
+  # O card é iniciativa de alguma métrica? Os marcos dele avisam as telas das metas.
+  def self.linked?(card_id) = !!card_id && exists?(card_id:)
+
   def accept!
     transaction { super.tap { metric.accept! } }
   end

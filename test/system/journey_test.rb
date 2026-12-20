@@ -35,4 +35,32 @@ class JourneyTest < ApplicationSystemTestCase
     end
     assert_current_path "/projects/#{@project.id}?card=#{CardMetric.first.card_id}"
   end
+
+  test "atualiza sozinha com leitura nova e marco de card ligado" do
+    # O aviso sai por um job; aqui ele roda na hora, dentro do servidor do teste.
+    adapter = ActiveJob::Base.queue_adapter
+    ActiveJob::Base.queue_adapter = :inline
+    sign_in users(:one)
+    visit "/metas/#{@objective.id}"
+    within("section[aria-labelledby=jornada]") { assert_text "Leitura: 410 clientes" }
+    wait_for_cable
+
+    as users(:one)
+    @objective.metrics.first.record!(value: 450)
+    within("section[aria-labelledby=jornada]") { assert_text "Leitura: 450 clientes" }
+
+    @project.cards.find_by!(title: "Lembrete de reunião").move_to!(4)
+    within("section[aria-labelledby=jornada]") { assert_selector "li", text: /Card finalizado\s+Lembrete de reunião/ }
+  ensure
+    Current.reset
+    ActiveJob::Base.queue_adapter = adapter
+  end
+
+  private
+    # Espera a assinatura do canal confirmar; antes disso uma mudança se perde.
+    def wait_for_cable
+      Timeout.timeout(Capybara.default_max_wait_time) do
+        sleep 0.05 until ActionCable.server.connections.any? { |c| c.subscriptions.identifiers.any? { |i| i.include?("InertiaChannel") } }
+      end
+    end
 end

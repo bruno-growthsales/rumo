@@ -9,6 +9,8 @@ class ActivityLog < ApplicationRecord
   belongs_to :actor, class_name: "User", optional: true
 
   inertia_broadcasts_to :project
+  # Card ligado a uma métrica: as metas (painel e jornada do objetivo) também atualizam.
+  inertia_broadcasts_to ->(log) { Strategy::STREAM if CardMetric.linked?(log.card_id) }
 
   validates :kind, inclusion: { in: KINDS }
   validates :what, :actor_name, :seq, :digest, presence: true
