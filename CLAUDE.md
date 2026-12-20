@@ -41,9 +41,9 @@ Duas sessões nunca editam a mesma pasta. A segunda trabalha num git worktree: `
 ## Domínio
 
 - `Project` tem `Area`s, `Membership`s (papéis `admin`, `gestor`, `colaborador`, `leitor`) e `Card`s.
-- `Card` é um problema que passa pelas etapas. As subtarefas são cards filhos (`parent_id`), numa lista só em árvore; a caixinha é `Card#check!` (finaliza em qualquer fluxo, desmarcar volta à etapa registrada). `Solution` é ideia (ICE): `Solution#use!` cria a subtarefa com `cards.solution_id`. `Step` só existe até a remoção da tabela (convertido por `StepConversion`).
+- `Card` é um problema que passa pelas etapas. As subtarefas são cards filhos (`parent_id`), numa lista só em árvore; a caixinha é `Card#check!` (finaliza em qualquer fluxo, desmarcar volta à etapa registrada). `Solution` é ideia (ICE): `Solution#use!` cria a subtarefa com `cards.solution_id`.
 - Priorização ICE em `Ice`. O projeto escolhe o modo `media` ou `produto`, e a nota do card é a da melhor solução.
-- `Project#flow`: `problems` (etapas com travas em `Card#requirements`) ou `tasks` (sem travas, `cards.due_date` próprio, subtarefa nasce em uso). `Project#ice_enabled` desligado tira a nota exigida e esconde o ICE no cliente (`ctx.iceOf`).
+- `Project#flow`: `problems` (etapas com travas em `Card#requirements`) ou `tasks` (sem travas, `cards.due_date` próprio, subtarefa nasce em uso). `Project#prioritization` escolhe o método das ideias (`Prioritization::METHODS`: `ice`, `rice`, `matrix`, `wsjf`, `moscow` ou `none`); `none` tira a nota exigida e esconde a nota no cliente (`ctx.prioOf`). Cada card pode ligar ou desligar a nota (`cards.ice_enabled`, nulo segue o projeto: `Card#scored?`).
 - "Todos os projetos" (`projects#index`) junta os projetos escolhidos em `?p=` (guardado em `session[:combined]`).
 - MCP em `/mcp` (`McpController`, `app/mcp/rumo_mcp`): token pessoal (`ApiToken`, só o hash no banco), regras em `TaskApi`, origem `mcp` no histórico. Ação nova vai como método de modelo, usado pela interface e pelo `TaskApi`.
 - Datas curtas ("8 dez", "8 Dec", "8 dic") vêm de `fmt`/`range` no cliente e de `Fmt` no servidor (e-mails).

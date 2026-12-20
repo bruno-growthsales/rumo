@@ -67,7 +67,7 @@ Cada etapa tiene un control: la tarjeta solo avanza cuando tiene lo que pide la 
 <table>
   <tr>
     <td width="33%"><img src="docs/images/decide.png" alt="Decidir: ideas ordenadas por puntaje ICE"><p align="center"><sub>Decidir: ideas por puntaje ICE</sub></p></td>
-    <td width="33%"><img src="docs/images/do.png" alt="Hacer: responsables, pasos y plazos"><p align="center"><sub>Hacer: responsables, pasos y plazos</sub></p></td>
+    <td width="33%"><img src="docs/images/do.png" alt="Hacer: responsables, subtareas y plazos"><p align="center"><sub>Hacer: responsables, subtareas y plazos</sub></p></td>
     <td width="33%"><img src="docs/images/bi.png" alt="BI: vista por área, etapa y persona"><p align="center"><sub>BI: dónde está el trabajo</sub></p></td>
   </tr>
 </table>

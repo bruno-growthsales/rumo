@@ -41,8 +41,6 @@ class Card < ApplicationRecord
   # Ideias (opções com ICE). A usada vira subtarefa, que guarda a ideia de origem (source_idea).
   has_many :solutions, -> { kept.order(:position, :id) }, dependent: :destroy
   belongs_to :source_idea, class_name: "Solution", foreign_key: :solution_id, optional: true, inverse_of: :subtask
-  # Passos antigos: viraram subtarefas (StepConversion). Sai junto com o modelo Step.
-  has_many :steps, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :card
   # 5 Porquês: a cadeia até a causa raiz (Why).
   has_many :whys, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :card
   # Removidas (ainda dá pra desfazer); saem junto quando o card é apagado.

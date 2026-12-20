@@ -169,9 +169,6 @@ class PrioritizationTest < ActiveSupport::TestCase
     logs = @project.activity_logs.where(what: "project.prioritization").map { [ it.from_value, it.to_value, it.card_id, it.via ] }
     assert_equal [ [ "ice", "rice", nil, nil ], [ "rice", "matrix", nil, nil ], [ "matrix", "ice", nil, nil ] ], logs
     assert @project.activity_intact?
-    assert @project.reload.ice_enabled
-    @project.update!(prioritization: "none")
-    assert_not @project.reload.ice_enabled, "ice_enabled acompanha até sair"
   end
 
   test "RICE: a decisão de cada ideia vem da posição entre as ideias dos cards abertos do projeto" do
@@ -198,40 +195,4 @@ class PrioritizationTest < ActiveSupport::TestCase
     logs = @card.activity_logs.where(what: %w[solution.rice solution.matrix]).order(:seq).map { [ it.what, it.from_value, it.to_value ] }
     assert_equal [ [ "solution.rice", nil, "500·8·7·2" ], [ "solution.matrix", "8·6", "8·5" ] ], logs
   end
-
-  # Migração
-
-  test "a migração mantém as mesmas notas e decisões dos projetos atuais" do
-    off = build_project(admin: users(:one))
-    off.update_columns(ice_mode: "produto")
-    cards = [ @card, @project.cards.create!(title: "Sem ICE no card", area: @area, ice_enabled: false), off.cards.create!(title: "Com ICE no card", area: off.areas.first, ice_enabled: true), off.cards.create!(title: "Segue o projeto", area: off.areas.first) ]
-    cards.each_with_index do |card, i|
-      card.add_solution!(title: "Boa", impact: 9, confidence: 8, ease: 7 - i)
-      card.add_solution!(title: "Fraca", impact: 3, confidence: 4, ease: 2)
-      card.add_solution!(title: "Sem nota", impact: 5)
-    end
-    # Como estava antes: só ice_enabled e ice_mode; a coluna nova nasce "ice" em todos.
-    Project.where(id: off.id).update_all(ice_enabled: false, prioritization: "ice")
-    before = cards.map { |card| legacy(Card.find(card.id)) }
-
-    ActiveRecord::Base.connection.execute(AddPrioritization::BACKFILL)
-    after = cards.map do |card|
-      card = Card.find(card.id)
-      { scored: card.scored?, score: card.score, decision: card.decision, idea_scored: card.requirements.any? { it[:key] == "idea_scored" },
-        ideas: card.solutions.map { [ it.score, it.decision ] } }
-    end
-    assert_equal before, after
-    assert_equal %w[ice none], [ @project.reload.prioritization, off.reload.prioritization ]
-  end
-
-  private
-    # A regra de antes da priorização por método (Ice com ice_enabled e ice_mode).
-    def legacy(card)
-      project = card.project
-      scored = card.ice_enabled.nil? ? project.ice_enabled : card.ice_enabled
-      scores = card.solutions.map { Ice.score(it.ice, project.ice_mode) }
-      score = scores.max || 0
-      { scored:, score:, decision: Ice.decision(score, project.ice_mode), idea_scored: scored && card.idea?,
-        ideas: scores.map { [ it, Ice.decision(it, project.ice_mode) ] } }
-    end
 end
