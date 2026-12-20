@@ -12,6 +12,9 @@ class StrategySystemTest < ApplicationSystemTestCase
 
   test "strategist monta o objetivo e acompanha o número" do
     sign_in users(:one)
+    # Navegador num fuso bem à frente de Brasília (na CI, UTC): o "hoje" do formulário de
+    # leitura segue o do servidor; com o relógio local a leitura saía no futuro e era recusada.
+    page.driver.browser.page.command("Emulation.setTimezoneOverride", timezoneId: "Pacific/Kiritimati")
     click_on "Metas"
     assert_text "Metas da empresa"
     fill_in "Nome do pilar", with: "Crescimento"
@@ -35,6 +38,17 @@ class StrategySystemTest < ApplicationSystemTestCase
       click_on "Registrar"
     end
     assert_text "Leitura registrada"
+    assert_text "590 clientes"
+    assert_field "Valor", with: ""
+
+    # Recusada pelo servidor (aqui, data no futuro sem a trava do campo): o motivo aparece.
+    within "form[aria-label='Registrar leitura: Clientes pagantes']" do
+      page.execute_script("document.querySelector('form[aria-label=\"Registrar leitura: Clientes pagantes\"] input[type=date]').removeAttribute('max')")
+      fill_in "Valor", with: "500"
+      fill_in "Data", with: Date.current + 2
+      click_on "Registrar"
+      assert_selector "[role=alert]", text: "no futuro"
+    end
     assert_text "590 clientes"
 
     click_on "Nova alavanca"
