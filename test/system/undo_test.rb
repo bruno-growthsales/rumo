@@ -15,10 +15,15 @@ class UndoTest < ApplicationSystemTestCase
     within("section[aria-label='Planejamento']") { click_on "Pedidos se perdem" }
     assert_text "Pronto para Executando."
     card_menu "Cancelar card"
+    # Digita assim que a janela abre (o campo já vem focado) e de novo depois da saída do
+    # menu ⋯: era quando o foco voltava ao campo selecionando o texto, e o resto apagava o
+    # começo ("ste ano" no lugar de "Sem verba este ano").
+    page.driver.browser.keyboard.type("Sem verba")
+    sleep 0.4
+    page.driver.browser.keyboard.type(" este ano")
 
     within("[role=dialog]", text: "Cancelar este card?") do
-      assert_button "Confirmar cancelamento", disabled: true
-      fill_in "Motivo do cancelamento", with: "Sem verba este ano"
+      assert_field "Motivo do cancelamento", with: "Sem verba este ano"
       click_on "Confirmar cancelamento"
     end
     assert_text "Card cancelado"

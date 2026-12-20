@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, History, MoreHorizontal, ShieldCheck, Trash2, X } from 'lucide-react'
 import type { Card, CardHistory, Prio, Prioritization, ProjectScope, Requirement, Solution } from '@/types'
 import { api, send } from '@/lib/actions'
@@ -274,6 +274,10 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
   const { t } = ctx.i18n
   const [hist, setHist] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  // Item do ⋯ que abre uma janela: o menu não devolve o foco ao ⋯ ao fechar. Devolvia depois
+  // da animação de saída, já com o campo da janela focado; a janela puxava o foco de volta
+  // selecionando o texto, e o que a pessoa digitava em seguida apagava o começo.
+  const toDialog = useRef(false)
   // O vermelho de obrigatório só aparece depois de tentar avançar ou abrir o "falta".
   const [reveal, setReveal] = useState(false)
   useEffect(() => {
@@ -340,7 +344,14 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                       <MoreHorizontal />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="min-w-52">
+                  <DropdownMenuContent
+                    align="end"
+                    className="min-w-52"
+                    onCloseAutoFocus={(e) => {
+                      if (toDialog.current) e.preventDefault()
+                      toDialog.current = false
+                    }}
+                  >
                     <DropdownMenuItem onSelect={() => setHist(!hist)}>
                       <History /> {t('chips.history')}
                       {history.logs.length > 0 && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{history.logs.length}</span>}
@@ -363,7 +374,7 @@ export function CardDrawer({ card, history, siblings, onClose }: Props) {
                       <DropdownMenuItem onSelect={() => api.reopen(c.id, ctx.via)}>{t('card.reopen')}</DropdownMenuItem>
                     ) : (
                       stage < 4 && (
-                        <DropdownMenuItem className="text-danger-2" onSelect={() => setCancelling(true)}>
+                        <DropdownMenuItem className="text-danger-2" onSelect={() => { toDialog.current = true; setCancelling(true) }}>
                           {t('card.cancel')}
                         </DropdownMenuItem>
                       )
