@@ -1,7 +1,10 @@
 Rails.application.routes.draw do
-  # Redireciona 127.0.0.1 para localhost, para usar o mesmo host do servidor do Vite
-  constraints(host: "127.0.0.1") do
-    get "(*path)", to: redirect { |_params, req| "#{req.protocol}localhost:#{req.port}#{req.fullpath}" }
+  # Em desenvolvimento, redireciona 127.0.0.1 para localhost, para usar o mesmo host do
+  # servidor do Vite. Só lá: em produção o healthcheck (curl 127.0.0.1/up) levaria 301.
+  if Rails.env.development?
+    constraints(host: "127.0.0.1") do
+      get "(*path)", to: redirect { |_params, req| "#{req.protocol}localhost:#{req.port}#{req.fullpath}" }
+    end
   end
 
   resource :session, only: %i[new create destroy]

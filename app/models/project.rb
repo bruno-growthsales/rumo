@@ -30,9 +30,6 @@ class Project < ApplicationRecord
   enum :lock_mode, LOCK_MODES.index_by(&:itself), prefix: :lock, validate: true
   validate :board_shape
 
-  # ice_enabled sai numa migração seguinte; até lá acompanha o método (e quem ainda
-  # manda só ele liga o ICE ou desliga a priorização).
-  before_save :sync_ice_enabled
   after_update :log_prioritization, if: :saved_change_to_prioritization?
 
   # Nome de coluna vazio volta para a tradução padrão: não fica guardado.
@@ -142,12 +139,6 @@ class Project < ApplicationRecord
   end
 
   private
-    def sync_ice_enabled
-      if prioritization_changed? then self.ice_enabled = scored?
-      elsif ice_enabled_changed? then self.prioritization = ice_enabled ? "ice" : "none"
-      end
-    end
-
     # Troca de método entra no histórico do projeto (sem card), com as chaves dos métodos.
     def log_prioritization
       from, to = saved_change_to_prioritization

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -262,7 +262,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_100000) do
     t.datetime "updated_at", null: false
     t.jsonb "board", default: {}, null: false
     t.string "flow", default: "problems", null: false
-    t.boolean "ice_enabled", default: true, null: false
     t.string "lock_mode", default: "warn", null: false
     t.integer "status_stale_days", default: 3, null: false
     t.string "prioritization", default: "ice", null: false
@@ -342,21 +341,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_100000) do
     t.index ["card_id", "created_at"], name: "index_status_updates_on_card_id_and_created_at"
     t.index ["card_id"], name: "index_status_updates_on_card_id"
     t.index ["user_id"], name: "index_status_updates_on_user_id"
-  end
-
-  create_table "steps", force: :cascade do |t|
-    t.bigint "solution_id"
-    t.string "title", null: false
-    t.boolean "done", default: false, null: false
-    t.date "starts_on"
-    t.date "due_on"
-    t.integer "position", default: 0, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.bigint "card_id"
-    t.index ["card_id"], name: "index_steps_on_card_id"
-    t.index ["solution_id"], name: "index_steps_on_solution_id"
-    t.check_constraint "num_nonnulls(card_id, solution_id) = 1", name: "steps_card_or_solution"
   end
 
   create_table "strategy_logs", force: :cascade do |t|
@@ -468,8 +452,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_100000) do
   add_foreign_key "status_requests", "users", on_delete: :cascade
   add_foreign_key "status_updates", "cards", on_delete: :cascade
   add_foreign_key "status_updates", "users", on_delete: :nullify
-  add_foreign_key "steps", "cards"
-  add_foreign_key "steps", "solutions"
   add_foreign_key "time_entries", "cards"
   add_foreign_key "time_entries", "users"
   add_foreign_key "whys", "cards"

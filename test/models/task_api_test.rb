@@ -34,12 +34,10 @@ class TaskApiTest < ActiveSupport::TestCase
     assert_raises(TaskApi::Error) { @api.update_task(id: @card.id, stage: 4) }
   end
 
-  test "responsável fora do projeto é ignorado na ideia e na subtarefa" do
+  test "responsável fora do projeto é ignorado na ideia" do
     outsider = User.create!(name: "Fora", email_address: "fora@example.com", password: "senha-segura")
     sol = @api.add_solution(task_id: @card.id, title: "Ideia", assignee_ids: [ outsider.id, users(:two).id ])
     assert_equal [ users(:two).id ], sol[:assignees].map { it[:id] }
-    step = @api.add_step(card_id: @card.id, title: "Ligar", assignee_ids: [ outsider.id, users(:two).id ])
-    assert_equal users(:two).id, step[:owner][:id]
   end
 
   test "add_subtask em qualquer nível; get_task devolve a árvore" do
@@ -54,30 +52,10 @@ class TaskApiTest < ActiveSupport::TestCase
     assert_empty @api.task(@card.id)[:ideas]
   end
 
-  test "apelidos de passo operam em subtarefas e tudo vai para o histórico" do
-    step = @api.add_step(card_id: @card.id, title: "Ligar pro fornecedor", due_on: "2027-01-10", assignee_ids: [ users(:two).id ])
-    assert_equal [ @card.id, "2027-01-10", users(:two).id ], [ step[:parent_id], step[:due_date], step[:owner][:id] ]
-    step = @api.update_step(id: step[:id], title: "Ligar para o fornecedor", done: true)
-    assert step[:done]
-    assert_equal [ 1, 1 ], @card.reload.progress
-    done = @api.set_step_done(step_id: step[:id], done: false)
-    assert_not done[:done]
-    assert_equal({ done: 0, total: 1 }, done[:parent_progress])
-    child = Card.find(step[:id])
-    assert_equal [ "field.title", "stage", "stage" ], child.activity_logs.order(:seq).pluck(:what).select { %w[field.title stage].include?(it) }
-    assert_includes @card.activity_logs.pluck(:what), "child.created"
-    assert @project.activity_intact?
-  end
-
-  test "add_step pede card_id ou solution_id; ideia precisa estar em uso; outro projeto não aparece" do
-    assert_raises(TaskApi::Error) { @api.add_step(title: "Solto") }
-    idea = @api.add_solution(task_id: @card.id, title: "Canal")
-    assert_raises(TaskApi::Error) { @api.add_step(solution_id: idea[:id], title: "Antes de usar") }
-    sub = @api.use_idea(id: idea[:id])
-    assert_equal sub[:id], @api.add_step(solution_id: idea[:id], title: "Dentro da ideia")[:parent_id]
+  test "subtarefa de outro projeto não aparece" do
     other = build_project(admin: users(:two)).cards.create!(title: "Alheio")
-    assert_raises(TaskApi::Error) { @api.update_step(id: other.id, done: true) }
-    assert_raises(TaskApi::Error) { @api.add_step(card_id: other.id, title: "Intruso") }
+    assert_raises(TaskApi::Error) { @api.set_subtask_done(id: other.id, done: true) }
+    assert_raises(TaskApi::Error) { @api.add_subtask(task_id: other.id, title: "Intruso") }
   end
 
   test "leitor não mexe em subtarefas" do
@@ -87,7 +65,6 @@ class TaskApiTest < ActiveSupport::TestCase
     api = TaskApi.new(reader)
     assert_raises(TaskApi::Denied) { api.add_subtask(task_id: @card.id, title: "Não") }
     assert_raises(TaskApi::Denied) { api.set_subtask_done(id: sub.id, done: true) }
-    assert_raises(TaskApi::Denied) { api.update_step(id: sub.id, done: true) }
   end
 
   test "create_task com pai herda o projeto e devolve datas e filhos" do

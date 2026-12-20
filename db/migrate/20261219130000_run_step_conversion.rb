@@ -1,7 +1,7 @@
-# Passos e soluções em uso viram subtarefas (cards filhos). A regra fica em
-# StepConversion (app/models), testada à parte. Roda depois de todas as migrações de
-# colunas porque usa os modelos do app; recarrega as colunas antes. Rodar de novo não
-# faz nada. A tabela steps fica vazia e sai num PR futuro junto com o modelo Step.
+# Passos e soluções em uso viram subtarefas (cards filhos). A regra ficava em
+# StepConversion (app/models), que saiu junto com o modelo Step e a tabela steps
+# (20261220210000_drop_steps): sem ela, esta migração não faz nada. Rodar de novo
+# também não faz nada.
 #
 # Não tem volta automática: cada card criado leva registros no ActivityLog, que só
 # acrescenta. Para voltar, restaure o backup de antes da migração.

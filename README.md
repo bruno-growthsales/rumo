@@ -67,7 +67,7 @@ Each stage has a gate: a card only moves on when it has what the next stage need
 <table>
   <tr>
     <td width="33%"><img src="docs/images/decide.png" alt="Decide: ideas ranked by ICE score"><p align="center"><sub>Decide: ideas ranked by ICE</sub></p></td>
-    <td width="33%"><img src="docs/images/do.png" alt="Do: owners, steps and due dates"><p align="center"><sub>Do: owners, steps and due dates</sub></p></td>
+    <td width="33%"><img src="docs/images/do.png" alt="Do: owners, subtasks and due dates"><p align="center"><sub>Do: owners, subtasks and due dates</sub></p></td>
     <td width="33%"><img src="docs/images/bi.png" alt="BI: overview by area, stage and person"><p align="center"><sub>BI: where the work stands</sub></p></td>
   </tr>
 </table>

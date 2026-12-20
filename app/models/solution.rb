@@ -7,8 +7,6 @@ class Solution < ApplicationRecord
   belongs_to :card, touch: true
   # A subtarefa criada ao usar a ideia.
   has_one :subtask, class_name: "Card", foreign_key: :solution_id, inverse_of: :source_idea, dependent: :nullify
-  # Passos antigos: viraram subtarefas (StepConversion). Sai junto com o modelo Step.
-  has_many :steps, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :solution
 
   normalizes :title, :evidence, :ready_criteria, :fallback_plan, with: ->(v) { v.strip }
   # Categoria vazia é sem categoria.

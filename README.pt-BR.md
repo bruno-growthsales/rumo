@@ -67,7 +67,7 @@ Cada etapa tem uma trava: o card só avança quando tem o que a próxima etapa p
 <table>
   <tr>
     <td width="33%"><img src="docs/images/decide.png" alt="Decidir: ideias ordenadas pela nota ICE"><p align="center"><sub>Decidir: ideias pela nota ICE</sub></p></td>
-    <td width="33%"><img src="docs/images/do.png" alt="Fazer: responsáveis, passos e prazos"><p align="center"><sub>Fazer: responsáveis, passos e prazos</sub></p></td>
+    <td width="33%"><img src="docs/images/do.png" alt="Fazer: responsáveis, subtarefas e prazos"><p align="center"><sub>Fazer: responsáveis, subtarefas e prazos</sub></p></td>
     <td width="33%"><img src="docs/images/bi.png" alt="BI: visão por área, etapa e pessoa"><p align="center"><sub>BI: onde o trabalho está</sub></p></td>
   </tr>
 </table>

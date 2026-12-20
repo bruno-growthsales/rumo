@@ -13,8 +13,6 @@ class TaskApi
   MANY_FIELDS = %i[project_id parent_id title description area_id owner_id starts_on due_date first_subtask stage ice_enabled].freeze
   MANY_LIMIT = 100
   SOLUTION_FIELDS = %w[title impact confidence ease reach effort urgency risk_reduction moscow evidence starts_on due_on ready_criteria fallback_plan assignee_ids].freeze
-  # Campos aceitos pelos apelidos antigos de passo (add_step/update_step), em termos de subtarefa.
-  STEP_FIELDS = %w[title starts_on due_on assignee_ids].freeze
   # Profundidade máxima da árvore de subtarefas devolvida por get_task.
   TREE_DEPTH = 6
   STALE_AFTER = 14.days
@@ -307,37 +305,6 @@ class TaskApi
     { task_id: why.card_id, whys: why.card.reload.whys.map(&:to_h), root_cause: why.card.root_cause }
   end
 
-  # Apelidos antigos de passo: desde a lista única, passo é subtarefa (card filho).
-  # Os ids são de subtarefas (cards); o id de um passo antigo fica no histórico (step.converted).
-
-  # card_id: o card de cima; solution_id: a ideia em uso (o passo entra na subtarefa dela).
-  def add_step(title:, card_id: nil, solution_id: nil, **fields)
-    raise Error, "send card_id or solution_id (exactly one)" unless card_id.present? ^ solution_id.present?
-    parent_id = card_id.presence || begin
-      sol = find_solution(solution_id)
-      sol.subtask&.id || raise(Error, "idea #{sol.id} is not in use: call use_idea first")
-    end
-    f = fields.stringify_keys.slice(*STEP_FIELDS)
-    card = Card.transaction { build_task(parent_id:, title:, owner_id: owner_from(parent_id, f["assignee_ids"]), starts_on: f["starts_on"], due_date: f["due_on"]) }
-    subtask_item(card)
-  end
-
-  def update_step(id:, done: nil, **fields)
-    f = fields.stringify_keys.slice(*STEP_FIELDS)
-    raise Error, "nothing to update (fields: done, #{STEP_FIELDS.join(', ')})" if f.empty? && done.nil?
-    card = find_card(id)
-    changes = { title: f["title"], starts_on: f["starts_on"], due_date: f["due_on"] }.select { |k, _| f.key?(k == :due_date ? "due_on" : k.to_s) }
-    changes[:owner_id] = owner_from(card.id, f["assignee_ids"]) if f.key?("assignee_ids")
-    Card.transaction do
-      update_task(id: card.id, **changes) if changes.any?
-      set_subtask_done(id: card.id, done:) unless done.nil?
-    end
-    subtask_item(card.reload)
-  end
-
-  # subtask_id: aceito por compatibilidade e ignorado.
-  def set_step_done(step_id:, done:, subtask_id: nil) = set_subtask_done(id: step_id, done:)
-
   private
     # Empurra as sucessoras de um card; recusa tudo se alguma não pode ser editada.
     def push!(card)
@@ -388,13 +355,6 @@ class TaskApi
     def use!(sol)
       deny! unless permission(sol.card.project).can_create?
       sol.use!(creator: user)
-    end
-
-    # Primeiro responsável que é membro do projeto do card (passos tinham vários).
-    def owner_from(card_id, ids)
-      ids = Array(ids).compact_blank.map(&:to_i)
-      return nil if ids.empty?
-      (ids & find_card(card_id).project.memberships.pluck(:user_id)).first
     end
 
     def why_allowed!(card)
