@@ -89,6 +89,38 @@ class Card < ApplicationRecord
   scope :open, -> { where.not(stage: %i[finished canceled]) }
   scope :roots, -> { where(parent_id: nil) }
 
+  # Aviso de card repetido: trigramas (pg_trgm) do título em minúsculas e sem acento.
+  # A expressão é a mesma do índice index_cards_on_normalized_title_trgm.
+  ACCENTS = [ "áàâãäéèêëíìîïóòôõöúùûüçñ", "aaaaaeeeeiiiiooooouuuucn" ].freeze
+  NORMALIZED_TITLE = "translate(lower(cards.title), '#{ACCENTS[0]}', '#{ACCENTS[1]}')".freeze
+  # Título parecido no todo (0.4 separa "sem aviso"/"sem nenhum aviso", 0.77, de
+  # "Contratar fornecedor"/"Contrato escrito do zero", 0.18) ou o texto quase inteiro
+  # dentro de um título maior (strict_word_similarity, para textos curtos).
+  SIMILAR_MIN = 0.4
+  SIMILAR_WORDS_MIN = 0.7
+  # Finalizados entram só se mexidos há pouco; cancelados nunca.
+  SIMILAR_RECENT = 90.days
+
+  def self.normalize_for_similarity(text) = text.to_s.downcase.tr(*ACCENTS).squish.first(200)
+
+  # Até `limit` cards do projeto com título parecido com o texto, do mais parecido ao menos.
+  # Cada um vem com similarity (0 a 1). except: id ou ids que ficam de fora (o próprio card).
+  def self.similar_to(project, text, except: nil, limit: 3)
+    q = normalize_for_similarity(text)
+    return none if q.length < 3
+    score = sanitize_sql_array([ "GREATEST(similarity(#{NORMALIZED_TITLE}, :q), strict_word_similarity(:q, #{NORMALIZED_TITLE}))", { q: } ])
+    where(project:).where.not(id: Array(except).compact)
+      .where.not(stage: :canceled)
+      .where("cards.stage <> :done OR cards.updated_at >= :since", done: stages[:finished], since: SIMILAR_RECENT.ago)
+      # % e %>> usam o índice GIN (limiares padrão 0.3 e 0.5, abaixo dos nossos); o corte fino vem depois.
+      .where("#{NORMALIZED_TITLE} % :q OR #{NORMALIZED_TITLE} %>> :q", q:)
+      .where("similarity(#{NORMALIZED_TITLE}, :q) >= :min OR strict_word_similarity(:q, #{NORMALIZED_TITLE}) >= :words",
+             q:, min: SIMILAR_MIN, words: SIMILAR_WORDS_MIN)
+      .select("cards.*", "#{score} AS similarity")
+      .order(Arel.sql("#{score} DESC"), :id)
+      .limit(limit)
+  end
+
   def stage_number = self.class.stages.fetch(stage)
   def stage_name = project.stage_name(stage_number)
   # Nota ligada no card (ice_enabled: nil segue o projeto). O método vem sempre do projeto.
