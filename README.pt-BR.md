@@ -83,7 +83,13 @@ bin/rails db:seed           # dados de exemplo
 bin/dev                     # Rails + Vite em http://localhost:3000
 ```
 
-Login de exemplo: `ana@exemplo.com` / `senha-de-teste` (definido em `db/seeds.rb`, só para desenvolvimento).
+Os dados de exemplo saem em português. Para inglês ou espanhol, use `SEED_LOCALE` (os textos ficam em `db/seeds/<idioma>.yml`, e as pessoas de exemplo já vêm nesse idioma):
+
+```bash
+SEED_LOCALE=en bin/rails db:seed   # ou es; o padrão é pt-BR
+```
+
+Logins de exemplo (só para desenvolvimento): `ana@exemplo.com` / `senha-de-teste` (pt-BR), `anna@example.com` / `test-password` (en), `ana@ejemplo.com` / `clave-de-prueba` (es). Cada idioma pode ser carregado uma vez no mesmo banco.
 
 O banco pode ser ajustado com `DB_HOST`, `DB_PORT`, `DB_USER` e `DB_PASSWORD`; em produção, use `DATABASE_URL`.
 
@@ -170,7 +176,7 @@ Tudo é configurado por variáveis de ambiente, sem segredos no repositório (`c
 
 Desligada por padrão. Sem chave, nada chama IA e nenhuma tela mostra recursos de IA.
 
-1. Defina o provedor no ambiente: `AI_PROVIDER=anthropic` com `ANTHROPIC_API_KEY` (Claude, direto pela API da Anthropic) ou `AI_PROVIDER=openrouter` com `OPENROUTER_API_KEY` (qualquer modelo do OpenRouter). `AI_MODEL_FAST` e `AI_MODEL_SMART` escolhem o modelo de cada tipo de tarefa; vazios, usam os padrões do provedor listados no `.env.example`.
+1. Defina o provedor em **Configurações › Sistema › Inteligência artificial** (só admin do sistema) ou no ambiente. O que for salvo na tela vale mais que o ambiente; o campo deixado em branco lá cai no ambiente. A chave digitada na tela fica criptografada e é só de escrita: a tela mostra apenas que ela existe, quando e por quem foi salva, e permite trocar, remover ou testar a conexão. No ambiente: `AI_PROVIDER=anthropic` com `ANTHROPIC_API_KEY` (Claude, direto pela API da Anthropic) ou `AI_PROVIDER=openrouter` com `OPENROUTER_API_KEY` (qualquer modelo do OpenRouter). `AI_MODEL_FAST` e `AI_MODEL_SMART` escolhem o modelo de cada tipo de tarefa; vazios, usam os padrões do provedor listados no `.env.example`.
 2. Em cada projeto, um administrador liga a IA em **Configurações › Projeto › Inteligência artificial**. Leitor nunca vê IA. Com a IA ligada, trechos dos dados do projeto (como cabeçalhos e linhas da planilha importada) vão para o provedor externo.
 3. Cada chamada fica registrada com tokens e custo (`ai_usages`). A mesma tela mostra o consumo do mês e um limite mensal opcional em US$; ao chegar nele, a IA para até o mês seguinte. O preço por milhão de tokens vem de `Ai::Pricing` e pode ser trocado por `AI_PRICES`.
 

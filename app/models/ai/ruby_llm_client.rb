@@ -5,8 +5,10 @@ require "ruby_llm"
 class Ai::RubyLlmClient
   TIMEOUT = 60
 
-  def call(config:, model:, instructions:, messages:)
+  # max_tokens limita a resposta (o "Testar conexão" pede quase nada).
+  def call(config:, model:, instructions:, messages:, max_tokens: nil)
     chat = context(config).chat(model:, provider: config.provider.to_sym, assume_model_exists: true)
+    chat.with_max_output_tokens(max_tokens) if max_tokens
     chat.with_instructions(instructions) if instructions.present?
     *history, last = messages
     history.each { |m| chat.add_message(role: m[:role].to_sym, content: m[:content]) }

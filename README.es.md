@@ -83,7 +83,13 @@ bin/rails db:seed           # datos de ejemplo
 bin/dev                     # Rails + Vite en http://localhost:3000
 ```
 
-Usuario de ejemplo: `ana@exemplo.com` / `senha-de-teste` (definido en `db/seeds.rb`, solo para desarrollo).
+Los datos de ejemplo salen en portugués. Para inglés o español, usa `SEED_LOCALE` (los textos están en `db/seeds/<idioma>.yml`, y las personas de ejemplo ya vienen en ese idioma):
+
+```bash
+SEED_LOCALE=es bin/rails db:seed   # o en; por defecto pt-BR
+```
+
+Usuarios de ejemplo (solo para desarrollo): `ana@exemplo.com` / `senha-de-teste` (pt-BR), `anna@example.com` / `test-password` (en), `ana@ejemplo.com` / `clave-de-prueba` (es). Cada idioma se puede cargar una vez en la misma base.
 
 La base se puede configurar con `DB_HOST`, `DB_PORT`, `DB_USER` y `DB_PASSWORD`; en producción usa `DATABASE_URL`.
 
@@ -170,7 +176,7 @@ Todo se configura con variables de entorno, sin secretos en el repositorio (`con
 
 Desactivada por defecto. Sin clave, nada llama a una IA y ninguna pantalla muestra funciones de IA.
 
-1. Define el proveedor en el entorno: `AI_PROVIDER=anthropic` con `ANTHROPIC_API_KEY` (Claude, directo por la API de Anthropic) o `AI_PROVIDER=openrouter` con `OPENROUTER_API_KEY` (cualquier modelo de OpenRouter). `AI_MODEL_FAST` y `AI_MODEL_SMART` eligen el modelo de cada tipo de tarea; vacíos, usan los valores del proveedor listados en `.env.example`.
+1. Define el proveedor en **Configuración › Sistema › Inteligencia artificial** (solo admin del sistema) o en el entorno. Lo guardado en la pantalla vale más que el entorno; el campo que quede en blanco allí usa el entorno. La clave escrita en la pantalla se guarda cifrada y es solo de escritura: la pantalla solo muestra que existe, cuándo y quién la guardó, y permite cambiarla, eliminarla o probar la conexión. En el entorno: `AI_PROVIDER=anthropic` con `ANTHROPIC_API_KEY` (Claude, directo por la API de Anthropic) o `AI_PROVIDER=openrouter` con `OPENROUTER_API_KEY` (cualquier modelo de OpenRouter). `AI_MODEL_FAST` y `AI_MODEL_SMART` eligen el modelo de cada tipo de tarea; vacíos, usan los valores del proveedor listados en `.env.example`.
 2. En cada proyecto, un administrador activa la IA en **Configuración › Proyecto › Inteligencia artificial**. Los lectores nunca ven la IA. Con la IA activada, partes de los datos del proyecto (como encabezados y filas de la hoja importada) van al proveedor externo.
 3. Cada llamada queda registrada con tokens y costo (`ai_usages`). La misma pantalla muestra el consumo del mes y un límite mensual opcional en US$; al alcanzarlo, la IA se detiene hasta el mes siguiente. El precio por millón de tokens viene de `Ai::Pricing` y se puede cambiar con `AI_PRICES`.
 

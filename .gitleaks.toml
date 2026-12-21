@@ -5,5 +5,5 @@ useDefault = true
 
 [allowlist]
 description = "Senhas fictícias de testes e seeds"
-regexes = ['''(nova|outra)-senha-123''', '''senha-de-teste''', '''password123''']
+regexes = ['''(nova|outra)-senha-123''', '''senha-de-teste''', '''test-password''', '''clave-de-prueba''', '''password123''']
 paths = ['''^test/''']

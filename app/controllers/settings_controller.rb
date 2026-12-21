@@ -37,7 +37,7 @@ class SettingsController < ApplicationController
       mcpUrl: "#{request.base_url}/mcp",
       # IA só aparece com chave na instância, e o consumo só para quem administra.
       ai: Ai.available? && permission.can_admin? ? ai_payload(project) : nil
-    }.merge(system_admin ? { smtp: smtp_payload } : {})
+    }.merge(system_admin ? { smtp: smtp_payload, aiSystem: ai_system_payload } : {})
   end
 
   private
@@ -48,6 +48,12 @@ class SettingsController < ApplicationController
     # Sem a senha: o cliente só sabe se ela existe (passwordSet).
     def smtp_payload
       { source: SmtpSetting.source, setting: SmtpSetting.current&.to_h, authentications: SmtpSetting::AUTHENTICATIONS }
+    end
+
+    # IA da instância sem as chaves: só de onde vem cada uma (interface, ambiente, nenhuma).
+    def ai_system_payload
+      { source: AiSetting.source, setting: AiSetting.current&.to_h, available: Ai.available?, providers: Ai::PROVIDERS,
+        keys: AiSetting.key_sources, defaults: Ai::PROVIDERS.index_with { |p| Ai::Config.default_models(p) } }
     end
 
     # Convite pendente mostra só o e-mail digitado (normalizado) e o tipo de cadastro:

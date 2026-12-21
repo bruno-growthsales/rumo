@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_300001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -36,6 +36,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_300001) do
     t.index ["project_id", "what"], name: "index_activity_logs_on_project_id_and_what"
     t.index ["project_id"], name: "index_activity_logs_on_project_id"
     t.index ["solution_id"], name: "index_activity_logs_on_solution_id"
+  end
+
+  create_table "ai_settings", force: :cascade do |t|
+    t.string "provider"
+    t.text "anthropic_api_key"
+    t.text "openrouter_api_key"
+    t.string "model_fast"
+    t.string "model_smart"
+    t.bigint "updated_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["updated_by_id"], name: "index_ai_settings_on_updated_by_id"
+    t.check_constraint "id = 1", name: "ai_settings_singleton"
   end
 
   create_table "ai_usages", force: :cascade do |t|
@@ -431,6 +444,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_300001) do
   add_foreign_key "activity_logs", "projects"
   add_foreign_key "activity_logs", "solutions", on_delete: :nullify
   add_foreign_key "activity_logs", "users", column: "actor_id"
+  add_foreign_key "ai_settings", "users", column: "updated_by_id", on_delete: :nullify
   add_foreign_key "ai_usages", "projects"
   add_foreign_key "ai_usages", "users", on_delete: :nullify
   add_foreign_key "api_tokens", "users"
