@@ -19,12 +19,12 @@ import type { Journey, MetricPanel, ObjectivePanel, ObjectiveStatus } from '@/ty
 
 type Ref = { id: number; name: string }
 type CardRef = { id: number; title: string; projectName: string }
-type Props = { objective: ObjectivePanel; journey: Journey; canEdit: boolean; pillars: Ref[]; people: Ref[]; cards: CardRef[]; projectId: number }
+type Props = { objective: ObjectivePanel; journey: Journey; canEdit: boolean; pillars: Ref[]; people: Ref[]; cards: CardRef[]; projectId: number; allProjects?: boolean }
 
 const STATUSES: ObjectiveStatus[] = ['on_track', 'at_risk', 'off_track', 'done']
 const field = 'h-9 rounded-lg border border-line-3 bg-paper px-2 text-sm'
 
-export default function ObjectiveShow({ objective: o, journey, canEdit, pillars, people, cards, projectId }: Props) {
+export default function ObjectiveShow({ objective: o, journey, canEdit, pillars, people, cards, projectId, allProjects }: Props) {
   const i18n = useI18n()
   const { t } = i18n
   const save = (data: Record<string, unknown>) => go('patch', `/metas/${o.id}`, { objective: data })
@@ -34,7 +34,7 @@ export default function ObjectiveShow({ objective: o, journey, canEdit, pillars,
   // O dono do objetivo também lança leituras, mesmo sem editar as metas.
   const canRecord = canEdit || o.owner?.id === usePage().props.auth?.user.id
   return (
-    <AppShell projectId={projectId} tab="metas">
+    <AppShell projectId={projectId} all={!!allProjects} tab="metas">
       <Head title={o.title} />
       <Link href="/metas" className="mb-3 inline-flex items-center gap-1 text-sm text-ink-3 hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden="true" /> {t('strategy.objective.back')}
