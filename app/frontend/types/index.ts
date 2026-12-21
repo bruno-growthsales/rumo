@@ -240,7 +240,7 @@ export type Project = {
 // Datas ISO. conflicts: cards que começam antes do que as dependências permitem, com as datas mais cedo.
 export type GanttInfo = { critical: number[]; finish: string | null; conflicts: Record<string, { startsOn: string; dueDate: string }> }
 
-export type Permission = { role: Role | null; admin: boolean; manager: boolean; canCreate: boolean; canMove: boolean; canCancel: boolean }
+export type Permission = { role: Role | null; admin: boolean; manager: boolean; canCreate: boolean; canMove: boolean; canCancel: boolean; aiEnabled?: boolean }
 
 // O projeto de um card: modo ICE, permissões e quem pode ser responsável nele.
 export type ProjectScope = { id: number; name: string; iceMode: IceMode; prioritization: Prioritization; prio: Prio; iceNames: IceNames; flow: Flow; lockMode: LockMode; staleDays: number; permission: Permission; memberIds: number[] }

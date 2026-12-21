@@ -20,17 +20,21 @@ class Project < ApplicationRecord
   has_many :areas, -> { order(:position, :name) }, dependent: :destroy
   has_many :cards, dependent: :destroy
   has_many :activity_logs, -> { order(:seq) }, dependent: :delete_all
+  has_many :ai_usages, dependent: :delete_all
 
   validates :name, presence: true
   validates :ice_mode, inclusion: { in: ICE_MODES }
   enum :prioritization, Prioritization::METHODS.index_by(&:itself), prefix: :prioritized_by, validate: true
   validates :flow, inclusion: { in: FLOWS }
   # Dias sem atividade em Executando até pedir atualização de status.
+  validates :ai_monthly_limit_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
   validates :status_stale_days, numericality: { only_integer: true, in: 1..60 }
   enum :lock_mode, LOCK_MODES.index_by(&:itself), prefix: :lock, validate: true
   validate :board_shape
 
   after_update :log_prioritization, if: :saved_change_to_prioritization?
+  # Ligar ou desligar a IA vai para o histórico: decide se dados saem para um provedor externo.
+  after_update :log_ai_enabled, if: :saved_change_to_ai_enabled?
 
   # Nome de coluna vazio volta para a tradução padrão: não fica guardado.
   normalizes :board, with: ->(b) { normalize_board(b) }
@@ -130,6 +134,13 @@ class Project < ApplicationRecord
     end
   end
 
+  # Limite mensal de IA na tela é em dólares (com centavos); no banco, centavos. Vazio = sem limite.
+  def ai_monthly_limit_usd = ai_monthly_limit_cents && ai_monthly_limit_cents / 100.0
+  def ai_monthly_limit_usd=(value)
+    usd = value.to_s.tr(",", ".").strip
+    self.ai_monthly_limit_cents = usd.blank? ? nil : (Float(usd, exception: false)&.*(100))&.round || -1
+  end
+
   def activity_head = activity_logs.reorder(seq: :desc).first
 
   # Notas mudam quando as ideias mudam: os cortes do RICE e do WSJF são recalculados.
@@ -140,6 +151,11 @@ class Project < ApplicationRecord
 
   private
     # Troca de método entra no histórico do projeto (sem card), com as chaves dos métodos.
+    def log_ai_enabled
+      from, to = saved_change_to_ai_enabled
+      ActivityLog.record!(project: Project.find(id), kind: "campo", what: "project.ai_enabled", from: from.to_s, to: to.to_s)
+    end
+
     def log_prioritization
       from, to = saved_change_to_prioritization
       ActivityLog.record!(project: Project.find(id), kind: "campo", what: "project.prioritization", from:, to:)

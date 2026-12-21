@@ -37,6 +37,9 @@ class Permission
   # Acesso na hora com senha provisória: só admin do projeto que recebeu essa permissão.
   def can_instant_invite? = admin? && user.instant_invite?
 
+  # IA: quem participa (leitor nunca), com a IA ligada no projeto e uma chave na instância.
+  def can_use_ai? = member? && !viewer? && project.ai_enabled? && Ai.available?
+
   # Colaborador mexe nas ideias e nos cards que criou ou em que é responsável, em qualquer etapa.
   def can_edit?(card)
     return true if manager?
@@ -47,6 +50,6 @@ class Permission
   def can_check?(card) = can_edit?(card) || (!!card.parent && can_edit?(card.parent))
 
   def to_h
-    { role:, admin: admin?, manager: manager?, canCreate: can_create?, canMove: can_move?, canCancel: can_cancel? }
+    { role:, admin: admin?, manager: manager?, canCreate: can_create?, canMove: can_move?, canCancel: can_cancel?, aiEnabled: can_use_ai? }
   end
 end

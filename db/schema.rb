@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_300001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -36,6 +36,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
     t.index ["project_id", "what"], name: "index_activity_logs_on_project_id_and_what"
     t.index ["project_id"], name: "index_activity_logs_on_project_id"
     t.index ["solution_id"], name: "index_activity_logs_on_solution_id"
+  end
+
+  create_table "ai_usages", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "user_id"
+    t.string "task", null: false
+    t.string "model", null: false
+    t.integer "tokens_in", default: 0, null: false
+    t.integer "tokens_out", default: 0, null: false
+    t.decimal "cost_cents", precision: 12, scale: 4, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.index ["project_id", "created_at"], name: "index_ai_usages_on_project_id_and_created_at"
+    t.index ["project_id"], name: "index_ai_usages_on_project_id"
+    t.index ["user_id"], name: "index_ai_usages_on_user_id"
   end
 
   create_table "api_tokens", force: :cascade do |t|
@@ -267,6 +281,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
     t.integer "status_stale_days", default: 3, null: false
     t.string "prioritization", default: "ice", null: false
     t.boolean "require_root_cause", default: false, null: false
+    t.boolean "ai_enabled", default: false, null: false
+    t.integer "ai_monthly_limit_cents"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -415,6 +431,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
   add_foreign_key "activity_logs", "projects"
   add_foreign_key "activity_logs", "solutions", on_delete: :nullify
   add_foreign_key "activity_logs", "users", column: "actor_id"
+  add_foreign_key "ai_usages", "projects"
+  add_foreign_key "ai_usages", "users", on_delete: :nullify
   add_foreign_key "api_tokens", "users"
   add_foreign_key "areas", "projects"
   add_foreign_key "assignments", "users"

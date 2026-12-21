@@ -172,6 +172,16 @@ The token acts with its owner's permissions: for the routine, prefer a person wi
 
 Everything is configured through environment variables, and no secrets live in the repository (`config/credentials.yml.enc` and `*.key` are ignored). See [`.env.example`](.env.example): in production you need at least `SECRET_KEY_BASE` (`bin/rails secret`) and `DATABASE_URL`; `APP_HOST` and `SMTP_*` enable email. Deploy with Docker or [Kamal](https://kamal-deploy.org): see [docs/deploy.md](docs/deploy.md).
 
+### Built-in AI (optional)
+
+Off by default. With no key, nothing calls an AI and no screen shows AI features.
+
+1. Set the provider in the environment: `AI_PROVIDER=anthropic` with `ANTHROPIC_API_KEY` (Claude, straight from Anthropic's API) or `AI_PROVIDER=openrouter` with `OPENROUTER_API_KEY` (any model on OpenRouter). `AI_MODEL_FAST` and `AI_MODEL_SMART` pick the model for each kind of task; empty, they use the provider's defaults listed in `.env.example`.
+2. In each project, an administrator turns AI on in **Settings › Project › Artificial intelligence**. Readers never see AI. With AI on, parts of the project data (such as the spreadsheet headers and rows being imported) go to the external provider.
+3. Every call is recorded with tokens and cost (`ai_usages`). The same screen shows this month's usage and an optional monthly limit in US$; when it is reached, AI stops until next month. Prices per million tokens come from `Ai::Pricing` and can be overridden with `AI_PRICES`.
+
+Today AI suggests how the columns of a messy spreadsheet map to Rumo's fields when importing (Settings › Project › Import). You always review the mapping before anything is imported; without AI, you map by hand on the same preview.
+
 ## Stack
 
 | Layer | Choice |

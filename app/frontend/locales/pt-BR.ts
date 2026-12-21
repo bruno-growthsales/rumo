@@ -118,7 +118,7 @@ export const ptBR = {
   people: { add: 'Cadastrar pessoa…', pickMany: 'Marque uma ou mais pessoas', pickOne: 'Escolha uma pessoa', nobody: 'Sem responsável', owners: 'Responsáveis' },
   decide: { empty: 'Nenhuma ideia na fila. Crie um problema e anote as ideias para resolver.', noTop: 'Nenhuma ideia com nota para iniciar ou aguardar.', ideaHint: 'Ideia é uma solução ainda não escolhida. Ao usar, ela vira subtarefa do card.', low: 'Mostrar ideias com nota baixa · {count}', hide: 'Esconder', scoreTogether: 'dê as notas com o time' },
   execute: {
-    finishTask: 'Concluir {title}', priority: 'Prioridade', due: 'Prazo', today: 'Hoje', lateSince: 'atrasada desde {date}', until: 'até {date}', noDue: 'sem prazo', solutionDone: 'Concluir a subtarefa', noDate: 'Sem data', agendaNote: 'O que está em andamento ou atrasado, na ordem da nota ICE.', nothingToday: 'Nada pra hoje.', wasDue: 'Atrasada, era {date}', dueToday: 'Vence hoje', note: 'O número é a nota ICE. A linha vermelha marca hoje, {date}.', mine: 'Só as minhas', empty: 'Nenhuma subtarefa em andamento.', emptyMine: 'Nenhuma subtarefa em andamento com você.',
+    finishTask: 'Concluir {title}', priority: 'Prioridade', due: 'Prazo', today: 'Hoje', lateSince: 'atrasada desde {date}', until: 'até {date}', noDue: 'sem prazo', solutionDone: 'Concluir a subtarefa', noDate: 'Sem data', agendaNote: 'O que está em andamento, vence hoje ou tem cronômetro ligado. Atrasados primeiro, depois pela nota.', nothingToday: 'Nada pra hoje.', wasDue: 'Atrasada, era {date}', dueToday: 'Vence hoje', note: 'O número é a nota ICE. A linha vermelha marca hoje, {date}.', mine: 'Só as minhas', empty: 'Nenhuma subtarefa em andamento.', emptyMine: 'Nenhuma subtarefa em andamento com você.',
     seeSteps: 'Ver subtarefas', hideSteps: 'Recolher subtarefas',
   },
   measure: { empty: 'Nenhum card em medição ou finalizado ainda.', noKpi: 'KPI não definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medição: {value}', define: 'definir', left: 'Faltam {days}', ended: 'Encerrada em {date}', noHit: 'Sem atingimento', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Salvar resultado', finish: 'Finalizar', finishFor: 'Finalizar {title}' },
@@ -134,7 +134,7 @@ export const ptBR = {
     bi: 'Clique numa linha pra ver aquilo filtrado na tela certa.\nAperte ? para ver os atalhos.',
   },
   queue: {
-    open: 'Resolver pendências', none: 'Nenhuma pendência agora', done: 'Pendências revisadas', pos: '{pos} de {total}', next: 'Próxima', finish: 'Concluir',
+    open: 'Resolver pendências', none: 'Nenhuma pendência agora', done: 'Pendências revisadas', pos: '{pos} de {total}', next: 'Próxima', finish: 'Concluir', skip: 'Pular', prev: 'Anterior', resolved: 'Resolvida', keys: 'J ou → próxima, K ou ← anterior',
     mine: 'Minhas', all: 'Todas', scope: 'Quais pendências', noneMine: 'Nenhuma pendência sua agora', seeAll: 'Ver todas',
     why: { late: 'Subtarefa atrasada desde {date}', blocked: 'Subtarefa travada', loose: 'Subtarefa sem responsável ou prazo', measureOver: 'Medição encerrada, falta o resultado', readyMeasure: 'Tudo concluído, pronto pra medir', planReady: 'Plano pronto pra executar', planIncomplete: 'Plano incompleto', noScore: 'Sem ideia com nota', toStart: 'Tem ideia pra iniciar' },
   },
@@ -176,7 +176,7 @@ export const ptBR = {
     comments: 'Comentários', commentHint: 'Escreva um comentário. Use @Nome para avisar alguém.', send: 'Comentar', noComments: 'Nenhum comentário ainda.', deleteComment: 'Apagar comentário',
   },
   log: {
-    project: { prioritization: 'Priorização do projeto' },
+    project: { prioritization: 'Priorização do projeto', ai_enabled: 'IA do projeto' },
     metric: { linked: 'Métrica ligada', unlinked: 'Métrica desligada' },
     link: { created: 'Ligação criada', removed: 'Ligação removida' },
     child: { created: 'Subtarefa criada' },
@@ -258,7 +258,7 @@ export const ptBR = {
   },
   // Aviso de card repetido enquanto se digita o título (não impede criar).
   similar: { title: 'Já existe algo parecido?', hint: 'Abre numa nova aba. Dá para criar mesmo assim.', open: 'Abrir “{title}” numa nova aba' },
-  search: { commands: 'Comandos', title: 'Buscar', description: 'Cards, soluções, comentários e telas', placeholder: 'Buscar card, solução, comentário ou tela…', cards: 'Cards', solutions: 'Soluções e ideias', comments: 'Comentários', otherProjects: 'Outros projetos', screens: 'Telas', create: 'Criar problema: {title}' },
+  search: { openCard: 'Abrir card', openCardHint: 'Escolha um card para abrir no modal rápido', openCardPlaceholder: 'Abrir card pelo título…', commands: 'Comandos', title: 'Buscar', description: 'Cards, soluções, comentários e telas', placeholder: 'Buscar card, solução, comentário ou tela…', cards: 'Cards', solutions: 'Soluções e ideias', comments: 'Comentários', otherProjects: 'Outros projetos', screens: 'Telas', create: 'Criar problema: {title}' },
   auth: {
     login: 'Entrar', loginSubtitle: 'Problemas, ideias e soluções, em etapas.', email: 'E-mail', password: 'Senha', forgot: 'Esqueci a senha', noAccount: 'Ainda não tem conta?', createAccount: 'Criar conta',
     signupSubtitle: 'Leva um minuto. Depois você cria seu primeiro projeto.', name: 'Nome', minPassword: 'Pelo menos 8 caracteres.', haveAccount: 'Já tem conta?',
@@ -354,9 +354,41 @@ export const ptBR = {
       remove: 'Remover configuração', removeConfirm: 'Remover a configuração de e-mail?', removeHint: 'O Rumo volta a usar as variáveis de ambiente SMTP_*, se existirem. A senha salva é apagada.',
     },
   },
+  ai: {
+    title: 'Inteligência artificial',
+    hint: 'Liga recursos de IA neste projeto, como o mapeamento de colunas ao importar planilhas.',
+    warning: 'Com a IA ligada, trechos dos dados do projeto (como cabeçalhos e linhas de planilhas) são enviados a um provedor externo de IA configurado nesta instalação. Ligue só se o time concordar.',
+    enable: 'Ligar IA neste projeto',
+    limit: 'Limite mensal (US$)',
+    limitHint: 'Vazio = sem limite. Ao chegar no limite, a IA para até o mês seguinte.',
+    usage: 'Consumo deste mês',
+    usageValue: 'US$ {spent} em {calls} chamadas',
+    ofLimit: 'de US$ {limit}',
+    on: 'ligada',
+    off: 'desligada',
+    exceeded: 'Limite do mês atingido: a IA está pausada até o mês seguinte.',
+  },
+  importPreview: {
+    title: 'Conferir a importação',
+    description: 'Escolha o campo de cada coluna. Nada é importado antes de você confirmar.',
+    rows: '{count} linhas na planilha',
+    column: 'Coluna da planilha',
+    field: 'Campo no Rumo',
+    ignore: 'Ignorar coluna',
+    sample: 'Primeiras linhas',
+    byAi: 'Mapeamento proposto pela IA. Confira antes de importar.',
+    byName: 'Colunas reconhecidas pelo nome.',
+    manual: 'Algumas colunas não foram reconhecidas: escolha o campo à mão.',
+    aiOverBudget: 'O limite mensal de IA do projeto foi atingido; mapeie à mão.',
+    aiFailed: 'A IA não respondeu agora; mapeie à mão.',
+    required: 'Escolha as colunas de problema e ideia para importar.',
+    confirm: 'Importar {count} linhas',
+    preview: 'Ver prévia',
+    fields: { problem: 'Problema', area: 'Área', desired: 'Impacto desejado', idea: 'Ideia', impact: 'Impacto', confidence: 'Confiança', ease: 'Facilidade', evidence: 'Evidência', reach: 'Alcance', effort: 'Esforço', urgency: 'Urgência', risk_reduction: 'Redução de risco', moscow: 'MoSCoW' },
+  },
   shortcuts: {
     title: 'Atalhos de teclado', description: 'Funcionam fora de campos de texto.', page: 'Nesta tela', screens: 'Telas', general: 'Geral',
-    help: 'Mostrar os atalhos', goTo: 'Ir para {screen}', search: 'Buscar e filtrar', pending: 'Resolver pendências', command: 'Buscar card, solução ou tela', nextCard: 'Próximo card (com o card aberto)', prevCard: 'Card anterior (com o card aberto)',
+    help: 'Mostrar os atalhos', goTo: 'Ir para {screen}', search: 'Buscar e filtrar', pending: 'Resolver pendências', open: 'Abrir card pelo título', command: 'Buscar card, solução ou tela', nextCard: 'Próximo card (com o card aberto)', prevCard: 'Card anterior (com o card aberto)',
   },
   // Topo do card: chips de etapa, responsável, área, saúde, tempo e dependências.
   chips: {
