@@ -7,7 +7,8 @@ class ObjectivesController < ApplicationController
   def index
     render inertia: "strategy/index", props: {
       strategy: InertiaRails.live(Strategy::STREAM) { camel(strategy.overview) },
-      projectId: home_project_id
+      projectId: home_project_id,
+      allProjects: all_projects?
     }
   end
 
@@ -25,6 +26,7 @@ class ObjectivesController < ApplicationController
       # Cards que podem virar iniciativa: os abertos dos projetos da pessoa.
       cards: -> { strategy.permission.can_edit? ? open_cards : [] },
       projectId: home_project_id,
+      allProjects: all_projects?,
       today: Date.current.iso8601
     }
   end
@@ -51,7 +53,14 @@ class ObjectivesController < ApplicationController
     end
 
     # As Configurações e o seletor de projeto do cabeçalho pedem um projeto concreto.
-    def home_project_id = Current.user.projects.order(:name).pick(:id)
+    # O projeto que a pessoa tinha aberto (ou "Todos os projetos"); sem histórico, o primeiro por nome.
+    def home_project_id
+      last = session[:last_project]
+      mine = Current.user.projects
+      (last.is_a?(Integer) && mine.exists?(id: last) && last) || mine.order(:name).pick(:id)
+    end
+
+    def all_projects? = session[:last_project] == "todos"
 
     def open_cards
       Card.open.where(project: Current.user.projects).includes(:project).order(:project_id, :position, :id).limit(500)

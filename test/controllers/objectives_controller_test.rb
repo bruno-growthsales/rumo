@@ -109,4 +109,22 @@ class ObjectivesControllerTest < ActionDispatch::IntegrationTest
     post metric_readings_path(@metric), params: { reading: { value: 400 } }, headers: VIA
     assert_equal 400, @metric.reload.current_value
   end
+
+  test "metas mantêm o projeto que estava aberto (ou Todos os projetos) no seletor e no menu" do
+    outro = build_project(admin: users(:one)).tap { it.update!(name: "Aaa primeiro por nome") }
+    sign_in_as users(:one)
+    get project_path(@project)
+    get objectives_path
+    assert_equal [ @project.id, false ], inertia_props.values_at("projectId", "allProjects")
+    get objective_path(@objective)
+    assert_equal @project.id, inertia_props["projectId"]
+
+    get all_projects_path
+    get objectives_path
+    assert inertia_props["allProjects"]
+
+    get project_path(outro)
+    get objectives_path
+    assert_equal [ outro.id, false ], inertia_props.values_at("projectId", "allProjects")
+  end
 end

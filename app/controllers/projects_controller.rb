@@ -3,6 +3,8 @@ class ProjectsController < ApplicationController
 
   def show
     project = current_project
+    # Metas é da empresa, fora de projeto: lembra o projeto aberto para o seletor e o menu de lá.
+    session[:last_project] = project.id
     render inertia: "projects/show", props: {
       view: chosen_view,
       permission: permission.to_h,
@@ -31,6 +33,7 @@ class ProjectsController < ApplicationController
       session[:combined] = params[:p].to_s.split(",").map(&:to_i).uniq
       return redirect_to all_projects_path(params[:view], card: params[:card].presence)
     end
+    session[:last_project] = "todos"
     chosen = mine.select { |p| Array(session[:combined]).include?(p.id) }
     projects = chosen.presence || mine
     combined = chosen.any? && chosen.size < mine.size ? chosen.map(&:id) : []

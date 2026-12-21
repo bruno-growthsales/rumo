@@ -9,14 +9,14 @@ import { ConfirmButton, FormErrors, InlineText, ProgressBar, ProposedBadge, Stat
 import { useI18n } from '@/lib/i18n'
 import type { ObjectiveBrief, StrategyOverview } from '@/types'
 
-type Props = { strategy: StrategyOverview; projectId: number }
+type Props = { strategy: StrategyOverview; projectId: number; allProjects?: boolean }
 
-export default function StrategyIndex({ strategy, projectId }: Props) {
+export default function StrategyIndex({ strategy, projectId, allProjects }: Props) {
   const { t } = useI18n()
   const { canEdit, pillars, withoutPillar, pendingBatches } = strategy
   const empty = !pillars.length && !withoutPillar.length
   return (
-    <AppShell projectId={projectId} tab="metas">
+    <AppShell projectId={projectId} all={!!allProjects} tab="metas">
       <Head title={t('strategy.title')} />
       <PageHeading question={t('strategy.title')} answer={t('strategy.subtitle')} help={canEdit ? undefined : t('strategy.readOnly')} />
       {canEdit && pendingBatches.length > 0 && <Batches batches={pendingBatches} />}
