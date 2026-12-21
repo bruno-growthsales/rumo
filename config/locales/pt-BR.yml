@@ -111,6 +111,12 @@ pt-BR:
     smtp_removed: "Configuração de e-mail removida: vale a das variáveis de ambiente, se houver"
     smtp_test_sent: "E-mail de teste enviado para %{email}"
     smtp_test_failed: "O e-mail de teste não foi enviado. Confira servidor, porta, usuário e senha. Erro: %{error}"
+    ai_saved: Configuração de IA salva
+    ai_removed: "Configuração de IA removida: vale a das variáveis de ambiente, se houver"
+    ai_key_removed: Chave removida
+    ai_test_ok: "Conexão com o provedor de IA funcionando"
+    ai_test_unavailable: "A IA não está configurada: falta provedor ou chave"
+    ai_test_failed: "O provedor de IA não respondeu. Confira provedor, chave e modelo. Erro: %{error}"
     not_found: Não encontrado
     objective_removed: Objetivo removido
     pillar_removed: Pilar removido
@@ -239,6 +245,12 @@ pt-BR:
       user:
         password_challenge: Senha atual
         avatar_initials: Iniciais do avatar
+      ai_setting:
+        provider: Provedor
+        model_fast: Modelo rápido
+        model_smart: Modelo para raciocínio
+        anthropic_api_key: Chave da Anthropic
+        openrouter_api_key: Chave do OpenRouter
       smtp_setting:
         address: Servidor
         port: Porta

@@ -28,6 +28,17 @@ type Smtp = {
   setting: { address: string; port: number; username: string | null; authentication: SmtpAuth; enableStarttls: boolean; fromAddress: string | null; passwordSet: boolean; updatedAt: string | null; updatedBy: string | null } | null
   authentications: SmtpAuth[]
 }
+type AiProvider = 'anthropic' | 'openrouter'
+type AiSource = 'interface' | 'env' | 'none'
+// IA da instância. As chaves nunca vêm: só se estão salvas e de onde vem cada uma.
+type AiSystem = {
+  source: AiSource
+  setting: { provider: AiProvider; modelFast: string | null; modelSmart: string | null; keysSet: Record<AiProvider, boolean>; updatedAt: string | null; updatedBy: string | null } | null
+  available: boolean
+  providers: AiProvider[]
+  keys: Record<AiProvider, AiSource>
+  defaults: Record<AiProvider, { fast: string; smart: string }>
+}
 type Props = {
   tab: Tab
   permission: Permission
@@ -45,6 +56,7 @@ type Props = {
   systemAdmin: boolean
   instantInvite: boolean
   smtp?: Smtp
+  aiSystem?: AiSystem
   flows: Flow[]
   lockModes: LockMode[]
   prioritizations: Prioritization[]
@@ -81,6 +93,7 @@ export default function Settings(props: Props) {
           {tab === 'projeto' && <ProjectTab {...props} />}
           {tab === 'historico' && <HistoryTab {...props} />}
           {tab === 'sistema' && props.smtp && <SystemTab smtp={props.smtp} />}
+          {tab === 'sistema' && props.aiSystem && <AiSystemTab ai={props.aiSystem} />}
         </div>
       </div>
     </AppShell>
@@ -1032,5 +1045,141 @@ function SystemTab({ smtp }: { smtp: Smtp }) {
         </section>
       )}
     </div>
+  )
+}
+
+const AI_ENV_KEYS: Record<AiProvider, string> = { anthropic: 'ANTHROPIC_API_KEY', openrouter: 'OPENROUTER_API_KEY' }
+
+// IA da instância (só admin do sistema). Cada chave é só de escrita: o campo nasce vazio,
+// em branco mantém a salva e a tela só mostra se ela existe, quando e por quem foi salva.
+function AiSystemTab({ ai }: { ai: AiSystem }) {
+  const { t, fmt } = useI18n()
+  const s = ai.setting
+  const [provider, setProvider] = useState<AiProvider>(s?.provider ?? ai.providers[0])
+  const keyFields = ai.providers.map((p) => `${p}_api_key`)
+  return (
+    <div className="mt-6 grid gap-6">
+      <Form action="/ai_setting" method="patch" headers={{ 'X-Rumo-Via': 'settings' }} options={{ preserveScroll: true }} resetOnSuccess={keyFields} resetOnError={keyFields} className="grid gap-5 rounded-xl border bg-paper-3 p-5">
+        {({ processing, errors }) => (
+          <>
+            <div>
+              <h2 className="font-semibold">{t('settings.system.ai.title')}</h2>
+              <p className="mt-1 text-sm text-ink-3">{t('settings.system.ai.hint')}</p>
+              <p className="mt-2 text-sm" data-testid="ai-source">
+                {t('settings.system.source')} <span className="font-medium">{t(`settings.system.ai.sources.${ai.source}`)}</span>
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-1.5">
+                <Label>{t('settings.system.ai.provider')}</Label>
+                <input type="hidden" name="provider" value={provider} />
+                <Select value={provider} onValueChange={(v) => setProvider(v as AiProvider)}>
+                  <SelectTrigger className="w-full bg-paper" aria-label={t('settings.system.ai.provider')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ai.providers.map((p) => (
+                      <SelectItem key={p} value={p}>
+                        {t(`settings.system.ai.providers.${p}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.provider && <p className="text-xs text-danger-2">{errors.provider}</p>}
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="ai-model-fast">{t('settings.system.ai.modelFast')}</Label>
+                <Input id="ai-model-fast" name="model_fast" autoComplete="off" defaultValue={s?.modelFast ?? ''} placeholder={ai.defaults[provider].fast} aria-describedby="ai-model-hint" />
+                {errors.model_fast && <p className="text-xs text-danger-2">{errors.model_fast}</p>}
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="ai-model-smart">{t('settings.system.ai.modelSmart')}</Label>
+                <Input id="ai-model-smart" name="model_smart" autoComplete="off" defaultValue={s?.modelSmart ?? ''} placeholder={ai.defaults[provider].smart} aria-describedby="ai-model-hint" />
+                {errors.model_smart && <p className="text-xs text-danger-2">{errors.model_smart}</p>}
+              </div>
+            </div>
+            <p id="ai-model-hint" className="-mt-3 text-xs text-muted-foreground">{t('settings.system.ai.modelHint')}</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {ai.providers.map((p) => {
+                const field = `${p}_api_key`
+                const saved = ai.keys[p] === 'interface'
+                return (
+                  <div key={p} className="grid content-start gap-1.5">
+                    <Label htmlFor={`ai-key-${p}`}>{t(`settings.system.ai.keys.${p}`)}</Label>
+                    <Input id={`ai-key-${p}`} name={field} type="password" autoComplete="new-password" spellCheck={false} placeholder={saved ? t('settings.system.ai.keepKey') : t('settings.system.ai.newKey')} aria-describedby={`ai-key-${p}-status`} />
+                    <p id={`ai-key-${p}-status`} className="text-xs text-muted-foreground" data-testid={`ai-key-${p}`}>
+                      {saved ? t('settings.system.ai.keySet', { date: s?.updatedAt ? fmt(s.updatedAt) : '–', name: s?.updatedBy ?? '–' }) : ai.keys[p] === 'env' ? t('settings.system.ai.keyEnv', { name: AI_ENV_KEYS[p] }) : t('settings.system.ai.keyNone')}
+                    </p>
+                    {errors[field as keyof typeof errors] && <p className="text-xs text-danger-2">{errors[field as keyof typeof errors]}</p>}
+                  </div>
+                )
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground">{t('settings.system.ai.writeOnly')}</p>
+            <div>
+              <Button type="submit" disabled={processing}>
+                {t('settings.system.ai.save')}
+              </Button>
+            </div>
+          </>
+        )}
+      </Form>
+
+      {ai.providers
+        .filter((p) => ai.keys[p] === 'interface')
+        .map((p) => (
+          <section key={p} className="rounded-xl border bg-paper-3 p-5">
+            <h2 className="font-semibold">{t(`settings.system.ai.keys.${p}`)}</h2>
+            <p className="mt-1 mb-3 text-sm text-ink-3">{t('settings.system.ai.removeKeyHint')}</p>
+            <ConfirmButton label={t('settings.system.ai.removeKey')} title={t('settings.system.ai.removeKeyConfirm', { name: t(`settings.system.ai.keys.${p}`) })} description={t('settings.system.ai.removeKeyHint')} onConfirm={() => send('delete', '/ai_setting/key', { provider: p }, { via: 'settings' })} />
+          </section>
+        ))}
+
+      <section className="rounded-xl border bg-paper-3 p-5">
+        <h2 className="font-semibold">{t('settings.system.ai.test')}</h2>
+        <p className="mt-1 mb-3 text-sm text-ink-3">{t('settings.system.ai.testHint')}</p>
+        <Button variant="outline" disabled={!ai.available} onClick={() => send('post', '/ai_setting/test', {}, { via: 'settings' })}>
+          <KeyRound /> {t('settings.system.ai.test')}
+        </Button>
+      </section>
+
+      {ai.source === 'interface' && (
+        <section className="rounded-xl border bg-paper-3 p-5">
+          <h2 className="font-semibold">{t('settings.system.ai.remove')}</h2>
+          <p className="mt-1 mb-3 text-sm text-ink-3">{t('settings.system.ai.removeHint')}</p>
+          <ConfirmButton label={t('settings.system.ai.remove')} title={t('settings.system.ai.removeConfirm')} description={t('settings.system.ai.removeHint')} onConfirm={() => send('delete', '/ai_setting', {}, { via: 'settings' })} />
+        </section>
+      )}
+    </div>
+  )
+}
+
+// Botão que só age depois de confirmar num diálogo.
+function ConfirmButton({ label, title, description, onConfirm }: { label: string; title: string; description: string; onConfirm: () => void }) {
+  const { t } = useI18n()
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline">
+          <Trash2 /> {label}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="bg-paper-3 sm:max-w-[440px]">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="ghost">{t('common.cancel')}</Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button variant="destructive" onClick={onConfirm}>
+              {label}
+            </Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
