@@ -1,0 +1,32 @@
+require "ruby_llm"
+
+# Fala com o provedor pela gem ruby_llm, num contexto próprio (a configuração global da
+# gem fica intacta). Devolve Ai::Reply com tokens e o custo que o provedor informar.
+class Ai::RubyLlmClient
+  TIMEOUT = 60
+
+  def call(config:, model:, instructions:, messages:)
+    chat = context(config).chat(model:, provider: config.provider.to_sym, assume_model_exists: true)
+    chat.with_instructions(instructions) if instructions.present?
+    *history, last = messages
+    history.each { |m| chat.add_message(role: m[:role].to_sym, content: m[:content]) }
+    reply = chat.ask(last[:content])
+    tokens = reply.tokens
+    dollars = (reply.cost.total rescue nil)
+    Ai::Reply.new(content: reply.content.to_s, model:, tokens_in: tokens&.input.to_i, tokens_out: tokens&.output.to_i,
+                  cost_cents: dollars && dollars * 100)
+  end
+
+  private
+    def context(config)
+      RubyLLM.context do |c|
+        c.request_timeout = TIMEOUT
+        c.max_retries = 1
+        if config.provider == "openrouter"
+          c.openrouter_api_key = config.api_key
+        else
+          c.anthropic_api_key = config.api_key
+        end
+      end
+    end
+end

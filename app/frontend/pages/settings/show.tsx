@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Deferred, Form, Head, Link, router, usePage } from '@inertiajs/react'
-import { Camera, Download, Info, KeyRound, LogOut, Mail, ShieldAlert, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
+import { Camera, Download, Info, KeyRound, LogOut, Mail, ShieldAlert, ShieldCheck, Trash2, X } from 'lucide-react'
 import type { Board, Color, Flow, IceMode, LockMode, Prioritization, LogEntry, Member, PendingInvitation, Permission, Role } from '@/types'
 import { AppShell, PageHeading } from '@/layouts/app-shell'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Avatar, Faces } from '@/components/rumo/person'
 import { BoardEditor } from '@/components/rumo/board-editor'
+import { ImportPreview } from '@/components/rumo/import-preview'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { logText, viaText } from '@/components/rumo/log-text'
 import { send } from '@/lib/actions'
@@ -49,7 +50,10 @@ type Props = {
   prioritizations: Prioritization[]
   apiTokens: ApiToken[]
   mcpUrl: string
+  ai: AiSettings | null
 }
+// Só vem com chave de IA na instância e para quem administra o projeto.
+type AiSettings = { enabled: boolean; limitUsd: number | null; limitCents: number | null; spentCents: number; calls: number; exceeded: boolean }
 type ApiToken = { id: number; name: string; agent: boolean; createdAt: string; lastUsedAt: string | null }
 
 export default function Settings(props: Props) {
@@ -673,7 +677,7 @@ function McpTokens({ tokens, url }: { tokens: ApiToken[]; url: string }) {
   )
 }
 
-function ProjectTab({ project, flows, lockModes, prioritizations }: Props) {
+function ProjectTab({ project, flows, lockModes, prioritizations, ai }: Props) {
   const { t } = useI18n()
   const [confirm, setConfirm] = useState('')
   return (
@@ -740,22 +744,15 @@ function ProjectTab({ project, flows, lockModes, prioritizations }: Props) {
         )}
       </Form>
 
+      {ai && <AiSection projectId={project.id} ai={ai} />}
+
       <section className="rounded-xl border bg-paper-3 p-5">
         <h2 className="font-semibold">{t('settings.project.import')}</h2>
         <p className="mt-1 mb-3 text-sm text-muted-foreground">{t('settings.project.importHint')}</p>
-        <Form action={`/projects/${project.id}/import`} method="post" className="flex flex-wrap items-center gap-2">
-          {({ processing }) => (
-            <>
-              <Input type="file" name="file" accept=".csv,text/csv" required className="max-w-[320px] bg-paper" aria-label={t('settings.project.import')} />
-              <Button type="submit" disabled={processing}>
-                <Upload /> {t('settings.project.importBtn')}
-              </Button>
-              <a href={`/projects/${project.id}/import/template`} className="text-sm text-brand underline-offset-2 hover:underline">
-                {t('settings.project.template')}
-              </a>
-            </>
-          )}
-        </Form>
+        <ImportPreview projectId={project.id} />
+        <a href={`/projects/${project.id}/import/template`} className="mt-2 inline-block text-sm text-brand underline-offset-2 hover:underline">
+          {t('settings.project.template')}
+        </a>
       </section>
 
       <section className="rounded-xl border border-danger-100 bg-danger-50 p-5">
@@ -769,6 +766,48 @@ function ProjectTab({ project, flows, lockModes, prioritizations }: Props) {
         </div>
       </section>
     </div>
+  )
+}
+
+// IA do projeto: só admin liga, com aviso de que os dados vão para um provedor externo.
+function AiSection({ projectId, ai }: { projectId: number; ai: AiSettings }) {
+  const { t } = useI18n()
+  const usd = (cents: number) => (cents / 100).toFixed(2)
+  return (
+    <section className="rounded-xl border bg-paper-3 p-5" aria-labelledby="ai-title">
+      <h2 id="ai-title" className="font-semibold">{t('ai.title')}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{t('ai.hint')}</p>
+      <p className="mt-3 flex gap-2 rounded-md border bg-paper p-3 text-sm text-ink-3">
+        <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> {t('ai.warning')}
+      </p>
+      <Form action={`/projects/${projectId}`} method="patch" headers={{ 'X-Rumo-Via': 'settings' }} options={{ preserveScroll: true }} className="mt-4 grid gap-4">
+        {({ processing }) => (
+          <>
+            <div className="flex items-center gap-2">
+              <input type="hidden" name="ai_enabled" value="0" />
+              <input id="pr-ai" type="checkbox" name="ai_enabled" value="1" defaultChecked={ai.enabled} className="size-4 accent-brand" />
+              <Label htmlFor="pr-ai">{t('ai.enable')}</Label>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="pr-ai-limit">{t('ai.limit')}</Label>
+              <Input id="pr-ai-limit" name="ai_monthly_limit_usd" inputMode="decimal" defaultValue={ai.limitUsd ?? ''} aria-describedby="pr-ai-limit-hint" className="max-w-[160px]" />
+              <p id="pr-ai-limit-hint" className="text-xs text-muted-foreground">{t('ai.limitHint')}</p>
+            </div>
+            <div>
+              <Button type="submit" disabled={processing}>
+                {t('common.save')}
+              </Button>
+            </div>
+          </>
+        )}
+      </Form>
+      <div className="mt-4 border-t pt-3 text-sm">
+        <span className="text-muted-foreground">{t('ai.usage')}: </span>
+        <span className="font-medium text-ink">{t('ai.usageValue', { spent: usd(ai.spentCents), calls: ai.calls })}</span>
+        {ai.limitCents != null && <span className="text-muted-foreground"> {t('ai.ofLimit', { limit: usd(ai.limitCents) })}</span>}
+        {ai.exceeded && <p className="mt-1 text-danger-2">{t('ai.exceeded')}</p>}
+      </div>
+    </section>
   )
 }
 

@@ -41,6 +41,8 @@ Rails.application.routes.draw do
     resources :areas, only: %i[create update destroy]
     resource :import, only: :create do
       get :template
+      # Prévia com o mapeamento das colunas (JSON); nada é gravado.
+      post :preview
     end
     resource :activity_export, only: :show, path: "historico.json"
   end

@@ -68,3 +68,5 @@ gem "sentry-ruby"
 gem "sentry-rails"
 
 gem "mcp", ">= 1.13"
+
+gem "ruby_llm", ">= 2.2"

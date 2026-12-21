@@ -13,6 +13,7 @@ export function logText(i18n: I18n, e: LogEntry, stage: (n: number) => string) {
     if (e.what === 'field.ice_enabled') return t(v === 'true' ? 'card.ice.on' : 'card.ice.off')
     // Método de priorização guardado como chave (none, ice, rice, matrix, wsjf, moscow).
     if (e.what === 'project.prioritization') return t(`prioritization.methods.${v}` as Key)
+    if (e.what === 'project.ai_enabled') return t(v === 'true' ? 'ai.on' : 'ai.off')
     // Categoria do MoSCoW guardada como chave (must, should, could, wont).
     if (e.what === 'solution.moscow') return t(`moscow.${v}` as Key)
     // Notas como valores neutros ("8·8·8", "500·8·7·2", "8·6", "8·6·3·2"): ficam como estão.
