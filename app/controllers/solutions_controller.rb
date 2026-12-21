@@ -34,6 +34,8 @@ class SolutionsController < ApplicationController
     @solution.discard!
     flash.inertia[:removed] = { solutionId: @solution.id, message: t("flash.idea_removed") }
     redirect_back_or_to project_path(@card.project)
+  rescue ActiveRecord::RecordInvalid
+    back_with_errors(@solution)
   end
 
   def restore

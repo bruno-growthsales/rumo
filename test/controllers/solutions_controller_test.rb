@@ -47,6 +47,26 @@ class SolutionsControllerTest < ActionDispatch::IntegrationTest
     assert @solution.reload.discarded?
   end
 
+  test "quem não é do projeto não remove nem restaura" do
+    @project.memberships.find_by(user: users(:two)).destroy!
+    sign_in_as users(:two)
+    delete solution_path(@solution)
+    assert_response :not_found
+    @solution.discard!
+    post restore_solution_path(@solution)
+    assert_response :not_found
+    assert @solution.reload.discarded?
+  end
+
+  test "ideia em uso não é removida" do
+    as(users(:one)) && @solution.use!
+    Current.reset
+    sign_in_as users(:one)
+    delete solution_path(@solution), headers: { "X-Rumo-Via" => "card" }
+    assert_not @solution.reload.discarded?
+    assert_not_includes @card.activity_logs.pluck(:what), "idea.removed"
+  end
+
   test "busca não mostra solução removida" do
     sign_in_as users(:one)
     @solution.discard!

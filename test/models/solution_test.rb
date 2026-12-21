@@ -22,6 +22,51 @@ class SolutionTest < ActiveSupport::TestCase
     assert @project.activity_intact?
   end
 
+  test "restaurar traz a ideia igual: notas de todos os métodos, campos, posição e responsáveis" do
+    other = @card.add_solution!(title: "Planilha", impact: 3, confidence: 3, ease: 3)
+    @solution.update!(reach: 1200, effort: 2.5, urgency: 7, risk_reduction: 4, moscow: "must", evidence: "3 reclamações",
+                      starts_on: Date.current, due_on: Date.current + 7, ready_criteria: "Todos no canal", fallback_plan: "Voltar ao e-mail")
+    keys = %w[title impact confidence ease reach effort urgency risk_reduction moscow evidence starts_on due_on ready_criteria fallback_plan position in_use card_id]
+    before = @solution.reload.attributes.slice(*keys)
+
+    @solution.discard!
+    @solution.restore!
+
+    sol = @card.reload.solutions.first
+    assert_equal @solution, sol, "volta para a mesma posição, antes da ideia criada depois"
+    assert_equal before, sol.attributes.slice(*keys)
+    assert_equal [ users(:two) ], sol.assignees
+    assert_equal [ @solution, other ], @card.solutions
+    assert @project.activity_intact?
+  end
+
+  test "removida não conta na nota do card" do
+    @card.add_solution!(title: "Planilha", impact: 3, confidence: 3, ease: 3)
+    best = @card.reload.score
+    assert_equal @solution.score, best
+    @solution.discard!
+    @card.reload
+    assert_operator @card.score, :<, best
+    assert_equal "Planilha", @card.best_solution.title
+    @solution.restore!
+    assert_equal best, @card.reload.score
+  end
+
+  test "remover e restaurar de novo não duplica o histórico" do
+    @solution.discard!
+    @solution.discard!
+    @solution.restore!
+    @solution.restore!
+    assert_equal %w[idea.removed idea.restored], @card.activity_logs.where(what: %w[idea.removed idea.restored]).reorder(:seq).pluck(:what)
+  end
+
+  test "ideia em uso não sai da lista" do
+    @solution.use!
+    assert_raises(ActiveRecord::RecordInvalid) { @solution.discard! }
+    assert_not @solution.reload.discarded?
+    assert_not_includes @card.activity_logs.pluck(:what), "idea.removed"
+  end
+
   test "usar a ideia cria a subtarefa com título, responsável, datas e a ideia de origem" do
     @solution.update!(starts_on: Date.current, due_on: Date.current + 4)
     sub = @solution.use!
