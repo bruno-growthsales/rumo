@@ -13,7 +13,7 @@ import { Segmented } from '../segmented'
 import { Empty } from '../bits'
 import { Faces } from '../person'
 import { peopleOf, useProject } from '../context'
-import { RunningTimer, TimerButton } from '../time'
+import { RunningTimer, TimerButton, useTimer } from '../time'
 import { BlockedBadge } from '../links'
 
 // Item do Fazer: uma subtarefa em andamento (s) do card de cima (c).
@@ -21,12 +21,17 @@ type Item = { c: Card; s: Sub }
 type Order = 'prioridade' | 'prazo' | 'hoje'
 // Parte da agenda: uma subtarefa de dentro (st), ou a própria subtarefa quando ela não tem filhas.
 type Part = Item & { st: Card | null; due: string | null; who: number[] }
+// Linha da agenda de Hoje: parte de uma subtarefa ou uma tarefa solta (modo tarefas), com a nota
+// (de 0 a 1, para juntar métodos) e o card do cronômetro.
+type Day = { key: string; part?: Part; task?: Card; clock?: Card; due: string | null; rank: number; timed: Card | null }
 
 // Quem faz o quê, e até quando.
 export function Execute({ cards }: { cards: Card[] }) {
   const ctx = useProject()
   const { t, fmt, range, locale } = ctx.i18n
-  const [order, setOrder] = useState<Order>(ctx.ice ? 'prioridade' : 'prazo')
+  // Sem escolha, abre em Hoje quando há algo do dia; senão na ordem de sempre.
+  const [picked, setOrder] = useState<Order | null>(null)
+  const timer = useTimer()
   const [mine, setMine] = useState(false)
   const [open, setOpen] = useState<Record<number, boolean>>({})
   const [showPlanned, setShowPlanned] = useState(false)
@@ -44,7 +49,7 @@ export function Execute({ cards }: { cards: Card[] }) {
   // O card da subtarefa e as filhas dela (não canceladas).
   const cardOf = (s: Sub) => ctx.project.cards.find((x) => x.id === s.id)
   const inner = (s: Sub) => childrenOf(ctx.project.cards, s.id).filter((x) => x.stage !== 5)
-  const sorted = [...filtered].sort(order === 'prazo' ? byDue : rank)
+  const sorted = [...filtered].sort(picked === 'prazo' || (!picked && !ctx.ice) ? byDue : rank)
   // Tarefas (modo tarefas) estão em andamento em qualquer etapa antes de Finalizado.
   const running = sorted.filter(({ c }) => (c.task ? c.stage < 4 : c.stage === 2))
   const planned = sorted.filter(({ c }) => !c.task && c.stage === 1)
@@ -68,19 +73,33 @@ export function Execute({ cards }: { cards: Card[] }) {
   const loose = cards
     .filter((c) => c.task && c.stage < 4 && !openSubs(c).length && !shownIds.has(c.id) && (!mine || c.ownerId === ctx.meId))
     .sort((a, b) => (dueOf(a) ?? '9999').localeCompare(dueOf(b) ?? '9999'))
-  const looseToday = loose.filter((c) => !!c.dueDate && c.dueDate <= today)
+  // Tarefa solta do dia: vence até hoje ou já está em execução.
+  const looseToday = loose.filter((c) => (!!c.dueDate && c.dueDate <= today) || c.stage === 2)
   const weak = filtered.filter(({ c, s }) => ctx.scoreOf(c) !== null && !!s.idea && decide(s.idea, prioOf(c)) !== 'start')
 
-  // Hoje: o que já começou e não terminou, na ordem da nota.
+  // Hoje: o que já começou e não terminou, o que venceu e o que tem cronômetro ligado.
+  // Atrasados primeiro; depois a nota no método do projeto; depois o prazo.
   const agenda: Part[] = running
-    .slice()
-    .sort(rank)
     .flatMap(({ c, s }): Part[] => {
       const list = inner(s)
       const own = s.ownerId ? [s.ownerId] : []
       return list.length ? list.map((st) => ({ c, s, st, due: st.dueOn || s.dueOn, who: st.ownerId ? [st.ownerId] : own })) : [{ c, s, st: null, due: s.dueOn, who: own }]
     })
-    .filter((p) => !(p.st ? p.st.stage === 4 : p.s.done) && ((p.st?.startsOn || p.s.startsOn || '') <= today))
+    .filter((p) => !(p.st ? p.st.stage === 4 : p.s.done))
+  const cardIdOf = (p: Part) => p.st?.id ?? p.s.id
+  const started = (p: Part) => (p.st?.startsOn || p.s.startsOn || '') <= today || (!!p.due && p.due <= today) || timer?.cardId === cardIdOf(p)
+  const rankOfCard = (c: Card) => rankOf(ctx.scoreOf(c) ?? 0, prioOf(c))
+  const partRank = (p: Part) => (p.s.idea && ctx.scoreOf(p.c) !== null ? rankOf(subScore(p.s, prioOf(p.c)), prioOf(p.c)) : rankOfCard(p.c))
+  const late = (d: Day) => !!d.due && d.due < today
+  const days: Day[] = [
+    ...agenda.filter(started).map((p) => ({ key: `p${p.s.id}-${p.st?.id ?? 'self'}`, part: p, due: p.due, rank: partRank(p), timed: p.st ?? cardOf(p.s) ?? null })),
+    ...loose.filter((c) => looseToday.includes(c) || timer?.cardId === c.id).map((c) => ({ key: `t${c.id}`, task: c, due: c.dueDate, rank: rankOfCard(c), timed: c })),
+  ]
+  // Cronômetro ligado num card que não entrou acima (o próprio problema, um card em Planejamento).
+  const clocked = timer && !days.some((d) => d.timed?.id === timer.cardId) ? cards.find((c) => c.id === timer.cardId && c.stage < 4) : undefined
+  if (clocked) days.push({ key: `c${clocked.id}`, clock: clocked, due: clocked.dueDate, rank: rankOfCard(clocked), timed: clocked })
+  days.sort((a, b) => Number(late(b)) - Number(late(a)) || b.rank - a.rank || (a.due || '9999').localeCompare(b.due || '9999'))
+  const order: Order = picked ?? (days.length ? 'hoje' : ctx.ice ? 'prioridade' : 'prazo')
 
   // Régua de semanas para os passos (mesma conta do protótipo).
   const spans: [number, number][] = []
@@ -222,7 +241,7 @@ export function Execute({ cards }: { cards: Card[] }) {
         <Segmented<Order>
           value={order}
           label={t('board.order')}
-          options={[...(ctx.ice ? [['prioridade', t('execute.priority')] as [Order, string]] : []), ['prazo', t('execute.due')], ['hoje', `${t('execute.today')} ${agenda.length + looseToday.length}`]]}
+          options={[...(ctx.ice ? [['prioridade', t('execute.priority')] as [Order, string]] : []), ['prazo', t('execute.due')], ['hoje', `${t('execute.today')} ${days.length}`]]}
           onChange={setOrder}
         />
         <RunningTimer />
@@ -239,18 +258,35 @@ export function Execute({ cards }: { cards: Card[] }) {
 
       {order === 'hoje' ? (
         <>
-          <p className="text-sm text-muted-foreground">{agenda.length || looseToday.length ? t('execute.agendaNote') : t('execute.nothingToday')}</p>
-          <ul className="border-t">
-            {agenda.map((p) => {
-              const isLate = !!p.due && p.due < today
-              const txt = p.s.blocked ? t('sol.blocked') : !p.due ? t('execute.noDue') : isLate ? t('execute.wasDue', { date: fmt(p.due) }) : p.due === today ? t('execute.dueToday') : t('execute.until', { date: fmt(p.due) })
+          <p className="text-sm text-muted-foreground">{days.length ? t('execute.agendaNote') : t('execute.nothingToday')}</p>
+          <ul className="border-t" aria-label={t('execute.today')}>
+            {days.map((d) => {
+              if (d.task) return <li key={d.key}><TaskRow c={d.task} /></li>
+              if (d.clock)
+                return (
+                  <li key={d.key} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-4 border-b py-3 sm:grid-cols-[1.25rem_2.5rem_minmax(0,1fr)_auto]">
+                    <span />
+                    <span className="hidden sm:block" />
+                    <div className="min-w-0">
+                      <button type="button" onClick={() => ctx.openCard(d.clock!.id)} className="block max-w-full truncate text-left text-[15px] hover:underline">{d.clock.title}</button>
+                      <span className="block truncate text-sm text-muted-foreground">{[ctx.stage(d.clock.stage), parentPath(d.clock) || null].filter(Boolean).join(' · ')}</span>
+                    </div>
+                    <TimerButton card={d.clock} />
+                  </li>
+                )
+              const p = d.part!
+              const isLate = late(d)
+              const txt = p.s.blocked ? t('sol.blocked') : !p.due ? t('execute.noDue') : isLate ? t('execute.lateSince', { date: fmt(p.due) }) : p.due === today ? t('execute.dueToday') : t('execute.until', { date: fmt(p.due) })
               const hot = p.s.blocked || !p.due || p.due <= today
               const id = `ag-${p.s.id}-${p.st?.id ?? 'self'}`
+              const title = p.st ? p.st.title : p.s.title
+              const n = ctx.scoreOf(p.c) !== null && p.s.idea ? nota(subScore(p.s, prioOf(p.c)), prioOf(p.c), locale) : ''
               return (
-                <li key={id} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b py-3 sm:grid-cols-[1.25rem_minmax(0,1fr)_2rem_minmax(9rem,auto)_auto]">
-                  <Checkbox id={id} disabled={!p.c.canEdit} onCheckedChange={() => api.check(p.st ? p.st.id : p.s.id, true, 'do')} />
+                <li key={d.key} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b py-3 sm:grid-cols-[1.25rem_2.5rem_minmax(0,1fr)_2rem_minmax(9rem,auto)_auto]">
+                  <Checkbox id={id} disabled={!(p.c.canEdit || !!d.timed?.canEdit)} onCheckedChange={() => api.check(cardIdOf(p), true, 'do')} aria-label={t('execute.finishTask', { title })} />
+                  <span className="hidden font-editorial text-xl leading-none text-ink-3 tabular-nums sm:block">{n}</span>
                   <div className="min-w-0">
-                    <label htmlFor={id} className="block truncate text-[15px]">{p.st ? p.st.title : p.s.title}</label>
+                    <button type="button" onClick={() => ctx.openCard(cardIdOf(p))} className="block max-w-full truncate text-left text-[15px] hover:underline">{title}</button>
                     <span className="block truncate text-sm text-muted-foreground">
                       {p.st && (
                         <>
@@ -259,16 +295,16 @@ export function Execute({ cards }: { cards: Card[] }) {
                         </>
                       )}
                       <button type="button" onClick={() => ctx.openCard(p.c.id)} className="text-left hover:text-ink hover:underline">{p.c.title}</button>
+                      {ctx.all && ` · ${ctx.scopeOf(p.c).name}`}
                     </span>
                   </div>
                   <span className="hidden sm:block"><Faces people={peopleOf(ctx, p.who)} need /></span>
                   <span className={cn('col-start-2 text-sm sm:col-start-auto', hot ? 'text-danger-2' : 'text-muted-foreground')}>{txt}</span>
-                  <span className="col-start-2 flex gap-1 sm:col-start-auto" />
+                  <span className="col-start-3 row-start-1 sm:col-start-auto sm:row-start-auto">{d.timed && <TimerButton card={d.timed} />}</span>
                 </li>
               )
             })}
           </ul>
-          {looseToday.length > 0 && <div className="border-t">{looseToday.map((c) => <TaskRow key={c.id} c={c} />)}</div>}
         </>
       ) : (
         <>

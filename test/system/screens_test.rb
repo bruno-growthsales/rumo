@@ -26,7 +26,7 @@ class ScreensTest < ApplicationSystemTestCase
     within("[role=dialog]") do
       assert_text "1 de 2 · Plano pronto pra executar"
       assert_selector "h2", text: "Pedidos se perdem"
-      click_on "Próxima"
+      click_on "Pular"
       assert_text "2 de 2 · Plano incompleto"
       assert_selector "h2", text: "Notas atrasam"
       fill_in "KPI", with: "Notas emitidas no prazo"

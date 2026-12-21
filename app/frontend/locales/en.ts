@@ -116,7 +116,7 @@ export const en: Messages = {
   people: { add: 'Add person…', pickMany: 'Pick one or more people', pickOne: 'Pick one person', nobody: 'No owner', owners: 'Owners' },
   decide: { empty: 'No ideas in the queue. Create a problem and write down ideas to solve it.', noTop: 'No scored ideas to start or wait.', ideaHint: 'An idea is a solution not chosen yet. Once used, it becomes the card\'s solution.', low: 'Show low-score ideas · {count}', hide: 'Hide', scoreTogether: 'score it with the team' },
   execute: {
-    finishTask: 'Finish {title}', priority: 'Priority', due: 'Due date', today: 'Today', lateSince: 'late since {date}', until: 'until {date}', noDue: 'no due date', solutionDone: 'Finish the subtask', noDate: 'No date', agendaNote: 'What is in progress or late, ordered by ICE score.', nothingToday: 'Nothing for today.', wasDue: 'Late, was due {date}', dueToday: 'Due today', note: 'The number is the ICE score. The red line marks today, {date}.', mine: 'Only mine', empty: 'No subtasks in progress.', emptyMine: 'No subtasks in progress with you.',
+    finishTask: 'Finish {title}', priority: 'Priority', due: 'Due date', today: 'Today', lateSince: 'late since {date}', until: 'until {date}', noDue: 'no due date', solutionDone: 'Finish the subtask', noDate: 'No date', agendaNote: 'What is in progress, due today or has a running timer. Late items first, then by score.', nothingToday: 'Nothing for today.', wasDue: 'Late, was due {date}', dueToday: 'Due today', note: 'The number is the ICE score. The red line marks today, {date}.', mine: 'Only mine', empty: 'No subtasks in progress.', emptyMine: 'No subtasks in progress with you.',
     seeSteps: 'Show subtasks', hideSteps: 'Hide subtasks',
   },
   measure: { empty: 'No cards measuring or finished yet.', noKpi: 'KPI not set', goal: 'Goal: {value}', real: 'Actual: {value}', period: 'Measuring: {value}', define: 'set it', left: '{days} left', ended: 'Ended on {date}', noHit: 'Not evaluated', record: 'Record result', recordFor: 'Record result of {title}', save: 'Save result', finish: 'Finish', finishFor: 'Finish {title}' },
@@ -132,7 +132,7 @@ export const en: Messages = {
     bi: 'Click a row to see it filtered on the right screen.\nPress ? to see the shortcuts.',
   },
   queue: {
-    open: 'Resolve pending items', none: 'Nothing pending right now', done: 'Pending items reviewed', pos: '{pos} of {total}', next: 'Next', finish: 'Finish',
+    open: 'Resolve pending items', none: 'Nothing pending right now', done: 'Pending items reviewed', pos: '{pos} of {total}', next: 'Next', finish: 'Finish', skip: 'Skip', prev: 'Previous', resolved: 'Resolved', keys: 'J or → next, K or ← previous',
     mine: 'Mine', all: 'All', scope: 'Which pending items', noneMine: 'Nothing pending for you right now', seeAll: 'See all',
     why: { late: 'Subtask late since {date}', blocked: 'Subtask blocked by an impediment', loose: 'Subtask without owner or due date', measureOver: 'Measurement over, result missing', readyMeasure: 'All done, ready to measure', planReady: 'Plan ready to execute', planIncomplete: 'Plan incomplete', noScore: 'No scored idea', toStart: 'Has an idea to start' },
   },
@@ -253,7 +253,7 @@ export const en: Messages = {
     impact: 'Desired impact', impactHint: 'E.g.: Get more payments on time', area: 'Area', firstIdea: 'First idea (optional)', create: 'Create problem', project: 'Project',
   },
   similar: { title: 'Does something similar already exist?', hint: 'Opens in a new tab. You can still create it.', open: 'Open “{title}” in a new tab' },
-  search: { commands: 'Commands', title: 'Search', description: 'Cards, solutions, comments and screens', placeholder: 'Search a card, solution, comment or screen…', cards: 'Cards', solutions: 'Solutions and ideas', comments: 'Comments', otherProjects: 'Other projects', screens: 'Screens', create: 'Create problem: {title}' },
+  search: { openCard: 'Open card', openCardHint: 'Pick a card to open in the quick view', openCardPlaceholder: 'Open a card by title…', commands: 'Commands', title: 'Search', description: 'Cards, solutions, comments and screens', placeholder: 'Search a card, solution, comment or screen…', cards: 'Cards', solutions: 'Solutions and ideas', comments: 'Comments', otherProjects: 'Other projects', screens: 'Screens', create: 'Create problem: {title}' },
   auth: {
     login: 'Sign in', loginSubtitle: 'Problems, ideas and solutions, in stages.', email: 'Email', password: 'Password', forgot: 'Forgot password', noAccount: "Don't have an account?", createAccount: 'Create account',
     signupSubtitle: 'Takes a minute. Then you create your first project.', name: 'Name', minPassword: 'At least 8 characters.', haveAccount: 'Already have an account?',
@@ -383,7 +383,7 @@ export const en: Messages = {
   },
   shortcuts: {
     title: 'Keyboard shortcuts', description: 'They work outside text fields.', page: 'On this screen', screens: 'Screens', general: 'General',
-    help: 'Show shortcuts', goTo: 'Go to {screen}', search: 'Search and filter', pending: 'Resolve pending items', command: 'Find a card, solution or screen', nextCard: 'Next card (with a card open)', prevCard: 'Previous card (with a card open)',
+    help: 'Show shortcuts', goTo: 'Go to {screen}', search: 'Search and filter', pending: 'Resolve pending items', open: 'Open a card by title', command: 'Find a card, solution or screen', nextCard: 'Next card (with a card open)', prevCard: 'Previous card (with a card open)',
   },
   chips: {
     history: 'History',

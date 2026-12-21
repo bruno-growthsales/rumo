@@ -223,3 +223,6 @@ export function pendings(cards: Card[], prioOf: (c: Card) => Prio, today: string
 // Abre a fila de pendências de qualquer lugar (sino, busca, atalho).
 export const QUEUE_EVENT = 'rumo:queue'
 export const openQueue = () => window.dispatchEvent(new Event(QUEUE_EVENT))
+// Abertura rápida (tecla o): busca só cards e abre o escolhido no modal rápido, sem sair da tela.
+export const FINDER_EVENT = 'rumo:finder'
+export const openFinder = () => window.dispatchEvent(new Event(FINDER_EVENT))

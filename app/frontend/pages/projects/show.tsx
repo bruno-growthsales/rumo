@@ -22,12 +22,14 @@ import { Gantt, ganttAnswer } from '@/components/rumo/views/gantt'
 import { Segmented } from '@/components/rumo/segmented'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
+import { Button } from '@/components/ui/button'
+import { ListChecks } from 'lucide-react'
 import { BoardEditorDialog } from '@/components/rumo/board-editor'
 import { api } from '@/lib/actions'
 import { passCard } from '@/lib/filtering'
 import { useI18n } from '@/lib/i18n'
 import { modKey, type Shortcut } from '@/lib/shortcuts'
-import { QUEUE_EVENT, byRankAcross, cardScore, doingSub, ideasOf, lateSub, nota, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
+import { QUEUE_EVENT, byRankAcross, openFinder, cardScore, doingSub, ideasOf, lateSub, nota, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
 
 type Props = {
   view: View
@@ -203,6 +205,8 @@ export default function ProjectShow({ view, combined = [], permission, project, 
       { keys: ['/'], label: t('shortcuts.search'), run: () => document.querySelector<HTMLInputElement>('[role=search] input')?.focus() },
       ...(permission.canCreate ? [{ keys: ['n'], label: project.flow === 'tasks' ? t('nav.newTask') : t('nav.newProblem'), run: () => setNewProblem('') }] : []),
       { keys: ['p'], label: t('shortcuts.pending'), run: () => start() },
+      // Abrir um card pelo título no modal rápido, sem sair da tela.
+      { keys: ['o'], label: t('shortcuts.open'), run: openFinder },
       // Como no Gmail e no GitHub: j desce (próximo), k sobe (anterior).
       { keys: ['j'], label: t('shortcuts.nextCard'), run: () => stepCard.current(1), panel: true },
       { keys: ['k'], label: t('shortcuts.prevCard'), run: () => stepCard.current(-1), panel: true },
@@ -215,9 +219,11 @@ export default function ProjectShow({ view, combined = [], permission, project, 
     setQuick(null)
     setQueue(null)
   }
-  const nextInQueue = () => {
+  // n: +1 próxima (ou pular), -1 anterior. Passar da última encerra a fila.
+  const stepQueue = (n: number) => {
     if (!queue) return
-    const i = queue.i + 1
+    const i = queue.i + n
+    if (i < 0) return
     if (i >= queue.items.length) {
       closeQuick()
       return toast.success(t('queue.done'))
@@ -225,6 +231,8 @@ export default function ProjectShow({ view, combined = [], permission, project, 
     setQueue({ ...queue, i })
     setQuick({ id: queue.items[i].id, add: false })
   }
+  // Quantas pendências a pessoa resolve agora (o número no botão da fila).
+  const myPendings = pendings(live, prioOf, today, scoredOf, meId).length
   const queueItem = queue && quick?.id === queue.items[queue.i]?.id ? queue.items[queue.i] : null
 
   // Em andamento: subtarefas abertas; ideias: as que esperam decisão (até o Planejamento).
@@ -279,6 +287,10 @@ export default function ProjectShow({ view, combined = [], permission, project, 
             <div className="w-full min-w-0 sm:w-auto sm:flex-1 lg:max-w-[560px]">
               <FilterBar filters={filters} text={text} onChange={(f, x) => { setFilters(f); setText(x) }} />
             </div>
+            <Button variant="outline" onClick={() => start()} aria-keyshortcuts="p">
+              <ListChecks /> {t('queue.open')}
+              {myPendings > 0 && <span className="rounded-full bg-brand-50 px-1.5 text-xs leading-5 font-medium text-brand-2 tabular-nums">{myPendings}</span>}
+            </Button>
             {/* Ordem manual é por projeto: juntando projetos, só pela nota. */}
             {view === 'quadro' && layout === 'kanban' && !all && (
               <Segmented<Order> value={order} label={t('board.order')} options={[['score', ctx.ice ? t('board.byScore') : t('board.byDue')], ['manual', t('board.manual')]]} onChange={(v) => { setOrder(v); localStorage.setItem('rumo:order', v) }} />
@@ -322,7 +334,7 @@ export default function ProjectShow({ view, combined = [], permission, project, 
           card={quick ? (project.cards.find((c) => c.id === quick.id) ?? null) : null}
           add={quick?.add}
           onClose={closeQuick}
-          queue={queueItem && queue ? { pos: queue.i + 1, total: queue.items.length, item: queueItem, onNext: nextInQueue, scope: queueScope, onScope: pickScope } : undefined}
+          queue={queueItem && queue ? { pos: queue.i + 1, total: queue.items.length, item: queueItem, onNext: () => stepQueue(1), onPrev: () => stepQueue(-1), scope: queueScope, onScope: pickScope } : undefined}
         />
         <SkipDialog skip={skip} card={skip ? (project.cards.find((c) => c.id === skip.cardId) ?? null) : null} onClose={() => setSkip(null)} />
         <SolutionEditor card={editCard} solution={editSol} open={!!editing} onClose={() => setEditing(null)} />
