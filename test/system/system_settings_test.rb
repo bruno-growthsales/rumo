@@ -37,4 +37,37 @@ class SystemSettingsTest < ApplicationSystemTestCase
     click_on "Enviar e-mail de teste"
     assert_text "E-mail de teste enviado para two@example.com"
   end
+
+  test "admin do sistema salva a chave de IA, que não volta para a tela, e depois remove" do
+    Ai.config = nil
+    key = "sk-ant-segredo-0123456789"
+    sign_in users(:two)
+    visit settings_path(@project, tab: "sistema")
+    assert_text "Inteligência artificial"
+    assert_button "Testar conexão", disabled: true unless Ai.available?
+
+    fill_in "Chave da Anthropic", with: key
+    fill_in "Modelo para raciocínio", with: "claude-opus-x"
+    click_on "Salvar IA"
+    assert_text "Configuração de IA salva"
+    within("[data-testid=ai-source]") { assert_text "salva aqui na interface" }
+    assert_selector "[data-testid=ai-key-anthropic]", text: "Configurada · atualizada em"
+    assert_field "Chave da Anthropic", with: "", placeholder: "Deixe em branco para manter a chave salva"
+    assert_not_includes page.html, key
+    assert_equal [ key, "claude-opus-x", users(:two) ], AiSetting.current.then { [ it.anthropic_api_key, it.model_smart, it.updated_by ] }
+
+    # Salvar de novo com o campo vazio mantém a chave.
+    click_on "Salvar IA"
+    assert_text "Configuração de IA salva"
+    assert_equal key, AiSetting.current.reload.anthropic_api_key
+
+    click_on "Testar conexão"
+    assert_text "Conexão com o provedor de IA funcionando"
+
+    click_on "Remover chave"
+    within("[role=dialog]") { click_on "Remover chave" }
+    assert_text "Chave removida"
+    assert_no_selector "[data-testid=ai-key-anthropic]", text: "Configurada"
+    assert_nil AiSetting.current.reload.anthropic_api_key
+  end
 end

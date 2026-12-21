@@ -21,6 +21,10 @@ Rails.application.routes.draw do
   resource :smtp_setting, only: %i[update destroy] do
     post :test
   end
+  resource :ai_setting, only: %i[update destroy] do
+    post :test
+    delete :key, action: :remove_key
+  end
   resources :invitations, only: [] do
     member do
       post :accept
