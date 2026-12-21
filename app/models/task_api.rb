@@ -270,6 +270,23 @@ class TaskApi
     solution_info(sol.reload)
   end
 
+  # Remover sem apagar, como na interface (Solution#discard!): restore_solution desfaz.
+  def remove_solution(id:)
+    sol = find_solution(id)
+    deny! unless permission(sol.card.project).can_edit?(sol.card)
+    sol.discard!
+    { removed: true, id: sol.id, task_id: sol.card_id }
+  rescue ActiveRecord::RecordInvalid => e
+    raise Error, e.record.errors.full_messages.to_sentence
+  end
+
+  # Traz de volta a ideia removida com notas, campos, posição e responsáveis.
+  def restore_solution(id:)
+    sol = find_solution(id, Solution.discarded)
+    deny! unless permission(sol.card.project).can_edit?(sol.card)
+    solution_info(sol.restore!.reload)
+  end
+
   # Usar a ideia: vira subtarefa do card (com a nota ICE guardada) e sai da lista de ideias.
   def use_idea(id:)
     sol = find_solution(id)
@@ -369,8 +386,8 @@ class TaskApi
     def find_card(id) = Card.where(project: user.projects).find_by(id:) || raise(Error, "task #{id} not found")
     def visible?(card) = user.projects.exists?(id: card.project_id)
 
-    def find_solution(id)
-      Solution.kept.joins(:card).where(cards: { project_id: user.projects.select(:id) }).find_by(id:) || raise(Error, "solution #{id} not found")
+    def find_solution(id, scope = Solution.kept)
+      scope.joins(:card).where(cards: { project_id: user.projects.select(:id) }).find_by(id:) || raise(Error, "solution #{id} not found")
     end
 
     def status_scope(scope, status)

@@ -158,6 +158,10 @@ es:
               before_start: no puede ser antes del inicio
             owner:
               not_member: no forma parte del proyecto
+        solution:
+          attributes:
+            base:
+              in_use: "Idea en uso: cancela su subtarea antes de eliminarla"
         why:
           attributes:
             base:

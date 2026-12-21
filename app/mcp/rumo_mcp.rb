@@ -26,7 +26,7 @@ module RumoMcp
     requirements; unticking sends it back to the stage it had. Create them with add_subtask (any
     depth: pass the subtask as task_id) or create_task with parent_id. Steps no longer exist: they
     became subtasks, and the old step tools were removed (old step ids are not card ids).
-    Ideas are options for a problem (add_solution), scored with the project's method, shown in the idea and planning
+    Ideas are options for a problem (add_solution; remove_solution takes one off the list and restore_solution undoes it), scored with the project's method, shown in the idea and planning
     stages of the problems flow (in the tasks flow only on tasks with the score on). use_idea chooses one:
     it becomes a subtask (same title, keeps the score) and leaves the list of ideas; canceling that
     subtask returns the idea. In the problems flow, planning asks for at least one subtask from an
@@ -77,7 +77,7 @@ module RumoMcp
   TOOLS = [
     ListProjects, ListTasks, GetTask, Analyze,
     CreateTask, CreateMany, UpdateTask, SetDates, GetGantt, LinkTasks, UnlinkTasks, MoveTask, CancelTask, ReopenTask, AddComment,
-    AddSubtask, SetSubtaskDone, AddSolution, UseIdea, UpdateSolution, AddWhy, UpdateWhy, RemoveWhy, SetRootCause, GetTeamStatus, GetWeeklyDigest, PostStatusUpdate,
+    AddSubtask, SetSubtaskDone, AddSolution, UseIdea, UpdateSolution, RemoveSolution, RestoreSolution, AddWhy, UpdateWhy, RemoveWhy, SetRootCause, GetTeamStatus, GetWeeklyDigest, PostStatusUpdate,
     ListObjectives, GetObjective, GetJourney, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
     AcceptProposed, UndoBatch,
     StartTimer, StopTimer, GetTimeReport

@@ -36,23 +36,28 @@ class UndoTest < ApplicationSystemTestCase
     assert @card.reload.planning?
   end
 
-  test "remove a ideia e desfaz pelo aviso, com responsáveis" do
+  test "remove a ideia sem confirmação e desfaz pelo aviso, com notas, posição e responsáveis" do
+    keys = %w[impact confidence ease position evidence]
+    before = @solution.reload.attributes.slice(*keys)
     sign_in users(:one)
     within("section[aria-label='Planejamento']") { click_on "Pedidos se perdem" }
     assert_text "Pronto para Executando."
     within("[role=dialog]") { find("button span", exact_text: "Planilha compartilhada").click }
-    within("[role=dialog]", text: "Editar ideia") do
-      click_on "Remover"
-      click_on "Confirmar remoção"
-    end
+    within("[role=dialog]", text: "Editar ideia") { click_on "Remover" }
     assert_text "Ideia removida"
+    assert_no_selector "[role=dialog]", text: "Editar ideia"
+    assert_no_text "Confirmar remoção"
+    within("[role=dialog]") { assert_no_selector "button span", exact_text: "Planilha compartilhada" }
     assert @solution.reload.discarded?
 
     undo
     assert_text "Ideia restaurada"
+    within("[role=dialog]") { assert_selector "button span", exact_text: "Planilha compartilhada" }
     assert_not @solution.reload.discarded?
+    assert_equal before, @solution.attributes.slice(*keys)
     assert_equal [ users(:two) ], @solution.assignees
     assert_equal %w[idea.removed idea.restored], @card.activity_logs.order(:seq).last(2).map(&:what)
+    assert @project.activity_intact?
   end
 
   private

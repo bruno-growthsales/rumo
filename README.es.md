@@ -139,7 +139,7 @@ Para no dejar el token en el comando, usa un `.mcp.json` en el proyecto y export
 }
 ```
 
-Herramientas: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (con `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask` (subtarea: tarjeta hija, en cualquier nivel), `set_subtask_done`, `add_solution` (idea), `use_idea`, `update_solution`, `team_status`, `post_status_update`, `get_journey`.
+Herramientas: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (con `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask` (subtarea: tarjeta hija, en cualquier nivel), `set_subtask_done`, `add_solution` (idea), `use_idea`, `update_solution`, `remove_solution`, `restore_solution`, `team_status`, `post_status_update`, `get_journey`.
 
 Tiempo: `get_time_report` (días por etapa, lead y cycle time, tarjetas paradas y tiempo por persona, todo sacado del historial), `start_timer` y `stop_timer` (cronómetro opcional, uno abierto por persona).
 

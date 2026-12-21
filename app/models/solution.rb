@@ -21,25 +21,33 @@ class Solution < ApplicationRecord
   validates :urgency, :risk_reduction, numericality: { in: 0..10, only_integer: true }, allow_nil: true
   # MoSCoW: must, should, could ou wont.
   validates :moscow, inclusion: { in: Prioritization::MOSCOW.keys }, allow_nil: true
+  # Ideia em uso leva a nota da subtarefa: só sai da lista depois de cancelada a subtarefa.
+  validate :not_in_use, if: -> { discarded_at_changed? && discarded? }
 
   scope :kept, -> { where(discarded_at: nil) }
   scope :discarded, -> { where.not(discarded_at: nil) }
 
   def discarded? = discarded_at.present?
 
-  # Remover só marca: responsáveis ficam para o "Desfazer".
+  # Remover só marca (soft delete): notas, campos, posição e responsáveis ficam para o
+  # "Desfazer". Removidas não são apagadas depois: o histórico aponta para elas
+  # (activity_logs.solution_id) e apagar mexeria nos registros, que só acrescentam.
   def discard!
+    return self if discarded?
     transaction do
-      card.log!(kind: "acao", what: "idea.removed", to: title, solution: self)
       update!(discarded_at: Time.current)
+      card.log!(kind: "acao", what: "idea.removed", to: title, solution: self)
     end
+    self
   end
 
   def restore!
+    return self unless discarded?
     transaction do
       update!(discarded_at: nil)
       card.log!(kind: "acao", what: "idea.restored", to: title, solution: self)
     end
+    self
   end
 
   def noun = "idea"
@@ -93,6 +101,8 @@ class Solution < ApplicationRecord
   end
 
   private
+    def not_in_use = in_use && errors.add(:base, :in_use)
+
     # Método que vale para a nota (a chave do histórico: solution.ice, solution.rice...).
     def scoring_method = card.project.scoring_method
 

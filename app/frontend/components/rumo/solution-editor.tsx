@@ -47,11 +47,9 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
   const { t } = ctx.i18n
   const [d, setD] = useState<Draft>(fromSolution(solution))
   const [more, setMore] = useState(false)
-  const [confirming, setConfirming] = useState(false)
   useEffect(() => {
     setD(fromSolution(solution))
     setMore(!!(solution?.evidence || solution?.readyCriteria || solution?.fallbackPlan))
-    setConfirming(false)
   }, [solution, open])
   if (!card) return null
 
@@ -148,16 +146,16 @@ export function SolutionEditor({ card, solution, open, onClose }: Props) {
         {editable && (
           <DialogFooter className="items-center gap-2 sm:justify-between">
             {solution ? (
+              // Remove na hora, sem confirmação: o aviso que volta traz "Desfazer".
               <Button
-                variant={confirming ? 'destructive' : 'ghost'}
-                className={confirming ? '' : 'text-danger-2'}
+                variant="ghost"
+                className="text-danger-2"
                 onClick={() => {
-                  if (!confirming) return setConfirming(true)
                   api.removeSolution(solution.id, ctx.via)
                   onClose()
                 }}
               >
-                <Trash2 /> {confirming ? t('common.confirmRemove') : t('common.remove')}
+                <Trash2 /> {t('common.remove')}
               </Button>
             ) : (
               <span />

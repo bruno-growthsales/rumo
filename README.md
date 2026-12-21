@@ -139,7 +139,7 @@ To keep the token out of the command, use a `.mcp.json` in the project and expor
 }
 ```
 
-Tools: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (with `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask` (child task at any depth), `set_subtask_done`, `add_solution` (idea), `use_idea`, `update_solution`, `team_status`, `post_status_update`, `get_journey`.
+Tools: `list_projects`, `list_tasks`, `get_task`, `analyze`, `create_task`, `create_many`, `update_task`, `set_dates` (with `push_dependents`), `get_gantt`, `link_tasks`, `unlink_tasks`, `move_task`, `cancel_task`, `reopen_task`, `add_comment`, `add_subtask` (child task at any depth), `set_subtask_done`, `add_solution` (idea), `use_idea`, `update_solution`, `remove_solution`, `restore_solution`, `team_status`, `post_status_update`, `get_journey`.
 
 Time: `get_time_report` (days per stage, lead and cycle time, stale tasks and time per person, all derived from the history), `start_timer` and `stop_timer` (optional timer, one running per person).
 
