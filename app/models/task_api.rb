@@ -83,7 +83,17 @@ class TaskApi
 
   # Nasce em Ideia ou, se o projeto deixa pular etapas, na etapa pedida.
   # Com parent_id, vira subtarefa (card filho) e herda o projeto do pai.
-  def create_task(**args) = task(build_task(**args).id)
+  # Achando cards parecidos (Card.similar_to), devolve similar: só avisa, não impede.
+  def create_task(**args)
+    card = build_task(**args)
+    with_similar(task(card.id), card.project, card.title, [ card.id, *card.children.ids ])
+  end
+
+  # Cards do projeto com título parecido com o texto (aviso de card repetido).
+  def find_similar(project_id:, text:)
+    project = user.projects.find_by(id: project_id) || raise(Error, "project #{project_id} not found")
+    { similar: similar_in(project, text) }
+  end
 
   # Várias tarefas numa transação só: ou entram todas, ou nenhuma. Cada item pode ter
   # ref (nome local) e parent_ref (ref de um item anterior do lote) para montar a árvore.
@@ -106,6 +116,11 @@ class TaskApi
         { ref:, id: card.id, title: card.title, parent_id: card.parent_id, project_id: card.project_id }
       end
     end
+    # Os itens do lote (e as primeiras subtarefas deles) não contam como parecidos entre si.
+    ids = created.pluck(:id)
+    batch = Card.where(id: ids).or(Card.where(parent_id: ids)).ids
+    projects = user.projects.where(id: created.pluck(:project_id).uniq).index_by(&:id)
+    created.each { |h| with_similar(h, projects[h[:project_id]], h[:title], batch) }
     { created: created.size, tasks: created }
   end
 
@@ -364,6 +379,15 @@ class TaskApi
 
     def find_why(id)
       Why.joins(:card).where(cards: { project_id: user.projects.select(:id) }).find_by(id:) || raise(Error, "why #{id} not found")
+    end
+
+    def similar_in(project, text, except = nil)
+      Card.similar_to(project, text, except:).map { |c| { id: c.id, title: c.title, stage: Card::STAGE_KEYS[c.stage_number], parent_id: c.parent_id, similarity: c.similarity.round(2), url: url(c) }.compact }
+    end
+
+    def with_similar(hash, project, text, except)
+      found = similar_in(project, text, except)
+      found.any? ? hash.merge!(similar: found) : hash
     end
 
     def find_card(id) = Card.where(project: user.projects).find_by(id:) || raise(Error, "task #{id} not found")

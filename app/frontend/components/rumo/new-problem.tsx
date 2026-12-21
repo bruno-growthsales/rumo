@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { CreatableProject } from '@/types'
 import { useProject } from './context'
+import { SimilarCards } from './similar-cards'
 
 // Novo problema: o projeto, o que incomoda, o impacto desejado, a área, a etapa
 // (fora do modo trava) e, opcional, a primeira ideia. Gestor cria área ali mesmo.
@@ -71,6 +72,7 @@ export function NewProblem({ open, initialTitle = '', originId = null, projects,
             <Label htmlFor="np-title">{task ? t('newProblem.whatTask') : t('newProblem.what')}</Label>
             <Input id="np-title" autoFocus value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} placeholder={task ? t('newProblem.whatTaskHint') : t('newProblem.whatHint')} aria-invalid={!!form.errors.title} />
             {form.errors.title && <p className="text-xs text-danger-2">{form.errors.title}</p>}
+            <SimilarCards projectId={form.data.project_id} text={form.data.title} />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="np-impact">{task ? t('newProblem.description') : t('newProblem.impact')}</Label>
