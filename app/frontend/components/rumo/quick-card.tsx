@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Info, Plus } from 'lucide-react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
+import { Check, ChevronLeft, Info, Plus } from 'lucide-react'
 import type { Card, Scores } from '@/types'
 import { api } from '@/lib/actions'
 import { byRank, ideasOf, nota, scoreText, showsIdeas, pendings, solScore, type Pending, type QueueScope } from '@/lib/rumo'
@@ -23,7 +23,7 @@ const EMPTY: Scores & { title: string; evidence: string } = { title: '', ice: [0
 const SECTIONS = ['problem', 'plan', 'execution', 'result'] as const
 
 // scope: fila "Minhas" (só o que a pessoa resolve) ou "Todas".
-export type QuickQueue = { pos: number; total: number; item: Pending; onNext: () => void; scope: QueueScope; onScope: (v: QueueScope) => void }
+export type QuickQueue = { pos: number; total: number; item: Pending; onNext: () => void; onPrev: () => void; scope: QueueScope; onScope: (v: QueueScope) => void }
 
 // Abertura rápida do card: anotar ideias com as notas ICE e preencher o que a
 // etapa pede (plano, entrega, resultado) sem abrir o card inteiro. Abre pelo "+"
@@ -65,7 +65,10 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
   const miss = c.requirements.filter((r) => !r.ok)
   const missing = (field: string) => miss.some((r) => r.field === field)
   const next = ctx.stage(c.stage + 1)
-  const why = queue?.item ?? pendings([c], () => prio, ctx.today, () => ice)[0]
+  const now = pendings([c], () => prio, ctx.today, () => ice)[0]
+  const why = queue?.item ?? now
+  // Na fila: a pendência que trouxe o card já foi resolvida (a ação veio daqui ou de outra tela).
+  const resolved = !!queue && (!now || now.key !== queue.item.key)
   // Item do "falta": fecha o modal e leva ao campo no card ou abre a ideia/solução.
   const pick = (r: Card['requirements'][number]) => {
     if (document.querySelector(`[data-field="${r.field}"]`)) return goToRequirement(r, c, ctx.editSolution, prio)
@@ -74,12 +77,32 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
     else goToRequirement(r, c, ctx.editSolution, prio)
   }
   // Ideias: nos problemas até o Planejamento; nas tarefas, só com a nota ligada no card.
-  const showIdeas = showsIdeas(c)
+  // Subtarefa (card filho): a pendência é o prazo; mostra responsável, datas e Finalizar
+  // no lugar das ideias e dos campos de etapa.
+  const child = !!c.parentId
+  const parent = child ? ctx.project.cards.find((x) => x.id === c.parentId) : undefined
+  const showIdeas = !child && showsIdeas(c)
   const sols = [...ideasOf(c)].sort(byRank(prio))
   const canAdd = c.canEdit && showIdeas
   const showForm = canAdd && (c.stage === 0 || adding)
   const f = (k: string) => t(`card.fields.${k}` as Key)
   const context = [queue && t('queue.pos', { pos: queue.pos, total: queue.total }), why ? t(`queue.why.${why.key}` as Key, { date: fmt(why.date) }) : ctx.stage(c.stage)].filter(Boolean).join(' · ')
+  // Fila: j ou → passa para a próxima, k ou ← volta. Fora de campos e de menus abertos; as teclas
+  // de diálogos abertos por cima (que chegam aqui pela árvore do React) ficam com eles.
+  const keys = (e: KeyboardEvent) => {
+    if (!queue || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+    const el = e.target as Element
+    if (el.closest('input, textarea, select, [contenteditable], [role=menu], [role=listbox]')) return
+    if (el.closest('[role=dialog]') !== e.currentTarget) return
+    const arrow = e.key === 'ArrowRight' || e.key === 'ArrowLeft'
+    // Setas já andam dentro de grupos de botões e sliders (Minhas/Todas, notas).
+    if (arrow && el.closest('[role=group], [role=radiogroup], [role=slider]')) return
+    const n = e.key === 'j' || e.key === 'ArrowRight' ? 1 : e.key === 'k' || e.key === 'ArrowLeft' ? -1 : 0
+    if (!n) return
+    e.preventDefault()
+    if (n > 0) queue.onNext()
+    else queue.onPrev()
+  }
 
   const save = () => {
     setSaving(true)
@@ -123,7 +146,7 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
   )
 
   // Campos de cada etapa, como no protótipo (quickFor).
-  const fields = task ? null :
+  const fields = task || child ? null :
     c.stage === 0 ? (
       (asked.has('impact') || asked.has('area_id')) && (
         <>
@@ -175,17 +198,37 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto bg-paper p-0 sm:max-w-[720px]" onEscapeKeyDown={keepLocalEscape}>
+      <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto bg-paper p-0 sm:max-w-[720px]" onEscapeKeyDown={keepLocalEscape} onKeyDown={keys}>
         <div className="px-4 pt-6 pb-4 sm:px-6">
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2 pr-8">
-            <p className={cn('text-sm', why ? 'text-brand' : 'text-muted-foreground')} role={queue ? 'status' : undefined}>
-              {context}
+            <p className={cn('flex flex-wrap items-center gap-x-2 text-sm', why ? 'text-brand' : 'text-muted-foreground')} role={queue ? 'status' : undefined}>
+              <span>{context}</span>
+              {resolved && (
+                <span className="inline-flex items-center gap-1 font-medium text-ok-fg">
+                  <Check className="size-4" aria-hidden="true" /> {t('queue.resolved')}
+                </span>
+              )}
             </p>
             {queue && <Segmented<QueueScope> value={queue.scope} label={t('queue.scope')} options={[['mine', t('queue.mine')], ['all', t('queue.all')]]} onChange={queue.onScope} />}
           </div>
           <DialogTitle className="text-xl leading-snug font-semibold">{c.title}</DialogTitle>
           <DialogDescription className="sr-only">{ctx.stage(c.stage)}</DialogDescription>
         </div>
+
+        {child && (
+          <section className="grid gap-3 px-4 pb-4 sm:px-6" aria-label={t('card.kids.parent')}>
+            {parent && <p className="text-sm text-muted-foreground">{t('card.kids.parent')} {parent.title}</p>}
+            <div className="flex flex-wrap items-center gap-3">
+              <PeoplePicker members={ctx.project.members} value={c.ownerId ? [c.ownerId] : []} multiple={false} need disabled={!c.canEdit} label={f('owner')} onChange={(ids) => api.updateCard(c.id, { owner_id: ids[0] ?? null }, via)} />
+              <DateRange start={c.startsOn} end={c.dueDate} late={!!c.dueDate && c.dueDate < ctx.today && c.stage < 4} need onChange={c.canEdit ? (a, b) => api.updateCard(c.id, { starts_on: a, due_date: b }, via) : undefined} />
+              {c.canEdit && c.stage < 4 && (
+                <Button variant="outline" size="sm" onClick={() => api.check(c.id, true, via)}>
+                  <Check /> {t('card.kids.finish', { title: c.title })}
+                </Button>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* Subtarefas (a ideia usada vira uma): nas tarefas sempre; nos problemas, a partir do Planejamento. */}
         {(task || c.stage >= 1) && (
@@ -273,22 +316,31 @@ export function QuickCard({ card, add = false, queue, onClose }: { card: Card | 
         )}
 
         <div className="mt-2 grid gap-3 border-t px-4 py-4 sm:px-6">
-          {(dirty || (c.stage < 4 && miss.length > 0)) && (
+          {(dirty || (!child && c.stage < 4 && miss.length > 0)) && (
             <p className="text-sm text-muted-foreground">
               {dirty ? t('quick.saveFirst') : <>{t('card.toGo', { stage: next })} <MissingLinks card={c} miss={miss} onPick={pick} />.</>}
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button variant="ghost" onClick={() => { onClose(); ctx.openCard(c.id) }}>
-              {t('quick.seeCard')}
-            </Button>
+            <div className="flex items-center gap-3">
+              <Button variant="ghost" onClick={() => { onClose(); ctx.openCard(c.id) }}>
+                {t('quick.seeCard')}
+              </Button>
+              {queue && <span className="hidden text-xs text-muted-foreground md:inline">{t('queue.keys')}</span>}
+            </div>
             <div className="flex flex-wrap gap-2">
-              {queue && (
-                <Button variant="outline" onClick={queue.onNext}>
-                  {queue.pos < queue.total ? t('queue.next') : t('queue.finish')}
+              {queue && queue.pos > 1 && (
+                <Button variant="ghost" onClick={queue.onPrev} aria-keyshortcuts="k ArrowLeft">
+                  <ChevronLeft /> {t('queue.prev')}
                 </Button>
               )}
-              {c.canMove && c.stage < 4 && (
+              {/* Resolvida: Próxima em destaque; ainda pendente: Pular (fica na fila para depois). */}
+              {queue && (
+                <Button variant={resolved ? 'default' : 'outline'} onClick={queue.onNext} aria-keyshortcuts="j ArrowRight">
+                  {queue.pos >= queue.total ? t('queue.finish') : resolved ? t('queue.next') : t('queue.skip')}
+                </Button>
+              )}
+              {c.canMove && c.stage < 4 && !child && (
                 <Button disabled={dirty || (miss.length > 0 && !skips)} onClick={advance}>
                   {t('card.goTo', { stage: next })}
                 </Button>

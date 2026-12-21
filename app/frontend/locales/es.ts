@@ -116,7 +116,7 @@ export const es: Messages = {
   people: { add: 'Agregar persona…', pickMany: 'Marca una o más personas', pickOne: 'Elige una persona', nobody: 'Sin responsable', owners: 'Responsables' },
   decide: { empty: 'Ninguna idea en la fila. Crea un problema y anota ideas para resolverlo.', noTop: 'Ninguna idea con puntaje para iniciar o esperar.', ideaHint: 'Una idea es una solución aún no elegida. Al usarla, pasa a ser la solución de la tarjeta.', low: 'Mostrar ideas con puntaje bajo · {count}', hide: 'Ocultar', scoreTogether: 'pónganle puntaje en equipo' },
   execute: {
-    finishTask: 'Terminar {title}', priority: 'Prioridad', due: 'Plazo', today: 'Hoy', lateSince: 'atrasada desde {date}', until: 'hasta {date}', noDue: 'sin plazo', solutionDone: 'Terminar la subtarea', noDate: 'Sin fecha', agendaNote: 'Lo que está en curso o atrasado, por nota ICE.', nothingToday: 'Nada para hoy.', wasDue: 'Atrasada, vencía {date}', dueToday: 'Vence hoy', note: 'El número es la nota ICE. La línea roja marca hoy, {date}.', mine: 'Solo las mías', empty: 'Ninguna subtarea en curso.', emptyMine: 'Ninguna subtarea en curso contigo.',
+    finishTask: 'Terminar {title}', priority: 'Prioridad', due: 'Plazo', today: 'Hoy', lateSince: 'atrasada desde {date}', until: 'hasta {date}', noDue: 'sin plazo', solutionDone: 'Terminar la subtarea', noDate: 'Sin fecha', agendaNote: 'Lo que está en curso, vence hoy o tiene el cronómetro encendido. Primero lo atrasado, luego por nota.', nothingToday: 'Nada para hoy.', wasDue: 'Atrasada, vencía {date}', dueToday: 'Vence hoy', note: 'El número es la nota ICE. La línea roja marca hoy, {date}.', mine: 'Solo las mías', empty: 'Ninguna subtarea en curso.', emptyMine: 'Ninguna subtarea en curso contigo.',
     seeSteps: 'Ver subtareas', hideSteps: 'Ocultar subtareas',
   },
   measure: { empty: 'Ninguna tarjeta en medición o finalizada todavía.', noKpi: 'KPI no definido', goal: 'Meta: {value}', real: 'Real: {value}', period: 'Medición: {value}', define: 'definir', left: 'Faltan {days}', ended: 'Terminó el {date}', noHit: 'Sin evaluar', record: 'Registrar resultado', recordFor: 'Registrar resultado de {title}', save: 'Guardar resultado', finish: 'Finalizar', finishFor: 'Finalizar {title}' },
@@ -132,7 +132,7 @@ export const es: Messages = {
     bi: 'Haz clic en una fila para verla filtrada en la pantalla correcta.\nPulsa ? para ver los atajos.',
   },
   queue: {
-    open: 'Resolver pendientes', none: 'Nada pendiente ahora', done: 'Pendientes revisados', pos: '{pos} de {total}', next: 'Siguiente', finish: 'Terminar',
+    open: 'Resolver pendientes', none: 'Nada pendiente ahora', done: 'Pendientes revisados', pos: '{pos} de {total}', next: 'Siguiente', finish: 'Terminar', skip: 'Saltar', prev: 'Anterior', resolved: 'Resuelta', keys: 'J o → siguiente, K o ← anterior',
     mine: 'Mías', all: 'Todas', scope: 'Qué pendientes', noneMine: 'Nada pendiente para ti ahora', seeAll: 'Ver todas',
     why: { late: 'Subtarea atrasada desde {date}', blocked: 'Subtarea trabada', loose: 'Subtarea sin responsable o plazo', measureOver: 'Medición terminada, falta el resultado', readyMeasure: 'Todo listo, para medir', planReady: 'Plan listo para ejecutar', planIncomplete: 'Plan incompleto', noScore: 'Sin idea con puntaje', toStart: 'Tiene idea para iniciar' },
   },
@@ -253,7 +253,7 @@ export const es: Messages = {
     impact: 'Impacto deseado', impactHint: 'Ej.: Recibir más pagos a tiempo', area: 'Área', firstIdea: 'Primera idea (opcional)', create: 'Crear problema', project: 'Proyecto',
   },
   similar: { title: '¿Ya existe algo parecido?', hint: 'Se abre en una pestaña nueva. Puedes crearla igual.', open: 'Abrir “{title}” en una pestaña nueva' },
-  search: { commands: 'Comandos', title: 'Buscar', description: 'Tarjetas, soluciones, comentarios y pantallas', placeholder: 'Buscar tarjeta, solución, comentario o pantalla…', cards: 'Tarjetas', solutions: 'Soluciones e ideas', comments: 'Comentarios', otherProjects: 'Otros proyectos', screens: 'Pantallas', create: 'Crear problema: {title}' },
+  search: { openCard: 'Abrir tarjeta', openCardHint: 'Elige una tarjeta para abrirla en la vista rápida', openCardPlaceholder: 'Abrir tarjeta por título…', commands: 'Comandos', title: 'Buscar', description: 'Tarjetas, soluciones, comentarios y pantallas', placeholder: 'Buscar tarjeta, solución, comentario o pantalla…', cards: 'Tarjetas', solutions: 'Soluciones e ideas', comments: 'Comentarios', otherProjects: 'Otros proyectos', screens: 'Pantallas', create: 'Crear problema: {title}' },
   auth: {
     login: 'Iniciar sesión', loginSubtitle: 'Problemas, ideas y soluciones, por etapas.', email: 'Correo', password: 'Contraseña', forgot: 'Olvidé mi contraseña', noAccount: '¿Todavía no tienes cuenta?', createAccount: 'Crear cuenta',
     signupSubtitle: 'Toma un minuto. Después creas tu primer proyecto.', name: 'Nombre', minPassword: 'Al menos 8 caracteres.', haveAccount: '¿Ya tienes cuenta?',
@@ -351,7 +351,7 @@ export const es: Messages = {
   },
   shortcuts: {
     title: 'Atajos de teclado', description: 'Funcionan fuera de los campos de texto.', page: 'En esta pantalla', screens: 'Pantallas', general: 'General',
-    help: 'Mostrar los atajos', goTo: 'Ir a {screen}', search: 'Buscar y filtrar', pending: 'Resolver pendientes', command: 'Buscar tarjeta, solución o pantalla', nextCard: 'Tarjeta siguiente (con una tarjeta abierta)', prevCard: 'Tarjeta anterior (con una tarjeta abierta)',
+    help: 'Mostrar los atajos', goTo: 'Ir a {screen}', search: 'Buscar y filtrar', pending: 'Resolver pendientes', open: 'Abrir tarjeta por título', command: 'Buscar tarjeta, solución o pantalla', nextCard: 'Tarjeta siguiente (con una tarjeta abierta)', prevCard: 'Tarjeta anterior (con una tarjeta abierta)',
   },
   chips: {
     history: 'Historial',
