@@ -1,0 +1,70 @@
+# Sample data texts (db/seeds.rb) in English. Same keys as pt-BR.yml.
+password: test-password
+done: "Done. Sign in with %{email} / %{password}"
+people:
+  ana: { name: Anna Scott, email: anna@example.com, job: Head of operations }
+  caio: { name: Kyle Lewis, email: kyle@example.com, job: Sales lead }
+  bia: { name: Beth Ross, email: beth@example.com, job: Customer service lead }
+  davi: { name: David Cole, email: david@example.com, job: Operations analyst }
+projects:
+  company: Sample · Company
+  digital_product: Sample · Digital product
+cards:
+  billing:
+    title: Invoices fall due without any reminder
+    impact: Get more payments on time
+    ideas: [ Send a due date reminder by text message, Call customers who are more than 5 days late ]
+  quotes:
+    title: Quotes take days to go out
+    impact: Close more proposals
+    ideas: [ Answer quote requests within 2 hours, Ready-made quote template ]
+  service:
+    title: Everyone handles customers differently
+    impact: Consistent customer service
+    ideas: [ Write a first-contact script ]
+    kpi: Service score, from the survey
+    subtasks: [ Listen to ten support calls, Write the script ]
+    whys:
+      - Each person answers customers in their own way
+      - We never wrote down how the first contact should go
+      - New hires learn only by watching their colleagues
+  orders:
+    title: Orders come in through four channels and get lost
+    impact: No forgotten orders
+    ideas: [ Bring all orders into a single channel, Shared spreadsheet ]
+    kpi: Lost orders per month, from the spreadsheet
+    goal: 2 or fewer
+    ready_criteria: Every order comes in through the form
+    fallback_plan: Go back to a single email inbox
+    subtasks: [ Map the current channels, Set up the single order form, Tell customers about the change ]
+    whys:
+      - The order stays in a chat nobody else sees
+      - Each salesperson uses whatever channel the customer picked
+      - There is no single place to log orders
+  contracts:
+    title: Every contract is written from scratch
+    impact: Contracts ready sooner
+    ideas: [ Adopt a single contract template ]
+    kpi: Days until signature, from the contracts
+    goal: 3 days or fewer
+    delivery: Template published in the team folder
+  meetings:
+    title: 30% of customers miss sales meetings
+    impact: Better attendance and more sales
+    ideas: [ Send a WhatsApp reminder 24h before ]
+    kpi: "% meeting attendance, from the calendar"
+    goal: 85% or more
+    delivery: Automatic reminder is live
+    result_real: 91%
+    learned: Keep the reminder and test a second one 2h before.
+  night:
+    title: Messages arrive in the middle of the night
+    impact: Answer at any hour
+    ideas: [ Offer 24-hour support ]
+    cancel_reason: Needs a team we don't have today
+strategy:
+  pillar: Growth
+  objective: 1,000 paying customers by Dec 2027
+  clients: { name: Paying customers, unit: customers }
+  meetings: Sales meeting attendance
+  lost_orders: Lost orders per month

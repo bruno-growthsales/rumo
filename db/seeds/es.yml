@@ -1,0 +1,70 @@
+# Textos de los datos de ejemplo (db/seeds.rb) en español. Mismas claves que pt-BR.yml.
+password: clave-de-prueba
+done: "Listo. Entra con %{email} / %{password}"
+people:
+  ana: { name: Ana Torres, email: ana@ejemplo.com, job: Directora de operaciones }
+  caio: { name: Carlos Ruiz, email: carlos@ejemplo.com, job: Líder comercial }
+  bia: { name: Lucía Romero, email: lucia@ejemplo.com, job: Líder de atención al cliente }
+  davi: { name: Diego Castro, email: diego@ejemplo.com, job: Analista de operaciones }
+projects:
+  company: Ejemplo · Empresa
+  digital_product: Ejemplo · Producto digital
+cards:
+  billing:
+    title: Las facturas vencen sin ningún aviso
+    impact: Cobrar más pagos a tiempo
+    ideas: [ Avisar el vencimiento de la factura por mensaje, Llamar a quien se atrasa más de 5 días ]
+  quotes:
+    title: Los presupuestos tardan días en salir
+    impact: Cerrar más propuestas
+    ideas: [ Responder presupuestos en menos de 2 horas, Plantilla lista de presupuesto ]
+  service:
+    title: Cada persona atiende a su manera
+    impact: Atención con el mismo estándar
+    ideas: [ Crear un guion de primer contacto ]
+    kpi: Nota de la atención, por encuesta
+    subtasks: [ Escuchar diez atenciones, Escribir el guion ]
+    whys:
+      - Cada persona responde al cliente a su manera
+      - Nunca escribimos cómo debe ser el primer contacto
+      - Quien llega aprende solo mirando a los compañeros
+  orders:
+    title: Los pedidos llegan por cuatro canales y se pierden
+    impact: Ningún pedido olvidado
+    ideas: [ Centralizar los pedidos en un solo canal, Planilla compartida ]
+    kpi: Pedidos perdidos por mes, por planilla
+    goal: 2 o menos
+    ready_criteria: Todos los pedidos entran por el formulario
+    fallback_plan: Volver al correo único
+    subtasks: [ Mapear los canales actuales, Configurar el formulario único, Avisar a los clientes ]
+    whys:
+      - El pedido queda en una conversación que nadie más ve
+      - Cada vendedor usa el canal que eligió el cliente
+      - No existe un lugar único para registrar pedidos
+  contracts:
+    title: Cada contrato se escribe desde cero
+    impact: Contrato listo más rápido
+    ideas: [ Adoptar un modelo único de contrato ]
+    kpi: Días hasta la firma, por contratos
+    goal: 3 días o menos
+    delivery: Modelo publicado en la carpeta del equipo
+  meetings:
+    title: El 30% de los clientes falta a las reuniones comerciales
+    impact: Más asistencia y más ventas
+    ideas: [ Enviar recordatorio por WhatsApp 24 h antes ]
+    kpi: "% de asistencia a las reuniones, por agenda"
+    goal: 85% o más
+    delivery: Recordatorio automático activo
+    result_real: 91%
+    learned: Mantener el recordatorio y probar un segundo envío 2 h antes.
+  night:
+    title: Los mensajes llegan de madrugada
+    impact: Responder a cualquier hora
+    ideas: [ Abrir atención las 24 horas ]
+    cancel_reason: Exige un equipo que hoy no tenemos
+strategy:
+  pillar: Crecimiento
+  objective: 1.000 clientes de pago para dic/2027
+  clients: { name: Clientes de pago, unit: clientes }
+  meetings: Asistencia a las reuniones comerciales
+  lost_orders: Pedidos perdidos por mes

@@ -83,7 +83,13 @@ bin/rails db:seed           # dados de exemplo
 bin/dev                     # Rails + Vite em http://localhost:3000
 ```
 
-Login de exemplo: `ana@exemplo.com` / `senha-de-teste` (definido em `db/seeds.rb`, só para desenvolvimento).
+Os dados de exemplo saem em português. Para inglês ou espanhol, use `SEED_LOCALE` (os textos ficam em `db/seeds/<idioma>.yml`, e as pessoas de exemplo já vêm nesse idioma):
+
+```bash
+SEED_LOCALE=en bin/rails db:seed   # ou es; o padrão é pt-BR
+```
+
+Logins de exemplo (só para desenvolvimento): `ana@exemplo.com` / `senha-de-teste` (pt-BR), `anna@example.com` / `test-password` (en), `ana@ejemplo.com` / `clave-de-prueba` (es). Cada idioma pode ser carregado uma vez no mesmo banco.
 
 O banco pode ser ajustado com `DB_HOST`, `DB_PORT`, `DB_USER` e `DB_PASSWORD`; em produção, use `DATABASE_URL`.
 

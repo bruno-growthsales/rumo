@@ -26,7 +26,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     get new_project_path
     assert_equal [ { "id" => @invitation.id, "projectName" => @project.name, "inviterName" => "Ana Souza" } ], inertia_props["invitations"]
     assert_equal [], inertia_props["projects"]
-    assert_equal [], inertia_props["notifications"]
+    assert_equal 0, inertia_props["unreadNotifications"]
   end
 
   test "aceitar dá acesso e leva ao quadro" do
