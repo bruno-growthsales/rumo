@@ -68,7 +68,9 @@ export type SharedProps = {
   locales: string[]
   auth?: { user: AuthUser }
   projects?: { id: number; name: string; admin?: boolean }[]
+  // Lista do sino (prop opcional, só quando ele abre) e contador de não lidas.
   notifications?: Notice[]
+  unreadNotifications?: number
   invitations?: Invitation[]
   // Cronômetro aberto de quem está logado (um por pessoa).
   timer?: RunningTimer | null

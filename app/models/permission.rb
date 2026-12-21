@@ -7,10 +7,11 @@ class Permission
   # Projetos que a pessoa administra (a engrenagem das Configurações só aparece neles).
   def self.admin_project_ids(user) = user.projects.where(memberships: { role: "admin" }).pluck(:id)
 
-  def initialize(user, project)
+  # role: o papel já lido junto com o projeto (lista de projetos sem consulta por projeto).
+  def initialize(user, project, role: nil)
     @user = user
     @project = project
-    @role = user && project ? project.memberships.find_by(user: user)&.role : nil
+    @role = role || (user && project ? project.memberships.find_by(user: user)&.role : nil)
   end
 
   def member? = role.present?

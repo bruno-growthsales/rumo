@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { Bell } from 'lucide-react'
 import type { Notice } from '@/types'
@@ -30,12 +30,19 @@ export function NotificationsBell() {
   const i18n = useI18n()
   const { t, fmt } = i18n
   const page = usePage()
-  const { notifications = [], projects = [], auth } = page.props
+  const { notifications: loaded, unreadNotifications = 0, projects = [], auth } = page.props
   const [open, setOpen] = useState(false)
+  // A lista é prop opcional: só vem quando o sino abre (e de novo se uma visita a tirar).
+  useEffect(() => {
+    if (open && !loaded) router.reload({ only: ['notifications'] })
+  }, [open, loaded])
+  const notifications = loaded ?? []
   // A fila só existe dentro de um projeto (precisa dos cards na tela).
   const onProject = /^\/projects\/\d+(\/(decidir|fazer|medir|bi|equipe|cronograma))?$/.test(page.url.split('?')[0])
   const projectId = Number(page.url.match(/^\/projects\/(\d+)/)?.[1]) || projects[0]?.id
   const unread = notifications.filter((n) => !n.seen)
+  // Sem a lista, o contador vem do servidor em toda página.
+  const unreadCount = loaded ? unread.length : unreadNotifications
   const stage = (i: number) => t(`stages.${['idea', 'planning', 'executing', 'measuring', 'finished', 'canceled'][i]}` as Key)
   // Como no design: pendências primeiro, depois as 20 novidades mais recentes.
   const groups = [
@@ -54,9 +61,9 @@ export function NotificationsBell() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative size-10" aria-label={unread.length ? t('notices.unread', { count: unread.length }) : t('notices.title')}>
+        <Button variant="ghost" size="icon" className="relative size-10" aria-label={unreadCount ? t('notices.unread', { count: unreadCount }) : t('notices.title')}>
           <Bell className="size-5" aria-hidden="true" />
-          {unread.length > 0 && <span className="absolute top-1.5 right-1.5 min-w-4 rounded-full bg-danger px-1 text-[10px] leading-4 font-semibold text-white">{unread.length > 99 ? '99+' : unread.length}</span>}
+          {unreadCount > 0 && <span className="absolute top-1.5 right-1.5 min-w-4 rounded-full bg-danger px-1 text-[10px] leading-4 font-semibold text-white">{unreadCount > 99 ? '99+' : unreadCount}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(400px,calc(100vw-24px))] p-0">
@@ -71,7 +78,9 @@ export function NotificationsBell() {
             </button>
           )}
         </div>
-        {notifications.length === 0 ? (
+        {!loaded ? (
+          <p className="p-6 text-center text-sm text-muted-foreground" role="status">{t('common.loading')}</p>
+        ) : notifications.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted-foreground">{t('notices.empty')}</p>
         ) : (
           <div className="max-h-[60vh] overflow-y-auto pb-2">
