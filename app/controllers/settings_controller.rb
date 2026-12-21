@@ -34,11 +34,17 @@ class SettingsController < ApplicationController
       prioritizations: Prioritization::METHODS,
       # Tokens do MCP da própria pessoa (só nome e uso; o token em si não volta).
       apiTokens: Current.user.api_tokens.order(:created_at).map(&:to_h),
-      mcpUrl: "#{request.base_url}/mcp"
+      mcpUrl: "#{request.base_url}/mcp",
+      # IA só aparece com chave na instância, e o consumo só para quem administra.
+      ai: Ai.available? && permission.can_admin? ? ai_payload(project) : nil
     }.merge(system_admin ? { smtp: smtp_payload } : {})
   end
 
   private
+    def ai_payload(project)
+      { enabled: project.ai_enabled?, limitUsd: project.ai_monthly_limit_usd, **Ai::Budget.new(project).to_h }
+    end
+
     # Sem a senha: o cliente só sabe se ela existe (passwordSet).
     def smtp_payload
       { source: SmtpSetting.source, setting: SmtpSetting.current&.to_h, authentications: SmtpSetting::AUTHENTICATIONS }

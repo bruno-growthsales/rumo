@@ -166,6 +166,16 @@ O token age com as permissões de quem o criou: para a rotina, prefira uma pesso
 
 Tudo é configurado por variáveis de ambiente, sem segredos no repositório (`config/credentials.yml.enc` e `*.key` são ignorados). Veja o [`.env.example`](.env.example): em produção, o mínimo é `SECRET_KEY_BASE` (`bin/rails secret`) e `DATABASE_URL`; `APP_HOST` e `SMTP_*` ativam os e-mails. Deploy com Docker ou [Kamal](https://kamal-deploy.org): veja [docs/deploy.md](docs/deploy.md) (em inglês).
 
+### IA embutida (opcional)
+
+Desligada por padrão. Sem chave, nada chama IA e nenhuma tela mostra recursos de IA.
+
+1. Defina o provedor no ambiente: `AI_PROVIDER=anthropic` com `ANTHROPIC_API_KEY` (Claude, direto pela API da Anthropic) ou `AI_PROVIDER=openrouter` com `OPENROUTER_API_KEY` (qualquer modelo do OpenRouter). `AI_MODEL_FAST` e `AI_MODEL_SMART` escolhem o modelo de cada tipo de tarefa; vazios, usam os padrões do provedor listados no `.env.example`.
+2. Em cada projeto, um administrador liga a IA em **Configurações › Projeto › Inteligência artificial**. Leitor nunca vê IA. Com a IA ligada, trechos dos dados do projeto (como cabeçalhos e linhas da planilha importada) vão para o provedor externo.
+3. Cada chamada fica registrada com tokens e custo (`ai_usages`). A mesma tela mostra o consumo do mês e um limite mensal opcional em US$; ao chegar nele, a IA para até o mês seguinte. O preço por milhão de tokens vem de `Ai::Pricing` e pode ser trocado por `AI_PRICES`.
+
+Hoje a IA sugere como as colunas de uma planilha bagunçada correspondem aos campos do Rumo na importação (Configurações › Projeto › Importar). Você sempre confere o mapeamento antes de importar; sem IA, mapeia à mão na mesma prévia.
+
 ## Stack
 
 | Camada | Escolha |

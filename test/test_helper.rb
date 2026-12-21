@@ -8,10 +8,40 @@ require_relative "test_helpers/session_test_helper"
 # primeira rodada de uma pasta nova; depois o build está em dia e é pulado).
 ViteRuby.commands.build || abort("Falha ao compilar o frontend para os testes")
 
+# Cliente de IA falso: devolve as respostas dadas, em ordem (a última se repete), e guarda as
+# chamadas. Uma exceção na lista é levantada, como uma falha do provedor.
+class FakeAiClient
+  attr_reader :calls
+
+  def initialize(*replies)
+    @replies = replies.presence || [ "{}" ]
+    @calls = []
+  end
+
+  def call(**args)
+    @calls << args
+    reply = @replies.size > 1 ? @replies.shift : @replies.first
+    raise reply if reply.is_a?(Exception)
+    Ai::Reply.new(content: reply, model: args[:model], tokens_in: 1_000, tokens_out: 200)
+  end
+end
+
 module ActiveSupport
   class TestCase
     parallelize(workers: :number_of_processors)
     fixtures :all
+
+    # Os testes nunca chamam um provedor de IA: desligada por padrão, mesmo que a máquina
+    # tenha chave no ambiente. enable_ai! liga com um cliente falso.
+    setup do
+      Ai.config = Ai::Config.new
+      Ai.client = FakeAiClient.new
+    end
+
+    def enable_ai!(*replies, provider: "anthropic")
+      Ai.config = Ai::Config.new(provider:, api_key: "chave-de-teste", fast: "claude-haiku-5-5", smart: "claude-opus-5-5")
+      Ai.client = FakeAiClient.new(*replies)
+    end
 
     # Monta um projeto com pessoas de cada tipo de cadastro. Por padrão no modo trava
     # (o dos projetos que já existiam); lock_mode: escolhe outro.
