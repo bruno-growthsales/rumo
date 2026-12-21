@@ -63,7 +63,7 @@ module RumoMcp
     due date and direction (up/down); child metrics are levers, and tasks linked to a metric
     are its initiatives. Start with list_objectives and get_objective (remaining, required vs
     current pace, projection, levers without initiatives); get_journey gives its timeline. Anyone in a project can read them;
-    only strategists can change them (objective owners may also record readings).
+    only strategists can change them (update_objective, update_metric; objective owners may also record readings).
     When you suggest goals, metrics or links, create them with proposed: true and one batch_id
     for the whole suggestion: people review them in the app and can undo the batch.
     Goal changes go to the company's own tamper-evident history, also with origin "mcp".
@@ -81,10 +81,14 @@ module RumoMcp
     ListProjects, ListTasks, GetTask, Analyze, FindSimilar,
     CreateTask, CreateMany, UpdateTask, SetDates, GetGantt, LinkTasks, UnlinkTasks, MoveTask, CancelTask, ReopenTask, AddComment,
     AddSubtask, SetSubtaskDone, AddSolution, UseIdea, UpdateSolution, RemoveSolution, RestoreSolution, AddWhy, UpdateWhy, RemoveWhy, SetRootCause, GetTeamStatus, GetWeeklyDigest, PostStatusUpdate,
-    ListObjectives, GetObjective, GetJourney, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,
+    ListObjectives, GetObjective, GetJourney, CreateObjective, UpdateObjective, CreateMetric, UpdateMetric, RecordMetric, LinkInitiative,
     AcceptProposed, UndoBatch,
     StartTimer, StopTimer, GetTimeReport
   ].freeze
+
+  # Parâmetro fora do schema vira erro legível da ferramenta ("Invalid arguments"), em vez de
+  # quebrar a assinatura do método e voltar como "Internal error".
+  TOOLS.each { |tool| tool.input_schema(tool.input_schema.to_h.merge(additionalProperties: false)) }
 
   # Comandos prontos no cliente (só texto; as ferramentas conferem a permissão).
   PROMPTS = [ Prompts::BreakDownGoal, Prompts::PlanInitiative, Prompts::WeeklyReview, Prompts::WhatsMissing ].freeze

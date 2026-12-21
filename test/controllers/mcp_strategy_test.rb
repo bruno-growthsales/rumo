@@ -80,4 +80,36 @@ class McpStrategyTest < ActionDispatch::IntegrationTest
     assert error
     assert_match I18n.t("flash.denied", locale: :"pt-BR"), message
   end
+
+  test "muda prazo do objetivo e da métrica, com histórico de origem mcp" do
+    _, o = call_tool("create_objective", title: "1.000 clientes pagantes")
+    _, m = call_tool("create_metric", objective_id: o["id"], name: "Clientes pagantes", target_value: 1000)
+    error, changed = call_tool("update_objective", id: o["id"], due_on: "2027-12-31")
+    assert_not error
+    assert_equal "2027-12-31", changed["due_on"]
+    error, metric = call_tool("update_metric", id: m["id"], due_on: "2027-12-31", target_value: 1200)
+    assert_not error
+    assert_equal "2027-12-31", metric["due_on"]
+    assert_equal 1200.0, metric["target_value"].to_f
+    assert_equal "mcp", StrategyLog.last.via
+
+    error, message = call_tool("update_objective", id: o["id"])
+    assert error
+    assert_match "nothing to update", message
+  end
+
+  test "sem a marca de strategist, não muda objetivo nem métrica" do
+    _, o = call_tool("create_objective", title: "NPS 70")
+    users(:one).update!(strategist: false)
+    error, message = call_tool("update_objective", id: o["id"], due_on: "2027-12-31")
+    assert error
+    assert_match I18n.t("flash.denied", locale: :"pt-BR"), message
+    assert_nil o.then { Objective.find(it["id"]).due_on }
+  end
+
+  test "parâmetro desconhecido volta como erro legível, não erro interno" do
+    error, message = call_tool("list_tasks", project_id: 1)
+    assert error
+    assert_match "Invalid arguments", message
+  end
 end
