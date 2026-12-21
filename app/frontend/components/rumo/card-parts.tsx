@@ -17,6 +17,7 @@ import { DepsChip } from './links'
 import { OwnerChip, StageChip } from './chip'
 import { CategoryTag, verdict } from './ice'
 import { MoveCardDialog } from './move-card'
+import { SimilarCards } from './similar-cards'
 
 // Lista única de subtarefas: cada item é um card filho. Fechado, é caixinha + título (o antigo
 // "passo"); aberto, mostra responsável, datas, saúde, tempo e as subtarefas dele, em qualquer nível.
@@ -201,6 +202,8 @@ export function SubtaskTree({ card, via, autoFocus, extra }: { card: Card; via?:
                 setRootText('')
               } : undefined}
             />
+            {/* Subtarefa nova parecida com um card que já existe (o pai não conta). */}
+            <SimilarCards projectId={card.projectId} text={rootText} except={card.id} className="mr-2 ml-8" />
           </div>
         )}
       </section>

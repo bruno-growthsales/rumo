@@ -31,6 +31,8 @@ Rails.application.routes.draw do
   resources :projects, only: %i[new create] do
     resources :cards, only: :create do
       post :reorder, on: :collection
+      # Aviso de card repetido enquanto se digita o título (JSON).
+      get :similar, on: :collection
     end
     resources :memberships, only: %i[create update destroy] do
       post :activate, on: :member

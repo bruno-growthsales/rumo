@@ -252,6 +252,7 @@ export const en: Messages = {
     title: 'New problem', subtitle: 'Start with what bothers you. Solutions come later, as scored ideas.', what: 'What is the problem?', whatHint: 'E.g.: Invoices go overdue without any reminder',
     impact: 'Desired impact', impactHint: 'E.g.: Get more payments on time', area: 'Area', firstIdea: 'First idea (optional)', create: 'Create problem', project: 'Project',
   },
+  similar: { title: 'Does something similar already exist?', hint: 'Opens in a new tab. You can still create it.', open: 'Open “{title}” in a new tab' },
   search: { commands: 'Commands', title: 'Search', description: 'Cards, solutions, comments and screens', placeholder: 'Search a card, solution, comment or screen…', cards: 'Cards', solutions: 'Solutions and ideas', comments: 'Comments', otherProjects: 'Other projects', screens: 'Screens', create: 'Create problem: {title}' },
   auth: {
     login: 'Sign in', loginSubtitle: 'Problems, ideas and solutions, in stages.', email: 'Email', password: 'Password', forgot: 'Forgot password', noAccount: "Don't have an account?", createAccount: 'Create account',

@@ -1,7 +1,7 @@
 module RumoMcp
   class CreateTask < MCP::Tool
     tool_name "create_task"
-    description "Create a task (card) in a project. It starts in the idea stage unless you pass stage (allowed when the project's lock_mode is warn or free, or its flow is tasks). With parent_id it becomes a child task of that card (same project; project_id may be omitted). Optionally set description, area, owner, start and due dates, score on/off and a first subtask (tasks flow: a child task) or idea (problems flow). To create a whole tree at once, use create_many."
+    description "Create a task (card) in a project. It starts in the idea stage unless you pass stage (allowed when the project's lock_mode is warn or free, or its flow is tasks). With parent_id it becomes a child task of that card (same project; project_id may be omitted). Optionally set description, area, owner, start and due dates, score on/off and a first subtask (tasks flow: a child task) or idea (problems flow). To create a whole tree at once, use create_many. When tasks with a similar title already exist (open or recently finished), the result also has similar: up to 3 of them (id, title, stage); the task is created anyway."
     input_schema(
       properties: {
         project_id: { type: "integer", description: "Required unless parent_id is given" },

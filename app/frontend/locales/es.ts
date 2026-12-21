@@ -252,6 +252,7 @@ export const es: Messages = {
     title: 'Nuevo problema', subtitle: 'Empieza por lo que molesta. Las soluciones vienen después, como ideas con puntaje.', what: '¿Cuál es el problema?', whatHint: 'Ej.: Las facturas vencen sin ningún aviso',
     impact: 'Impacto deseado', impactHint: 'Ej.: Recibir más pagos a tiempo', area: 'Área', firstIdea: 'Primera idea (opcional)', create: 'Crear problema', project: 'Proyecto',
   },
+  similar: { title: '¿Ya existe algo parecido?', hint: 'Se abre en una pestaña nueva. Puedes crearla igual.', open: 'Abrir “{title}” en una pestaña nueva' },
   search: { commands: 'Comandos', title: 'Buscar', description: 'Tarjetas, soluciones, comentarios y pantallas', placeholder: 'Buscar tarjeta, solución, comentario o pantalla…', cards: 'Tarjetas', solutions: 'Soluciones e ideas', comments: 'Comentarios', otherProjects: 'Otros proyectos', screens: 'Pantallas', create: 'Crear problema: {title}' },
   auth: {
     login: 'Iniciar sesión', loginSubtitle: 'Problemas, ideas y soluciones, por etapas.', email: 'Correo', password: 'Contraseña', forgot: 'Olvidé mi contraseña', noAccount: '¿Todavía no tienes cuenta?', createAccount: 'Crear cuenta',

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -140,6 +140,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_210000) do
     t.date "starts_on"
     t.decimal "estimate_hours", precision: 7, scale: 2
     t.bigint "solution_id"
+    t.index "translate(lower((title)::text), 'áàâãäéèêëíìîïóòôõöúùûüçñ'::text, 'aaaaaeeeeiiiiooooouuuucn'::text) gin_trgm_ops", name: "index_cards_on_normalized_title_trgm", using: :gin
     t.index ["area_id"], name: "index_cards_on_area_id"
     t.index ["creator_id"], name: "index_cards_on_creator_id"
     t.index ["exec_area_id"], name: "index_cards_on_exec_area_id"

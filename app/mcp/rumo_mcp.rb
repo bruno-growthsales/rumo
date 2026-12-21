@@ -38,6 +38,9 @@ module RumoMcp
     A task's progress counts its subtasks (done when finished; canceled ones are left out).
     Every card has starts_on and due_date
     (measure_start/measure_end are only the measurement window of the problems flow).
+    Before creating a task, find_similar shows open or recently finished tasks with a similar title;
+    create_task and create_many also return similar (ids and titles) when they find some, without
+    blocking: tell the user, and prefer updating the existing task when it is the same work.
     To lay out a plan, use create_many (refs link parents created in the same batch) and set_dates.
     Tasks can depend on each other (link_tasks / unlink_tasks): "blocks" links have a type
     (fs, ss, ff, sf) and lag_days, never form cycles and may cross projects you can edit;
@@ -75,7 +78,7 @@ module RumoMcp
   TEXT
 
   TOOLS = [
-    ListProjects, ListTasks, GetTask, Analyze,
+    ListProjects, ListTasks, GetTask, Analyze, FindSimilar,
     CreateTask, CreateMany, UpdateTask, SetDates, GetGantt, LinkTasks, UnlinkTasks, MoveTask, CancelTask, ReopenTask, AddComment,
     AddSubtask, SetSubtaskDone, AddSolution, UseIdea, UpdateSolution, RemoveSolution, RestoreSolution, AddWhy, UpdateWhy, RemoveWhy, SetRootCause, GetTeamStatus, GetWeeklyDigest, PostStatusUpdate,
     ListObjectives, GetObjective, GetJourney, CreateObjective, CreateMetric, RecordMetric, LinkInitiative,

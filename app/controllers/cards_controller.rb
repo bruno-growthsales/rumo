@@ -1,7 +1,7 @@
 class CardsController < ApplicationController
   FIELDS = %i[title impact area_id exec_area_id owner_id kpi goal pivot measure_start measure_end impediments delivery evidence_data result_real hit learned starts_on due_date parent_id ice_enabled estimate_hours].freeze
 
-  before_action :set_card, except: %i[create reorder]
+  before_action :set_card, except: %i[create reorder similar]
 
   def create
     project = Current.user.projects.find(params[:project_id])
@@ -108,6 +108,14 @@ class CardsController < ApplicationController
     project.touch
     InertiaRails::LiveBroadcast.broadcast_later(project)
     redirect_back_or_to project_path(project)
+  end
+
+  # "Já existe algo parecido?": até 3 cards do projeto com título parecido com q.
+  # except: o card que não conta (o pai, ao criar uma subtarefa). Não impede criar.
+  def similar
+    return head(:forbidden) unless permission.member?
+    cards = Card.similar_to(current_project, params[:q], except: params[:except].to_s.to_i).includes(:project)
+    render json: cards.map { |c| { id: c.id, title: c.title, stage: c.stage_number, stageName: c.stage_name, projectId: c.project_id, parentId: c.parent_id } }
   end
 
   private
