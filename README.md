@@ -83,7 +83,13 @@ bin/rails db:seed           # sample data
 bin/dev                     # Rails + Vite on http://localhost:3000
 ```
 
-Sample login: `ana@exemplo.com` / `senha-de-teste` (defined in `db/seeds.rb`, for development only).
+The sample data comes in Portuguese by default. For English or Spanish, set `SEED_LOCALE` (the texts live in `db/seeds/<locale>.yml`, and the sample people get that language):
+
+```bash
+SEED_LOCALE=en bin/rails db:seed   # or es; default pt-BR
+```
+
+Sample logins (for development only): `ana@exemplo.com` / `senha-de-teste` (pt-BR), `anna@example.com` / `test-password` (en), `ana@ejemplo.com` / `clave-de-prueba` (es). Each language can be seeded once in the same database.
 
 Database settings can be overridden with `DB_HOST`, `DB_PORT`, `DB_USER` and `DB_PASSWORD`; in production use `DATABASE_URL`.
 
