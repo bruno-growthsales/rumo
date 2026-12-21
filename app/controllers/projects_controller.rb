@@ -83,8 +83,8 @@ class ProjectsController < ApplicationController
 
   private
     def creatable_projects
-      Permission.creatable_projects(Current.user).includes(:areas).order(:name).map do |p|
-        { id: p.id, name: p.name, flow: p.flow, anyStage: p.free_stages?, canAddArea: Permission.new(Current.user, p).can_add_area?, areas: p.areas.map { |a| { id: a.id, name: a.name } } }
+      Permission.creatable_projects(Current.user).select("projects.*, memberships.role AS member_role").includes(:areas).order(:name).map do |p|
+        { id: p.id, name: p.name, flow: p.flow, anyStage: p.free_stages?, canAddArea: Permission.new(Current.user, p, role: p.member_role).can_add_area?, areas: p.areas.map { |a| { id: a.id, name: a.name } } }
       end
     end
 

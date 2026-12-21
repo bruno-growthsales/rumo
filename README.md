@@ -83,7 +83,13 @@ bin/rails db:seed           # sample data
 bin/dev                     # Rails + Vite on http://localhost:3000
 ```
 
-Sample login: `ana@exemplo.com` / `senha-de-teste` (defined in `db/seeds.rb`, for development only).
+The sample data comes in Portuguese by default. For English or Spanish, set `SEED_LOCALE` (the texts live in `db/seeds/<locale>.yml`, and the sample people get that language):
+
+```bash
+SEED_LOCALE=en bin/rails db:seed   # or es; default pt-BR
+```
+
+Sample logins (for development only): `ana@exemplo.com` / `senha-de-teste` (pt-BR), `anna@example.com` / `test-password` (en), `ana@ejemplo.com` / `clave-de-prueba` (es). Each language can be seeded once in the same database.
 
 Database settings can be overridden with `DB_HOST`, `DB_PORT`, `DB_USER` and `DB_PASSWORD`; in production use `DATABASE_URL`.
 
@@ -170,7 +176,7 @@ Everything is configured through environment variables, and no secrets live in t
 
 Off by default. With no key, nothing calls an AI and no screen shows AI features.
 
-1. Set the provider in the environment: `AI_PROVIDER=anthropic` with `ANTHROPIC_API_KEY` (Claude, straight from Anthropic's API) or `AI_PROVIDER=openrouter` with `OPENROUTER_API_KEY` (any model on OpenRouter). `AI_MODEL_FAST` and `AI_MODEL_SMART` pick the model for each kind of task; empty, they use the provider's defaults listed in `.env.example`.
+1. Set the provider in **Settings › System › Artificial intelligence** (system admins only) or in the environment. What is saved on screen wins over the environment; a field left blank there falls back to it. Keys typed on screen are stored encrypted and are write-only: the screen only shows that a key is set, when and by whom, and lets you replace it, remove it or test the connection. In the environment: `AI_PROVIDER=anthropic` with `ANTHROPIC_API_KEY` (Claude, straight from Anthropic's API) or `AI_PROVIDER=openrouter` with `OPENROUTER_API_KEY` (any model on OpenRouter). `AI_MODEL_FAST` and `AI_MODEL_SMART` pick the model for each kind of task; empty, they use the provider's defaults listed in `.env.example`.
 2. In each project, an administrator turns AI on in **Settings › Project › Artificial intelligence**. Readers never see AI. With AI on, parts of the project data (such as the spreadsheet headers and rows being imported) go to the external provider.
 3. Every call is recorded with tokens and cost (`ai_usages`). The same screen shows this month's usage and an optional monthly limit in US$; when it is reached, AI stops until next month. Prices per million tokens come from `Ai::Pricing` and can be overridden with `AI_PRICES`.
 

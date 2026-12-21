@@ -111,6 +111,12 @@ en:
     smtp_removed: "Email settings removed: the environment variables apply, if any"
     smtp_test_sent: "Test email sent to %{email}"
     smtp_test_failed: "The test email wasn't sent. Check the server, port, user and password. Error: %{error}"
+    ai_saved: AI settings saved
+    ai_removed: "AI settings removed: the environment variables apply, if any"
+    ai_key_removed: Key removed
+    ai_test_ok: "The connection to the AI provider works"
+    ai_test_unavailable: "AI isn't set up: the provider or key is missing"
+    ai_test_failed: "The AI provider didn't answer. Check the provider, key and model. Error: %{error}"
     not_found: Not found
     objective_removed: Objective removed
     pillar_removed: Pillar removed
@@ -239,6 +245,12 @@ en:
       user:
         password_challenge: Current password
         avatar_initials: Avatar initials
+      ai_setting:
+        provider: Provider
+        model_fast: Fast model
+        model_smart: Reasoning model
+        anthropic_api_key: Anthropic key
+        openrouter_api_key: OpenRouter key
       smtp_setting:
         address: Server
         port: Port
