@@ -35,7 +35,8 @@ class SmtpSetting < ApplicationRecord
     SystemMailer.smtp_test(user).deliver_now
     nil
   rescue *DELIVERY_ERRORS => e
-    [ current&.password, ENV["SMTP_PASSWORD"] ].compact_blank.reduce("#{e.class}: #{e.message}".truncate(300)) { |msg, pw| msg.gsub(pw, "[FILTERED]") }
+    # Filtra a senha antes de cortar: cortar antes podia deixar o começo da senha visível.
+    [ current&.password, ENV["SMTP_PASSWORD"] ].compact_blank.reduce("#{e.class}: #{e.message}") { |msg, pw| msg.gsub(pw, "[FILTERED]") }.truncate(300)
   end
 
   # Senha em branco mantém a guardada; remove_password apaga de propósito.
