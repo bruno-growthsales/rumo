@@ -2,14 +2,16 @@
 # App completo (produção local): docker compose --profile app up --build
 services:
   db:
-    image: postgres:17-alpine
+    # Postgres 17 com pgvector (busca por significado). Imagem Debian: o volume da
+    # antiga (Alpine) não serve, porque a ordenação de texto muda.
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: rumo
       POSTGRES_PASSWORD: rumo
     ports:
       - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgvector:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U rumo"]
       interval: 5s
@@ -33,4 +35,4 @@ services:
       - "3000:80"
 
 volumes:
-  pgdata:
+  pgvector:
