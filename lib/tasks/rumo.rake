@@ -80,3 +80,14 @@ namespace :rumo do
     end
   end
 end
+
+namespace :rumo do
+  desc "Gera o vetor de significado dos cards dos projetos com IA ligada (os já gerados não recalculam)"
+  task embed_cards: :environment do
+    abort "Sem chave do OpenRouter: os embeddings vão sempre por ele (OPENROUTER_API_KEY ou Configurações > Sistema)." unless Ai.config.embeddings_available?
+    Project.where(ai_enabled: true).find_each do |project|
+      project.cards.find_each(&:embed_later)
+      puts "#{project.name}: #{project.cards.count} cards na fila"
+    end
+  end
+end

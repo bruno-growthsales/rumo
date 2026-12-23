@@ -24,6 +24,10 @@ class Solution < ApplicationRecord
   # Ideia em uso leva a nota da subtarefa: só sai da lista depois de cancelada a subtarefa.
   validate :not_in_use, if: -> { discarded_at_changed? && discarded? }
 
+  # O título das ideias entra no vetor de significado do card.
+  after_commit -> { card.embed_later }, if: -> { saved_change_to_title? || saved_change_to_discarded_at? }, on: %i[create update]
+  after_commit -> { card&.embed_later }, on: :destroy
+
   scope :kept, -> { where(discarded_at: nil) }
   scope :discarded, -> { where.not(discarded_at: nil) }
 
