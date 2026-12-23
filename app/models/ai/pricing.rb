@@ -9,7 +9,9 @@ module Ai::Pricing
     "claude-opus-5-5" => [ 400, 2000 ],
     "anthropic/claude-haiku-5.5" => [ 10, 50 ],
     "anthropic/claude-sonnet-5.5" => [ 200, 1000 ],
-    "anthropic/claude-opus-5.5" => [ 400, 2000 ]
+    "anthropic/claude-opus-5.5" => [ 400, 2000 ],
+    # Embedding: só entrada.
+    "openai/text-embedding-3-large" => [ 13, 0 ]
   }.freeze
 
   module_function

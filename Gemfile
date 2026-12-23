@@ -71,3 +71,5 @@ gem "sentry-rails"
 gem "mcp", ">= 1.13"
 
 gem "ruby_llm", ">= 2.2"
+# Coluna vector (pgvector) no Active Record e busca pelos vizinhos mais próximos.
+gem "neighbor"

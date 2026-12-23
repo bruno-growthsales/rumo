@@ -17,6 +17,9 @@ class Card < ApplicationRecord
     "estimate_hours" => "campo"
   }.freeze
 
+  # Campos que entram no vetor de significado (CardEmbedding), além dos títulos das ideias.
+  EMBEDDED_FIELDS = %w[title impact learned].freeze
+
   # Pular etapa no modo aviso sem justificativa. missing: o que ficaria para trás.
   class ReasonRequired < StandardError
     attr_reader :missing
@@ -55,6 +58,9 @@ class Card < ApplicationRecord
   has_many :outgoing_links, class_name: "CardLink", foreign_key: :from_card_id, inverse_of: :from_card, dependent: :delete_all
   has_many :incoming_links, class_name: "CardLink", foreign_key: :to_card_id, inverse_of: :to_card, dependent: :delete_all
 
+  # Vetor de significado (só em projeto com IA ligada).
+  has_one :card_embedding, dependent: :delete
+
   inertia_broadcasts_to :project
 
   normalizes :title, :impact, :kpi, :goal, :pivot, :result_real, with: ->(v) { v.strip }
@@ -85,6 +91,7 @@ class Card < ApplicationRecord
 
   after_create :log_created
   after_update :log_field_changes
+  after_commit :embed_later, on: %i[create update], if: -> { saved_changes.keys.intersect?(EMBEDDED_FIELDS) }
 
   scope :open, -> { where.not(stage: %i[finished canceled]) }
   scope :roots, -> { where(parent_id: nil) }
@@ -473,6 +480,23 @@ class Card < ApplicationRecord
   def push_dependents!(plan = dependents_plan)
     transaction { plan.each { |p| p[:card].update!(p.except(:card)) } }
     plan.map { it[:card] }
+  end
+
+  # Vetor de significado: só em projeto com IA ligada e com a chave do OpenRouter.
+  def embeddable? = project.ai_enabled? && Ai.config.embeddings_available?
+  def embed_later = (CardEmbeddingJob.perform_later(self) if embeddable?)
+
+  # O texto que vira vetor: título, impacto, aprendizado e as ideias da lista.
+  def embedding_text
+    [ title, impact, learned, *solutions.map(&:title) ].compact_blank.map(&:squish).join("\n")
+  end
+
+  # Cards do mesmo projeto com o sentido mais próximo (precisa dos vetores já gerados).
+  def similar_by_meaning(limit: 5)
+    return Card.none unless card_embedding
+    ids = CardEmbedding.joins(:card).where(cards: { project_id: }).where.not(card_id: id)
+                       .nearest_neighbors(:embedding, card_embedding.embedding, distance: "cosine").first(limit).map(&:card_id)
+    Card.where(id: ids).in_order_of(:id, ids)
   end
 
   def log!(kind:, what:, from: nil, to: nil, solution: nil, stage: nil)

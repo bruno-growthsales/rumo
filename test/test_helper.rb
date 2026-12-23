@@ -24,6 +24,15 @@ class FakeAiClient
     raise reply if reply.is_a?(Exception)
     Ai::Reply.new(content: reply, model: args[:model], tokens_in: 1_000, tokens_out: 200)
   end
+
+  # Embedding falso e determinístico: cada palavra marca uma posição de um vetor de 3072
+  # (como o modelo, que devolve mais que o guardado). Textos com palavras em comum ficam perto.
+  def embed(**args)
+    @calls << args
+    vector = Array.new(3072, 0.0)
+    args[:text].downcase.scan(/\p{L}+/).each { |word| vector[Zlib.crc32(word) % Ai::EMBEDDING_DIMENSIONS] += 1.0 }
+    Ai::Embedded.new(vector:, model: args[:model], tokens_in: args[:text].length / 4)
+  end
 end
 
 module ActiveSupport
@@ -41,6 +50,12 @@ module ActiveSupport
     def enable_ai!(*replies, provider: "anthropic")
       Ai.config = Ai::Config.new(provider:, api_key: "chave-de-teste", fast: "claude-haiku-5-5", smart: "claude-opus-5-5")
       Ai.client = FakeAiClient.new(*replies)
+    end
+
+    # Liga só os embeddings (chave do OpenRouter), com o cliente falso.
+    def enable_embeddings!
+      Ai.config = Ai::Config.new(embed_key: "chave-de-teste", embed_model: Ai::DEFAULT_EMBED_MODEL)
+      Ai.client = FakeAiClient.new
     end
 
     # Monta um projeto com pessoas de cada tipo de cadastro. Por padrão no modo trava

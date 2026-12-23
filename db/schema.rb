@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -106,6 +106,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_avatars_on_user_id", unique: true
+  end
+
+  create_table "card_embeddings", force: :cascade do |t|
+    t.bigint "card_id", null: false
+    t.string "model", null: false
+    t.string "content_hash", null: false
+    t.vector "embedding", limit: 1536, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["card_id"], name: "index_card_embeddings_on_card_id", unique: true
+    t.index ["embedding"], name: "index_card_embeddings_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
   end
 
   create_table "card_links", force: :cascade do |t|
@@ -452,6 +463,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_100000) do
   add_foreign_key "areas", "projects"
   add_foreign_key "assignments", "users"
   add_foreign_key "avatars", "users"
+  add_foreign_key "card_embeddings", "cards", on_delete: :cascade
   add_foreign_key "card_links", "cards", column: "from_card_id", on_delete: :cascade
   add_foreign_key "card_links", "cards", column: "to_card_id", on_delete: :cascade
   add_foreign_key "card_links", "users", column: "creator_id", on_delete: :nullify

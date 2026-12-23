@@ -15,6 +15,25 @@ class AiRubyLlmClientTest < ActiveSupport::TestCase
     assert_in_delta 0.2, reply.cost_cents, 0.0001
   end
 
+  test "embedding vai pelo OpenRouter com a chave dele, mesmo com o provedor anthropic" do
+    config = Ai::Config.new(provider: "anthropic", api_key: "chave-anthropic", embed_key: "chave-openrouter", embed_model: Ai::DEFAULT_EMBED_MODEL)
+    seen = nil
+    fake = lambda do |text, **opts|
+      seen = opts.merge(text:, key: opts[:context].config.openrouter_api_key)
+      RubyLLM::Embedding.new(vectors: [ 0.1 ] * 3072, model: opts[:model], input_tokens: 12)
+    end
+    original = RubyLLM::Embedding.method(:embed)
+    RubyLLM::Embedding.define_singleton_method(:embed, &fake)
+    begin
+      result = Ai::RubyLlmClient.new.embed(config:, model: config.embed_model, text: "Pedidos se perdem", dimensions: 1536)
+    ensure
+      RubyLLM::Embedding.define_singleton_method(:embed, original)
+    end
+    assert_equal [ "Pedidos se perdem", :openrouter, Ai::DEFAULT_EMBED_MODEL, 1536, "chave-openrouter" ],
+                 seen.values_at(:text, :provider, :model, :dimensions, :key)
+    assert_equal [ 3072, Ai::DEFAULT_EMBED_MODEL, 12 ], [ result.vector.size, result.model, result.tokens_in ]
+  end
+
   test "aceita limite de tokens na resposta (Testar conexão)" do
     stub_replies "ok"
     config = Ai::Config.new(provider: "anthropic", api_key: "k", fast: "claude-haiku-5-5", smart: "claude-opus-5-5")

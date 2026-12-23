@@ -19,15 +19,24 @@ class Ai::RubyLlmClient
                   cost_cents: dollars && dollars * 100)
   end
 
+  # Embedding sempre pelo OpenRouter, com a chave dele (config.embed_key).
+  def embed(config:, model:, text:, dimensions:)
+    result = context(config, provider: "openrouter", key: config.embed_key)
+             .embed(text, model:, provider: :openrouter, assume_model_exists: true, dimensions:)
+    dollars = (result.cost.total rescue nil)
+    Ai::Embedded.new(vector: result.vector, model: result.model || model, tokens_in: result.tokens&.input.to_i,
+                     cost_cents: dollars && dollars * 100)
+  end
+
   private
-    def context(config)
+    def context(config, provider: config.provider, key: config.api_key)
       RubyLLM.context do |c|
         c.request_timeout = TIMEOUT
         c.max_retries = 1
-        if config.provider == "openrouter"
-          c.openrouter_api_key = config.api_key
+        if provider == "openrouter"
+          c.openrouter_api_key = key
         else
-          c.anthropic_api_key = config.api_key
+          c.anthropic_api_key = key
         end
       end
     end

@@ -35,6 +35,8 @@ class Project < ApplicationRecord
   after_update :log_prioritization, if: :saved_change_to_prioritization?
   # Ligar ou desligar a IA vai para o histórico: decide se dados saem para um provedor externo.
   after_update :log_ai_enabled, if: :saved_change_to_ai_enabled?
+  # Ligou a IA: gera o vetor de significado de cada card (os já gerados não recalculam).
+  after_commit :embed_cards_later, on: :update, if: -> { saved_change_to_ai_enabled? && ai_enabled? }
 
   # Nome de coluna vazio volta para a tradução padrão: não fica guardado.
   normalizes :board, with: ->(b) { normalize_board(b) }
@@ -151,6 +153,8 @@ class Project < ApplicationRecord
 
   private
     # Troca de método entra no histórico do projeto (sem card), com as chaves dos métodos.
+    def embed_cards_later = cards.find_each(&:embed_later)
+
     def log_ai_enabled
       from, to = saved_change_to_ai_enabled
       ActivityLog.record!(project: Project.find(id), kind: "campo", what: "project.ai_enabled", from: from.to_s, to: to.to_s)
