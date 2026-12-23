@@ -89,7 +89,7 @@ builder:
 <% if ENV["DATABASE_URL"].blank? %>
 accessories:
   db:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg17
     host: <%= env.("KAMAL_SERVER") %>
     env:
       clear:
