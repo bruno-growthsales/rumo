@@ -25,8 +25,10 @@ module Ai
   DEFAULT_EMBED_MODEL = "openai/text-embedding-3-large"
   EMBEDDING_DIMENSIONS = 1536
   EMBED_TASK = "card_embedding"
+  # Vetor do texto digitado, para o aviso de repetido pelo sentido.
+  QUERY_TASK = "similar_query"
   # Tarefas que entram no consumo (AiUsage).
-  USAGE_TASKS = [ *TASKS.keys, EMBED_TASK ].freeze
+  USAGE_TASKS = [ *TASKS.keys, EMBED_TASK, QUERY_TASK ].freeze
   LANGUAGES = { "pt-BR" => "Brazilian Portuguese", "en" => "English", "es" => "Spanish" }.freeze
 
   class Error < StandardError; end
@@ -108,21 +110,31 @@ module Ai
     # Vetor de significado do texto, com EMBEDDING_DIMENSIONS posições e norma 1. Roda em job,
     # sem pessoa: exige o projeto com IA ligada e a chave do OpenRouter, e respeita o limite
     # do mês. O consumo entra em AiUsage como card_embedding.
-    def embed(text, project:)
+    # timeout: segundos de espera pelo provedor (nil usa o do cliente).
+    def embed(text, project:, task: EMBED_TASK, timeout: nil)
       config = self.config
       raise Unavailable unless project.ai_enabled? && config.embeddings_available?
       raise OverBudget if Budget.new(project).exceeded?
 
       model = config.embed_model
-      result = client.embed(config:, model:, text: text.to_s, dimensions: EMBEDDING_DIMENSIONS)
+      result = client.embed(config:, model:, text: text.to_s, dimensions: EMBEDDING_DIMENSIONS, timeout:)
       vector = fit(result.vector)
       cost = Pricing.cost_cents(result.model || model, result.tokens_in, 0, reported: result.cost_cents)
-      project.ai_usages.create!(task: EMBED_TASK, model: result.model || model, tokens_in: result.tokens_in.to_i, cost_cents: cost)
+      project.ai_usages.create!(task:, model: result.model || model, tokens_in: result.tokens_in.to_i, cost_cents: cost)
       vector
     rescue Error
       raise
     rescue StandardError => e
       raise Failed, scrub(e.message)
+    end
+
+    # Vetor do texto do aviso de repetido: espera pouco e guarda por alguns minutos (por
+    # modelo e texto), para a mesma frase não chamar o provedor de novo.
+    def embed_query(text, project:)
+      key = [ "ai/embed_query", config.embed_model, Digest::SHA256.hexdigest(text.to_s) ].join("/")
+      Rails.cache.fetch(key, expires_in: Card::SIMILAR_QUERY_CACHE) do
+        embed(text, project:, task: QUERY_TASK, timeout: Card::SIMILAR_QUERY_TIMEOUT)
+      end
     end
 
     # Corta no tamanho guardado e normaliza (o corte de um modelo MRL tira a norma 1).

@@ -110,12 +110,13 @@ class CardsController < ApplicationController
     redirect_back_or_to project_path(project)
   end
 
-  # "Já existe algo parecido?": até 3 cards do projeto com título parecido com q.
-  # except: o card que não conta (o pai, ao criar uma subtarefa). Não impede criar.
+  # "Já existe algo parecido?": até 3 cards do projeto parecidos com q, pelo título e, com
+  # IA ligada, pelo sentido (Card.find_similar). except: o card que não conta (o pai, ao
+  # criar uma subtarefa). Não impede criar.
   def similar
     return head(:forbidden) unless permission.member?
-    cards = Card.similar_to(current_project, params[:q], except: params[:except].to_s.to_i).includes(:project)
-    render json: cards.map { |c| { id: c.id, title: c.title, stage: c.stage_number, stageName: c.stage_name, projectId: c.project_id, parentId: c.parent_id } }
+    found = Card.find_similar(current_project, params[:q], except: params[:except].to_s.to_i)
+    render json: found.map { |m| c = m.card; { id: c.id, title: c.title, stage: c.stage_number, stageName: c.stage_name, projectId: c.project_id, parentId: c.parent_id, source: m.source } }
   end
 
   private

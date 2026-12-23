@@ -9,7 +9,8 @@ const MIN_LETTERS = 8
 const letters = (s: string) => s.replace(/[^\p{L}]/gu, '').length
 
 // "Já existe algo parecido?": enquanto se digita o título de um card novo, até 3 cards
-// do projeto com título parecido (trigramas no servidor). Só avisa; não impede criar.
+// do projeto parecidos (título por trigramas e, com IA ligada, sentido por embeddings,
+// no servidor). Só avisa; não impede criar.
 // except: o card que não conta (o pai, numa subtarefa).
 export function SimilarCards({ projectId, text, except, className }: { projectId: number; text: string; except?: number; className?: string }) {
   const { t } = useProject().i18n

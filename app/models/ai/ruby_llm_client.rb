@@ -20,8 +20,9 @@ class Ai::RubyLlmClient
   end
 
   # Embedding sempre pelo OpenRouter, com a chave dele (config.embed_key).
-  def embed(config:, model:, text:, dimensions:)
-    result = context(config, provider: "openrouter", key: config.embed_key)
+  # timeout: segundos (o aviso de repetido espera pouco e não tenta de novo).
+  def embed(config:, model:, text:, dimensions:, timeout: nil)
+    result = context(config, provider: "openrouter", key: config.embed_key, timeout:)
              .embed(text, model:, provider: :openrouter, assume_model_exists: true, dimensions:)
     dollars = (result.cost.total rescue nil)
     Ai::Embedded.new(vector: result.vector, model: result.model || model, tokens_in: result.tokens&.input.to_i,
@@ -29,10 +30,10 @@ class Ai::RubyLlmClient
   end
 
   private
-    def context(config, provider: config.provider, key: config.api_key)
+    def context(config, provider: config.provider, key: config.api_key, timeout: nil)
       RubyLLM.context do |c|
-        c.request_timeout = TIMEOUT
-        c.max_retries = 1
+        c.request_timeout = timeout || TIMEOUT
+        c.max_retries = timeout ? 0 : 1
         if provider == "openrouter"
           c.openrouter_api_key = key
         else

@@ -116,9 +116,7 @@ class Card < ApplicationRecord
     q = normalize_for_similarity(text)
     return none if q.length < 3
     score = sanitize_sql_array([ "GREATEST(similarity(#{NORMALIZED_TITLE}, :q), strict_word_similarity(:q, #{NORMALIZED_TITLE}))", { q: } ])
-    where(project:).where.not(id: Array(except).compact)
-      .where.not(stage: :canceled)
-      .where("cards.stage <> :done OR cards.updated_at >= :since", done: stages[:finished], since: SIMILAR_RECENT.ago)
+    similar_candidates(project, except)
       # % e %>> usam o índice GIN (limiares padrão 0.3 e 0.5, abaixo dos nossos); o corte fino vem depois.
       .where("#{NORMALIZED_TITLE} % :q OR #{NORMALIZED_TITLE} %>> :q", q:)
       .where("similarity(#{NORMALIZED_TITLE}, :q) >= :min OR strict_word_similarity(:q, #{NORMALIZED_TITLE}) >= :words",
@@ -126,6 +124,50 @@ class Card < ApplicationRecord
       .select("cards.*", "#{score} AS similarity")
       .order(Arel.sql("#{score} DESC"), :id)
       .limit(limit)
+  end
+
+  # Onde se procura repetido: o projeto, sem cancelados e sem finalizados antigos.
+  def self.similar_candidates(project, except = nil)
+    where(project:).where.not(id: Array(except).compact)
+      .where.not(stage: :canceled)
+      .where("cards.stage <> :done OR cards.updated_at >= :since", done: stages[:finished], since: SIMILAR_RECENT.ago)
+  end
+
+  # Pelo sentido: similaridade de cosseno mínima entre o vetor do texto e o do card.
+  # Valor inicial; calibrar com pares reais (repetidos e não) quando houver vetores.
+  SIMILAR_MEANING_MIN = 0.55
+  # Aviso enquanto se digita: o provedor tem pouco tempo e o vetor do texto fica guardado
+  # um pouco, para a mesma frase não chamar de novo.
+  SIMILAR_QUERY_TIMEOUT = 4
+  SIMILAR_QUERY_CACHE = 10.minutes
+  SimilarMatch = Struct.new(:card, :similarity, :source)
+
+  # Aviso de repetido completo: título (trigramas, sempre) e, em projeto com IA e vetores,
+  # sentido (embeddings). Cada card fica com a maior nota e a origem dela (title ou meaning).
+  # Sem IA, sem vetores ou com o provedor falhando, é só o título.
+  def self.find_similar(project, text, except: nil, limit: 3)
+    found = similar_to(project, text, except:, limit:).map { SimilarMatch.new(_1, _1.similarity.to_f, "title") }
+    similar_by_text_meaning(project, text, except:, limit:).each do |match|
+      same = found.find { _1.card.id == match.card.id }
+      if same.nil? then found << match
+      elsif match.similarity > same.similarity then same.similarity, same.source = match.similarity, "meaning"
+      end
+    end
+    found.sort_by { [ -_1.similarity, _1.card.id ] }.first(limit)
+  end
+
+  def self.similar_by_text_meaning(project, text, except: nil, limit: 3)
+    q = text.to_s.squish
+    return [] if normalize_for_similarity(q).length < 3 || !project.ai_enabled? || !Ai.config.embeddings_available?
+    scope = CardEmbedding.joins(:card).merge(similar_candidates(project, except))
+    return [] unless scope.exists?
+    vector = Ai.embed_query(q, project:)
+    scope.nearest_neighbors(:embedding, vector, distance: "cosine").includes(:card).first(limit)
+      .map { SimilarMatch.new(_1.card, 1 - _1.neighbor_distance, "meaning") }
+      .select { _1.similarity >= SIMILAR_MEANING_MIN }
+  rescue Ai::Error => e
+    Rails.logger.info("aviso de repetido sem o sentido: #{e.class.name.demodulize}")
+    []
   end
 
   def stage_number = self.class.stages.fetch(stage)

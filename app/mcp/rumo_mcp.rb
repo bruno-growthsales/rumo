@@ -38,7 +38,8 @@ module RumoMcp
     A task's progress counts its subtasks (done when finished; canceled ones are left out).
     Every card has starts_on and due_date
     (measure_start/measure_end are only the measurement window of the problems flow).
-    Before creating a task, find_similar shows open or recently finished tasks with a similar title;
+    Before creating a task, find_similar shows open or recently finished tasks with a similar title
+    or, in projects with AI on, the same meaning in other words (source: title or meaning);
     create_task and create_many also return similar (ids and titles) when they find some, without
     blocking: tell the user, and prefer updating the existing task when it is the same work.
     To lay out a plan, use create_many (refs link parents created in the same batch) and set_dates.
