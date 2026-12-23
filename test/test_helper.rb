@@ -25,12 +25,19 @@ class FakeAiClient
     Ai::Reply.new(content: reply, model: args[:model], tokens_in: 1_000, tokens_out: 200)
   end
 
-  # Embedding falso e determinístico: cada palavra marca uma posição de um vetor de 3072
-  # (como o modelo, que devolve mais que o guardado). Textos com palavras em comum ficam perto.
+  # Sinônimos do embedding falso: frases sem palavra em comum que querem dizer o mesmo.
+  SYNONYMS = { "encomendas" => "pedidos", "perdemos" => "somem", "sumindo" => "somem" }.freeze
+
+  # Embedding falso e determinístico: cada palavra (ou o sinônimo dela) marca uma posição de
+  # um vetor de 3072 (como o modelo, que devolve mais que o guardado). Textos com palavras
+  # em comum ficam perto. embed_error: o provedor falha.
+  attr_accessor :embed_error
+
   def embed(**args)
     @calls << args
+    raise embed_error if embed_error
     vector = Array.new(3072, 0.0)
-    args[:text].downcase.scan(/\p{L}+/).each { |word| vector[Zlib.crc32(word) % Ai::EMBEDDING_DIMENSIONS] += 1.0 }
+    args[:text].downcase.scan(/\p{L}+/).each { |word| vector[Zlib.crc32(SYNONYMS.fetch(word, word)) % Ai::EMBEDDING_DIMENSIONS] += 1.0 }
     Ai::Embedded.new(vector:, model: args[:model], tokens_in: args[:text].length / 4)
   end
 end

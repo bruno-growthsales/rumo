@@ -1,7 +1,7 @@
 module RumoMcp
   class CreateMany < MCP::Tool
     tool_name "create_many"
-    description "Create several tasks in one transaction (all or nothing), e.g. a plan broken into child tasks. Each item takes the same fields as create_task plus ref, a local name, and parent_ref, the ref of an earlier item of the same batch that becomes its parent. Returns the created ids by ref; an item whose title looks like an existing task (outside the batch) also gets similar, up to 3 of them (id, title, stage). Nothing is blocked."
+    description "Create several tasks in one transaction (all or nothing), e.g. a plan broken into child tasks. Each item takes the same fields as create_task plus ref, a local name, and parent_ref, the ref of an earlier item of the same batch that becomes its parent. Returns the created ids by ref; an item that looks like an existing task (outside the batch; by title, or by meaning in projects with AI on) also gets similar, up to 3 of them (id, title, stage, source). Nothing is blocked."
     input_schema(
       properties: {
         tasks: {

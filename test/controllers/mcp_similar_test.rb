@@ -2,6 +2,8 @@ require "test_helper"
 
 # MCP: find_similar e o aviso similar em create_task/create_many (só avisa, não impede).
 class McpSimilarTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
   setup do
     @project = build_project(admin: users(:one), lock_mode: "free")
     @card = @project.cards.create!(title: "Boletos vencem sem nenhum aviso", area: @project.areas.first)
@@ -23,10 +25,22 @@ class McpSimilarTest < ActionDispatch::IntegrationTest
     hit = data["similar"].sole
     assert_equal [ @card.id, "idea" ], hit.values_at("id", "stage")
     assert_operator hit["similarity"], :>=, Card::SIMILAR_MIN
+    assert_equal "title", hit["source"]
 
     error, message = call_tool("find_similar", project_id: @alien.id, text: "Boletos vencem sem aviso")
     assert error
     assert_match "not found", message
+  end
+
+  test "find_similar e create_task acham pelo sentido com IA ligada" do
+    enable_embeddings!
+    @project.update!(ai_enabled: true)
+    lost = perform_enqueued_jobs { @project.cards.create!(title: "Pedidos somem no WhatsApp", area: @project.areas.first) }
+    _, data = call_tool("find_similar", project_id: @project.id, text: "Perdemos encomendas no WhatsApp")
+    assert_equal [ [ lost.id, "meaning" ] ], data["similar"].map { _1.values_at("id", "source") }
+
+    _, task = call_tool("create_task", project_id: @project.id, title: "Perdemos encomendas no WhatsApp")
+    assert_equal [ lost.id ], task["similar"].map { _1["id"] }
   end
 
   test "create_task cria mesmo assim e devolve similar" do

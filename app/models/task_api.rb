@@ -83,13 +83,13 @@ class TaskApi
 
   # Nasce em Ideia ou, se o projeto deixa pular etapas, na etapa pedida.
   # Com parent_id, vira subtarefa (card filho) e herda o projeto do pai.
-  # Achando cards parecidos (Card.similar_to), devolve similar: só avisa, não impede.
+  # Achando cards parecidos (Card.find_similar), devolve similar: só avisa, não impede.
   def create_task(**args)
     card = build_task(**args)
     with_similar(task(card.id), card.project, card.title, [ card.id, *card.children.ids ])
   end
 
-  # Cards do projeto com título parecido com o texto (aviso de card repetido).
+  # Cards do projeto parecidos com o texto, pelo título ou pelo sentido (aviso de repetido).
   def find_similar(project_id:, text:)
     project = user.projects.find_by(id: project_id) || raise(Error, "project #{project_id} not found")
     { similar: similar_in(project, text) }
@@ -399,7 +399,10 @@ class TaskApi
     end
 
     def similar_in(project, text, except = nil)
-      Card.similar_to(project, text, except:).map { |c| { id: c.id, title: c.title, stage: Card::STAGE_KEYS[c.stage_number], parent_id: c.parent_id, similarity: c.similarity.round(2), url: url(c) }.compact }
+      Card.find_similar(project, text, except:).map do |m|
+        c = m.card
+        { id: c.id, title: c.title, stage: Card::STAGE_KEYS[c.stage_number], parent_id: c.parent_id, similarity: m.similarity.round(2), source: m.source, url: url(c) }.compact
+      end
     end
 
     def with_similar(hash, project, text, except)
