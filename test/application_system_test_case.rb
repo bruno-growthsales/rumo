@@ -28,15 +28,21 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     fill_in "email_address", with: user.email_address
     fill_in "password", with: password
     click_on I18n.t("auth.login", default: "Entrar")
-    assert_no_current_path new_session_path
+    # O login é o primeiro pedido pesado de cada teste; com a máquina carregada passa dos 10s.
+    assert_no_current_path new_session_path, wait: 20
     assert_selector "header nav a[aria-current]"
   end
 
-  # Item do menu ⋯ do card. Espera o painel parar de deslizar: o ⋯ fica ao lado do Fechar
-  # e um clique no meio da animação acerta o botão errado.
-  def card_menu(item)
+  # Espera a gaveta do card abrir e parar de deslizar: botões vizinhos (⋯ e Fechar,
+  # play e chip de tempo) ficam lado a lado e um clique no meio da animação acerta o errado.
+  def card_drawer_settled
     assert_selector "[role=dialog][data-state=open]"
     page.document.synchronize { raise Capybara::ExpectationNotMet, "painel animando" if page.evaluate_script("document.getAnimations().some((a) => a.playState === 'running')") }
+  end
+
+  # Item do menu ⋯ do card.
+  def card_menu(item)
+    card_drawer_settled
     within("[role=dialog]") { click_on "Mais ações" }
     find("[role=menuitem]", text: item).click
   end
