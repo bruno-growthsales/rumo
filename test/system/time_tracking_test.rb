@@ -12,6 +12,7 @@ class TimeTrackingTest < ApplicationSystemTestCase
   test "liga e para o cronômetro pela gaveta do card e pelo Fazer" do
     sign_in users(:one)
     visit project_path(@project, card: @card.id)
+    card_drawer_settled
     # O play fica no próprio chip de tempo, no topo do card.
     click_on "Ligar cronômetro em Pedidos se perdem"
     assert_text "Cronômetro ligado"
@@ -28,6 +29,7 @@ class TimeTrackingTest < ApplicationSystemTestCase
   test "lança 1h30 e 45min pelo chip, define a estimativa e vê a seção Tempo no BI" do
     sign_in users(:one)
     visit project_path(@project, card: @card.id)
+    card_drawer_settled
     chip = ->(text) { "[role=dialog] button[aria-label='Tempo de Pedidos se perdem: #{text}']" }
     find(chip.("Tempo")).click
     within("[data-slot=popover-content]") do
@@ -73,6 +75,7 @@ class TimeTrackingTest < ApplicationSystemTestCase
     # Fuso bem à frente de Brasília: a partir das 7h de lá, o dia local já é o seguinte.
     page.driver.browser.page.command("Emulation.setTimezoneOverride", timezoneId: "Pacific/Kiritimati")
     visit project_path(@project, card: @card.id)
+    card_drawer_settled
     find("[role=dialog] button[aria-label='Tempo de Pedidos se perdem: Tempo']").click
     within("[data-slot=popover-content]") do
       click_on "Lançar tempo"
