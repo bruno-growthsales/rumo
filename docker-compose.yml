@@ -24,7 +24,9 @@ services:
       db:
         condition: service_healthy
     environment:
-      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?defina SECRET_KEY_BASE (bin/rails secret)}
+      # Sem exigir aqui: o compose confere a variável em qualquer comando, até no
+      # `up -d db`. Vazio, o Rails se recusa a subir (secret_key_base em branco).
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-}
       APP_HOST: ${APP_HOST:-localhost}
       APP_PROTOCOL: http
       DB_HOST: db
