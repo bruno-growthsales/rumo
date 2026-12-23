@@ -9,6 +9,10 @@ Capybara.enable_aria_role = true
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Na CI o Chrome às vezes leva mais de 20s pra abrir com os testes em
   # paralelo; o limite maior só pesa quando ele trava de vez.
+  # Cada processo abre um Chrome: com um por núcleo a memória acaba e os testes
+  # estouram o tempo de espera. Até 3; PARALLEL_WORKERS ainda muda o número.
+  parallelize(workers: [ Etc.nprocessors, 3 ].min)
+
   driven_by :cuprite, screen_size: [ 1400, 900 ], options: { headless: %w[0 false].exclude?(ENV["HEADLESS"]), process_timeout: ENV["CI"] ? 60 : 20, timeout: 10, browser_options: { "no-sandbox" => nil } }
 
   # O idioma sem login vem do navegador. Fixa pt-BR para o teste não depender
